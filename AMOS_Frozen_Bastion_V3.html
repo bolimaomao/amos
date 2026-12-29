@@ -725,6 +725,11 @@ function drawPauseMarker(time){
 /* ======================================================
    弹药库外围独立战术地图
 ====================================================== */
+function tacticalProgress(start,end,time){
+ if(end<=start)return time>=end?1:0;
+ const k=clamp((time-start)/(end-start),0,1);
+ return k*k*(3-2*k);
+}
 function drawDepotExterior(){
  const g=group(world,"depot-exterior");
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);
@@ -790,34 +795,48 @@ function drawDepotExterior(){
  svg("rect",{x:520,y:550,width:150,height:45,fill:"#263942",stroke:"#819ba7","stroke-width":2},g);
  label(g,595,578,"地下备用通道",10,"#b5c6d0");
 
+ const assaultProgress=tacticalProgress(56,60.5,t);
  if(t>=56){
-  svg("path",{d:"M110 390 L240 390 L330 420 L420 420 L500 430",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7"},g);
+  const lineOpacity=.18+.82*assaultProgress;
+  svg("path",{d:"M110 390 L240 390 L330 420 L420 420 L500 430",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:lineOpacity},g);
   label(g,230,370,"军方突击方向",11,"#ff8588");
-  svg("path",{d:"M1080 260 L990 290 L920 330 L850 370",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7"},g);
+  svg("path",{d:"M1080 260 L990 290 L920 330 L850 370",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:lineOpacity},g);
   label(g,1000,245,"Origin 侧翼渗透方向",10,"#d59aff");
  }
- if(t>=59){
-  svg("ellipse",{cx:600,cy:410,rx:255,ry:205,fill:"#ff4d4d",opacity:.045,stroke:"#ff7272","stroke-width":2,"stroke-dasharray":"7 6"},g);
+ if(t>=58.2){
+  const ringProgress=tacticalProgress(58.2,60.5,t);
+  svg("ellipse",{cx:600,cy:410,rx:190+65*ringProgress,ry:150+55*ringProgress,fill:"#ff4d4d",opacity:.012+.033*ringProgress,stroke:"#ff7272","stroke-width":2,"stroke-dasharray":"7 6", "stroke-opacity":.2+.65*ringProgress},g);
   label(g,600,635,"弹药库最后防御圈",12,"#ff9a9a");
  }
 
  if(layers.units){
   const defenders=[[240,310],[390,250],[560,210],[780,230],[930,310],[890,480],[700,535],[450,525],[300,470],[520,430],[670,430]];
   defenders.forEach((p,i)=>{
-   const dead=t>=63;
+   const casualtyAt=61.15+(i%6)*.27;
+   const dead=t>=Math.min(63,casualtyAt);
    drawTacticalUnit(g,p[0],p[1],"amos",dead,"守备分队-"+String(i+1).padStart(2,"0"));
   });
   if(t>=56){
-   const attackers=[[100,390],[160,390],[220,400],[300,410],[360,420],[420,420],[980,285],[1040,265],[900,350]];
-   attackers.forEach((p,i)=>{
-    const dead=t>=63&&i<6;
-    drawTacticalUnit(g,p[0],p[1],i<6?"mil":"origin",dead,(i<6?"军方突击分队-":"Origin 突击分队-")+(i+1));
+   const assaultFrom=[[-28,390],[-28,410],[-28,430],[-28,450],[-28,470],[-28,490],[1228,220],[1228,245],[1228,270]];
+   const assaultTo=[[100,390],[160,390],[220,400],[300,410],[360,420],[420,420],[980,285],[1040,265],[900,350]];
+   assaultTo.forEach((p,i)=>{
+    const k=assaultProgress;
+    const x=mix(assaultFrom[i][0],p[0],k);
+    const y=mix(assaultFrom[i][1],p[1],k);
+    const casualtyAt=i<6?61.75+(i%3)*.24:62.25+(i%2)*.2;
+    const dead=t>=Math.min(63,casualtyAt);
+    drawTacticalUnit(g,x,y,i<6?"mil":"origin",dead,(i<6?"军方突击分队-":"Origin 突击分队-")+(i+1));
    });
   }
  }
 
+ const blastProgress=tacticalProgress(62.15,63,t);
+ if(t>=62.15){
+  const radius=65+195*blastProgress;
+  svg("circle",{cx:600,cy:410,r:radius,fill:"#ff563d",opacity:.015+.065*blastProgress,stroke:"#ff865e","stroke-width":2+blastProgress},g);
+  svg("circle",{cx:600,cy:410,r:radius*.68,fill:"none",stroke:"#ffb078","stroke-width":2,"stroke-dasharray":"8 7",opacity:.15+.65*blastProgress},g);
+ }
  if(t>=63){
-  svg("circle",{cx:600,cy:410,r:Math.min(260,130+(t-63)*10),fill:"#ff563d",opacity:.08,stroke:"#ff865e","stroke-width":3},g);
   label(g,600,690,"主储存区毁灭性爆炸 · 外围防御体系失去意义",13,"#ff9876");
  }
 
@@ -912,19 +931,35 @@ function drawDepotInterior(){
   svg("ellipse",{cx:600,cy:400,rx:470,ry:280,fill:"#ff5252",opacity:.035,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"7 6"},g);
   label(g,600,750,"弹药库内部交战 · 多区域争夺中",12,"#ff9999");
  }
+ const interiorBlast=tacticalProgress(62.2,63,t);
+ if(t>=62.2){
+  const radius=70+180*interiorBlast;
+  svg("path",{d:"M100 100 L350 300 L450 100 L600 320 L790 110 L1100 350 L850 600 L1100 700 L600 680 L350 500 L100 700Z",fill:"#ff4d3e",opacity:.015+.115*interiorBlast,stroke:"#ff8b69","stroke-width":1+2*interiorBlast},g);
+  svg("circle",{cx:600,cy:400,r:radius,fill:"#ff4b38",opacity:.015+.105*interiorBlast,stroke:"#ff8b69","stroke-width":1+2*interiorBlast},g);
+ }
  if(t>=63){
-  svg("path",{d:"M100 100 L350 300 L450 100 L600 320 L790 110 L1100 350 L850 600 L1100 700 L600 680 L350 500 L100 700Z",fill:"#ff4d3e",opacity:.13,stroke:"#ff8b69","stroke-width":3},g);
-  svg("circle",{cx:600,cy:400,r:250,fill:"#ff4b38",opacity:.12,stroke:"#ff8b69","stroke-width":3},g);
   label(g,600,395,"弹药库爆炸 · 内部结构毁灭",22,"#ffb08e");
   label(g,600,435,"该场景为爆炸前内部布局的历史记录",11,"#ffc3a7");
  }
 
- if(layers.units&&t<63){
+ if(layers.units){
   const defenders=[[160,300],[300,300],[470,300],[720,300],[880,300],[1030,300],[300,510],[700,510],[1000,510]];
-  defenders.forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],"amos",false,"内部守备-"+String(i+1).padStart(2,"0")));
+  defenders.forEach((p,i)=>{
+   const casualtyAt=61.2+(i%6)*.25;
+   const dead=t>=Math.min(63,casualtyAt);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"内部守备-"+String(i+1).padStart(2,"0"));
+  });
   if(t>=59){
-   const attackers=[[110,410],[175,410],[250,410],[450,410],[520,410],[680,410],[860,410],[1010,410]];
-   attackers.forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],i<6?"mil":"origin",false,"突入分队-"+String(i+1).padStart(2,"0")));
+   const from=[[600,690],[570,690],[630,690],[540,680],[660,680],[600,710],[500,690],[700,690]];
+   const targets=[[110,410],[175,410],[250,410],[450,410],[520,410],[680,410],[860,410],[1010,410]];
+   const advance=tacticalProgress(59,62.35,t);
+   targets.forEach((p,i)=>{
+    const x=mix(from[i][0],p[0],advance);
+    const y=mix(from[i][1],p[1],advance);
+    const casualtyAt=62.35+(i%4)*.13;
+    const dead=t>=Math.min(63,casualtyAt);
+    drawTacticalUnit(g,x,y,i<6?"mil":"origin",dead,"突入分队-"+String(i+1).padStart(2,"0"));
+   });
   }
  }
 
