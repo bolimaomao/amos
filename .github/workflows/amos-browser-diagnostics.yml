@@ -88,6 +88,28 @@ jobs:
               await page.waitForTimeout(200);
               await page.locator('#map').click({position:{x:8,y:8},force:true});
               await page.locator('#resetView').click({force:true});
+              await page.locator('#range').evaluate(el=>{el.value='460';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(250);
+              const factory=page.locator('#world [data-facility-id="factory"]');
+              let factoryTest=null;
+              if(await factory.count()){
+                await factory.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+                await page.waitForTimeout(350);
+                const outer=await page.evaluate(()=>{const w=document.querySelector('#world'),b=w.getBBox();return {label:document.querySelector('#maplabel').textContent,children:w.childElementCount,bbox:{x:b.x,y:b.y,width:b.width,height:b.height},command:[...w.querySelectorAll('text')].map(x=>x.textContent).find(x=>x.includes('AMOS HEAVY INDUSTRIAL COMPLEX'))||null};});
+                await page.screenshot({path:'diagnostics/'+vp.name+'-factory-exterior.png',fullPage:true});
+                await page.locator('#factoryInteriorAction').click({force:true});
+                await page.waitForTimeout(350);
+                const inner=await page.evaluate(()=>{const w=document.querySelector('#world'),b=w.getBBox();return {label:document.querySelector('#maplabel').textContent,children:w.childElementCount,bbox:{x:b.x,y:b.y,width:b.width,height:b.height},command:[...w.querySelectorAll('text')].map(x=>x.textContent).find(x=>x.includes('FACTORY INTERNAL'))||null};});
+                await page.screenshot({path:'diagnostics/'+vp.name+'-factory-interior.png',fullPage:true});
+                factoryTest={outer,inner};
+                for(const [name,v] of [['exterior',outer],['interior',inner]]){
+                  if(!v.label.includes('FACTORY')||v.children<1||v.bbox.width<500||v.bbox.height<300||!v.command)throw new Error(vp.name+' factory '+name+' map failed to render: '+JSON.stringify(v));
+                }
+              }else throw new Error(vp.name+' factory marker missing');
+              await page.locator('#sceneBreadcrumb button').first().click({force:true});
+              await page.waitForTimeout(200);
+              await page.locator('#map').click({position:{x:8,y:8},force:true});
+              await page.locator('#resetView').click({force:true});
               const radar=page.locator('#world [data-facility-id="radar"]');
               let localFacility=null;
               if(await radar.count()){
@@ -112,7 +134,7 @@ jobs:
               if(!drag||drag.before===drag.after) throw new Error(vp.name+' strategic map drag did not move');
               if(!localFacility||!localFacility.label.includes('LOCAL TACTICAL MAP')) throw new Error(vp.name+' facility tactical map did not open');
               if(localFacility.before===localFacility.after) throw new Error(vp.name+' facility map drag did not move');
-              results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,localFacility,errors});
+              results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
