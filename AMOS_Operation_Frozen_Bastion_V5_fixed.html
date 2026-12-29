@@ -557,13 +557,20 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   const nonMonotonicLoss=lossSeries.filter(a=>a.some((v,i)=>i&&v<a[i-1])).length;
   /* Permanent combat power must not rise; casualties and support degradation only accumulate. */
   const nonMonotonicPower=powerSeries.filter(a=>a.some((v,i)=>i&&v>a[i-1])).length;
+  const impactDeathTransitions=[];
+  sustainedEngagements.forEach(b=>b.impacts.forEach(p=>{
+   const before=units.filter(u=>unitState(u,Math.max(0,p[2]-.001)).dead).length;
+   const after=units.filter(u=>unitState(u,p[2]+.001).dead).length;
+   if(after>before)impactDeathTransitions.push({battle:b.id,impactAt:p[2],before,after});
+  }));
   return {engagementCount:sustainedEngagements.length,
    phases:sustainedEngagements.map(b=>({id:b.id,ordered:b.contact<b.prepStart&&b.prepStart<b.assaultStart&&b.assaultStart<b.decision&&b.decision<b.end&&b.end<b.aftermathEnd,
     controls:b.controlTimeline.map(c=>c.owner),impactCount:b.impacts.length})),
    repeatedContests:sustainedEngagements.filter(b=>b.controlTimeline.filter((c,i)=>i&&c.owner!==b.controlTimeline[i-1].owner).length>=2).map(b=>b.id),
    nonMonotonicLoss,nonMonotonicPower,
    readinessRecovery:units.filter(u=>unitReadiness(u,120)>unitCombatPower(u,120)).length,
-   artilleryNoInstantDeaths:countDead(17.4)===countDead(14.4),
+   artilleryNoInstantDeaths:impactDeathTransitions.length===0&&countDead(17.4)===countDead(14.4),
+   impactDeathTransitions,
    earlyArtilleryDeaths:{before:countDead(14.4),after:countDead(17.4)},
    northControl:[17.4,18,21,23.5].map(t=>({time:t,owner:battleControlAt(sustainedEngagements.find(b=>b.id==="north"),t)})),
    sampleDays:days.map(day=>({day,active:battlefrontSnapshot(legacyFromCampaignDay(day)).filter(b=>b.phase!=="未接敌").length,
