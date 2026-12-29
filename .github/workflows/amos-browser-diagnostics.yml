@@ -3,6 +3,10 @@ name: AMOS browser diagnostics
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'AMOS_Operation_Frozen_Bastion_V5_fixed.html'
+      - '.github/workflows/amos-browser-diagnostics.yml'
   push:
     paths:
       - 'AMOS_Operation_Frozen_Bastion_V5_fixed.html'
@@ -38,17 +42,133 @@ jobs:
               page.on('console', m => { if(m.type()==='error') errors.push('CONSOLE: '+m.text()); });
               await page.goto('file://' + process.cwd() + '/AMOS_Operation_Frozen_Bastion_V5_fixed.html', {waitUntil:'load'});
               await page.waitForTimeout(1200);
+              const timeModel = await page.evaluate(() => ({
+                min:Number(document.querySelector('#range').min),max:Number(document.querySelector('#range').max),
+                start:window.__amosCampaignTimeDiagnostics.campaignDayFromLegacy(0),end:window.__amosCampaignTimeDiagnostics.campaignDayFromLegacy(120),
+                anchors:window.__amosCampaignTimeDiagnostics.anchors.map(a=>({day:a.day,legacy:a.legacy,roundTrip:window.__amosCampaignTimeDiagnostics.legacyFromCampaignDay(a.day)})),
+                operations:window.__amosCampaignTimeDiagnostics.operations.length,phases:window.__amosCampaignTimeDiagnostics.phases.map(p=>[p.from,p.to]),milestones:window.__amosCampaignTimeDiagnostics.facilityMilestones()
+              }));
+              if(timeModel.min!==1||timeModel.max!==210||Math.abs(timeModel.start-1)>1e-8||
+                Math.abs(timeModel.end-210)>1e-8||timeModel.operations!==25||
+                timeModel.anchors.some(a=>Math.abs(a.roundTrip-a.legacy)>1e-7)||
+                timeModel.phases.length!==6||JSON.stringify(timeModel.anchors.map(a=>[a.legacy,a.day]))!==JSON.stringify([[0,1],[22,30],[63,65],[82,105],[88,145],[104,180],[120,210]])||Math.abs(timeModel.milestones.ammo.finish-65)>1e-8||Math.abs(timeModel.milestones.shipyard.finish-105)>1e-8)
+                throw new Error(vp.name+' D+210 campaign clock / reversible mapping failed: '+JSON.stringify(timeModel));
+              const operationAudit = await page.evaluate(() => {
+                const d=window.__amosCampaignTimeDiagnostics,ops=d.operations;
+                return {
+                  ordered:ops.every((e,i)=>i===0||ops[i-1].day<e.day),
+                  complete:ops.every(e=>e.day>=1&&e.day<=210&&e.title&&e.area&&e.forces&&e.cause&&e.action&&e.result&&e.effect),
+                  phaseCoverage:d.phases[0].from===1&&d.phases[5].to===210&&d.phases.every((p,i)=>i===0||d.phases[i-1].to+1===p.from),
+                  samples:[1,30,65,105,145,180,210].map(day=>d.snapshot(day))
+                };
+              });
+              if(!operationAudit.ordered||!operationAudit.complete||!operationAudit.phaseCoverage)
+                throw new Error(vp.name+' campaign operation metadata / phase coverage failed: '+JSON.stringify(operationAudit));
+              const forwardSnapshots=operationAudit.samples;
+              const reverseSnapshots=await page.evaluate(() => [210,180,145,105,65,30,1].map(day=>window.__amosCampaignTimeDiagnostics.snapshot(day)).reverse());
+              if(JSON.stringify(forwardSnapshots)!==JSON.stringify(reverseSnapshots))
+                throw new Error(vp.name+' reverse-scrub campaign state is not deterministic');
+              await page.locator('#range').evaluate(el=>{el.value='150';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(80);
+              const longCampaignLine=await page.locator('#eventline').textContent();
+              if(!longCampaignLine.includes('多方向反攻展开')||!longCampaignLine.includes('西翼 / 中央 / 东南')||
+                !longCampaignLine.includes('三条进攻轴线同时进入作战'))
+                throw new Error(vp.name+' D+150 operation area/effect not visible: '+longCampaignLine);
+              await page.locator('#range').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.locator('#next').click();
+              const nextEventTime=await page.locator('#timeLabel').textContent();
+              await page.locator('#prev').click();
+              const previousEventTime=await page.locator('#timeLabel').textContent();
+              if(!nextEventTime.includes('D+004')||!previousEventTime.includes('D+001'))
+                throw new Error(vp.name+' previous/next did not navigate intermediate operational events: '+JSON.stringify({nextEventTime,previousEventTime}));
+              await page.locator('#range').evaluate(el=>{el.value='30';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(80);
+              const simultaneousEvents={line:await page.locator('#eventline').textContent(),stage:await page.locator('#infoStage').textContent()};
+              if(!simultaneousEvents.line.includes('机场地面争夺')||!simultaneousEvents.line.includes('防线崩溃')||
+                !simultaneousEvents.stage.includes('机场地面争夺')||!simultaneousEvents.stage.includes('防线崩溃'))
+                throw new Error(vp.name+' simultaneous V5 events were hidden: '+JSON.stringify(simultaneousEvents));
+              await page.locator('#range').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(80);
               const initial = await page.evaluate(() => {
                 const m=document.querySelector('#map'), w=document.querySelector('#world'), r=document.querySelector('#mapwrap');
                 const b=w?.getBBox(), mr=m?.getBoundingClientRect(), wr=r?.getBoundingClientRect();
                 return {scene:typeof scene!=='undefined'?scene:null,viewBox:m?.getAttribute('viewBox'),
+                  viewportWidth:window.innerWidth,documentWidth:document.documentElement.clientWidth,documentScrollWidth:document.documentElement.scrollWidth,
                   mapRect:mr&&{x:mr.x,y:mr.y,width:mr.width,height:mr.height},
                   wrapRect:wr&&{x:wr.x,y:wr.y,width:wr.width,height:wr.height},
                   worldChildren:w?.childElementCount,worldBBox:b&&{x:b.x,y:b.y,width:b.width,height:b.height},
                   renderErrors:[...(w?.querySelectorAll('[data-render-error]')||[])].map(x=>x.getAttribute('data-render-error')),
                   mapCTM: m?.getScreenCTM()?.toString()};
               });
+              if(initial.documentScrollWidth>vp.width+1||initial.mapRect.width>vp.width+1)
+                throw new Error(vp.name+' horizontal overflow detected: '+JSON.stringify(initial));
+              const badgeBox=await page.locator('#lodBadge').boundingBox();
+              if(!badgeBox||badgeBox.x<0||badgeBox.x+badgeBox.width>vp.width+1)
+                throw new Error(vp.name+' LOD badge is outside the visible map: '+JSON.stringify(badgeBox));
               await page.screenshot({path:'diagnostics/'+vp.name+'-initial.png',fullPage:true});
+
+              /* Phase 5 Step 2: preserve all sites while switching between strategic, regional and local LOD. */
+              const strategicLOD=await page.locator('#lodBadge').textContent();
+              const strategicClusters=await page.locator('#world [data-region-cluster]').count();
+              const strategicUnitClusters=await page.locator('#world [data-unit-cluster]').count();
+              const strategicTextLabels=await page.locator('#world [data-map-label]').evaluateAll(nodes=>
+                nodes.filter(n=>{const t=n.querySelector('text')?.textContent.trim()||'';return t.length>1&&!/^[0-9]+$/.test(t);}).length);
+              const aggregatedSites=await page.locator('#world [data-region-cluster]').evaluateAll(nodes=>
+                nodes.reduce((sum,n)=>sum+Number(n.getAttribute('data-region-site-count')||0),0));
+              if(!strategicLOD.includes('战略态势')||strategicClusters<1||strategicUnitClusters<1||aggregatedSites!==52||
+                (vp.name==='mobile-landscape'&&strategicTextLabels>18))
+                throw new Error(vp.name+' strategic LOD aggregation/text density failed: '+JSON.stringify({strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites,strategicTextLabels}));
+              await page.screenshot({path:'diagnostics/'+vp.name+'-lod-strategic.png',fullPage:true});
+              await page.locator('#world [data-unit-cluster]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              const formationLOD=await page.locator('#lodBadge').textContent();
+              const formationDetail=await page.locator('#detail').textContent();
+              if(!formationLOD.includes('区域防御')||!formationDetail.includes('战略编队聚合'))
+                throw new Error(vp.name+' formation cluster selection failed: '+JSON.stringify({formationLOD,formationDetail}));
+              await page.locator('#resetView').click({force:true});
+              await page.waitForTimeout(120);
+              const resetLOD=await page.locator('#lodBadge').textContent();
+              const resetRegionClusters=await page.locator('#world [data-region-cluster]').count();
+              if(!resetLOD.includes('战略态势')||resetRegionClusters!==8)
+                throw new Error(vp.name+' reset-view did not restore strategic clusters: '+JSON.stringify({resetLOD,resetRegionClusters}));
+              await page.locator('#world [data-region-cluster]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              await page.waitForTimeout(180);
+              const regionalLOD=await page.locator('#lodBadge').textContent();
+              const regionalSites=await page.locator('#world [data-defense-site]').count();
+              const regionDetail=await page.locator('#detail').textContent();
+              if(!regionalLOD.includes('区域防御')||regionalSites!==52||!regionDetail.includes('区域防御编组'))
+                throw new Error(vp.name+' regional LOD or region selection failed: '+JSON.stringify({regionalLOD,regionalSites,regionDetail}));
+              await page.screenshot({path:'diagnostics/'+vp.name+'-lod-regional.png',fullPage:true});
+              await page.locator('#world [data-defense-site]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              const siteDetail=await page.locator('#detail').textContent();
+              if(!siteDetail.includes('所属防区')||!siteDetail.includes('示意坐标'))
+                throw new Error(vp.name+' defense site selection failed: '+siteDetail);
+              for(let i=0;i<3;i++)await page.locator('#zoomIn').click({force:true});
+              await page.waitForTimeout(180);
+              const localLOD=await page.locator('#lodBadge').textContent();
+              const localSites=await page.locator('#world [data-defense-site]').count();
+              const localSiteLabels=await page.locator('#world [data-defense-site-label]').count();
+              const siteLabelPlates=await page.locator('#world [data-defense-site-label] rect').count();
+              const siteLabelMinHeight=await page.locator('#world [data-defense-site-label]').evaluateAll(nodes=>
+                nodes.length?Math.min(...nodes.map(n=>n.getBoundingClientRect().height)):0);
+              const localMapRect=await page.locator('#map').boundingBox();
+              const siteLabelsClipped=await page.locator('#world [data-defense-site-label]').evaluateAll((nodes,mapRect)=>
+                nodes.filter(n=>{const b=n.getBoundingClientRect();return b.left<mapRect.x||b.right>mapRect.x+mapRect.width||b.top<mapRect.y||b.bottom>mapRect.y+mapRect.height;}).length,localMapRect);
+              const labelOverlaps=await page.locator('#world [data-defense-site-label]').evaluateAll(nodes=>{
+                const boxes=nodes.map(n=>n.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);let overlaps=0;
+                for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+                  const a=boxes[i],b=boxes[j];
+                  if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)overlaps++;
+                }
+                return overlaps;
+              });
+              if(!localLOD.includes('局部战斗')||localSites!==52||localSiteLabels<1||localSiteLabels>52||siteLabelPlates!==0||siteLabelMinHeight<8||siteLabelsClipped>0||labelOverlaps>0)
+                throw new Error(vp.name+' local LOD / site label layout failed: '+JSON.stringify({localLOD,localSites,localSiteLabels,siteLabelMinHeight,siteLabelsClipped,labelOverlaps}));
+              await page.screenshot({path:'diagnostics/'+vp.name+'-lod-local.png',fullPage:true});
+              await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));});
+              const labelsOff=await page.locator('#world [data-defense-site-label]').count();
+              await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
+              if(labelsOff!==0)throw new Error(vp.name+' labels layer did not hide defense labels: '+labelsOff);
+              await page.locator('#resetView').click({force:true});
               const chapter=page.locator('.chapter').first();
               if(await chapter.count()) { await chapter.click({force:true}); await page.waitForTimeout(400); }
               const afterTimeline=await page.evaluate(()=>({children:document.querySelector('#world')?.childElementCount,
@@ -75,7 +195,7 @@ jobs:
                 await page.screenshot({path:'diagnostics/'+vp.name+'-nuclear-exterior.png',fullPage:true});
                 await page.locator('#powerInteriorAction').click({force:true});
                 await page.waitForTimeout(350);
-                await page.locator('#range').evaluate(el=>{el.value='440';el.dispatchEvent(new Event('input',{bubbles:true}));});
+                await page.locator('#range').evaluate(el=>{el.value='58';el.dispatchEvent(new Event('input',{bubbles:true}));});
                 await page.waitForTimeout(250);
                 const inner=await page.evaluate(()=>{const w=document.querySelector('#world'),b=w.getBBox();return {label:document.querySelector('#maplabel').textContent,children:w.childElementCount,bbox:{x:b.x,y:b.y,width:b.width,height:b.height},errors:[...w.querySelectorAll('[data-render-error]')].map(x=>x.getAttribute('data-render-error'))};});
                 await page.screenshot({path:'diagnostics/'+vp.name+'-nuclear-interior.png',fullPage:true});
@@ -88,7 +208,7 @@ jobs:
               await page.waitForTimeout(200);
               await page.locator('#map').click({position:{x:8,y:8},force:true});
               await page.locator('#resetView').click({force:true});
-              await page.locator('#range').evaluate(el=>{el.value='460';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.locator('#range').evaluate(el=>{el.value='60';el.dispatchEvent(new Event('input',{bubbles:true}));});
               await page.waitForTimeout(250);
               const factory=page.locator('#world [data-facility-id="factory"]');
               let factoryTest=null;
@@ -102,10 +222,10 @@ jobs:
                 const inner=await page.evaluate(()=>{const w=document.querySelector('#world'),b=w.getBBox();return {label:document.querySelector('#maplabel').textContent,children:w.childElementCount,bbox:{x:b.x,y:b.y,width:b.width,height:b.height},command:[...w.querySelectorAll('text')].map(x=>x.textContent).find(x=>x.includes('FACTORY INTERNAL'))||null};});
                 await page.screenshot({path:'diagnostics/'+vp.name+'-factory-interior.png',fullPage:true});
                 /* Phase 2 regression: impacts remain after the bombardment window and at later campaign dates. */
-                await page.locator('#range').evaluate(el=>{el.value='560';el.dispatchEvent(new Event('input',{bubbles:true}));});
+                await page.locator('#range').evaluate(el=>{el.value='73';el.dispatchEvent(new Event('input',{bubbles:true}));});
                 await page.waitForTimeout(200);
                 const damageAtEnd=await page.locator('#world [data-damage-id]').count();
-                await page.locator('#range').evaluate(el=>{el.value='1200';el.dispatchEvent(new Event('input',{bubbles:true}));});
+                await page.locator('#range').evaluate(el=>{el.value='210';el.dispatchEvent(new Event('input',{bubbles:true}));});
                 await page.waitForTimeout(200);
                 const damageLater=await page.locator('#world [data-damage-id]').count();
                 if(damageAtEnd<2||damageLater!==damageAtEnd)throw new Error(vp.name+' factory impact damage did not persist: '+JSON.stringify({damageAtEnd,damageLater}));
@@ -146,7 +266,9 @@ jobs:
               /* Return to the strategic map for deterministic Phase 2 state-engine regressions. */
               await page.locator('#sceneBreadcrumb button').first().click({force:true});
               await page.waitForTimeout(180);
-              const setT=async value=>{await page.locator('#range').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},Math.round(value*10));await page.waitForTimeout(100);};
+              const setT=async value=>{await page.evaluate(v=>window.__amosCampaignTimeDiagnostics.setLegacyTimeForDiagnostics(v),value);await page.waitForTimeout(100);};
+              /* Unit-state regressions inspect individual units; move to local LOD first. */
+              for(let i=0;i<5;i++)await page.locator('#zoomIn').click({force:true});
               await setT(11.1);
               const suppressed=page.locator('#world [data-unit-id="U-001"]');
               const suppressionStart=await suppressed.getAttribute('data-suppressed');
@@ -217,6 +339,7 @@ jobs:
 
               /* Phase 4: differentiated branch glyphs, aircraft, warships and rail artillery. */
               await setT(20);
+              for(let i=0;i<5;i++)await page.locator('#zoomIn').click({force:true});
               const branchGlyphs=await page.locator('#world [data-branch-glyph]').count();
               const aircraftCount=await page.locator('#world [data-asset-type="fighter"],#world [data-asset-type="bomber"],#world [data-asset-type="transport"]').count();
               if(branchGlyphs<20||aircraftCount<2)
@@ -260,26 +383,37 @@ jobs:
               await setT(120);
 
               await page.locator('#resetView').click({force:true});
-              const labelBefore=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
+              const labelBefore=await page.locator('#world [data-map-label]').first().getAttribute('transform');
               const iconBefore=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
               await page.locator('#zoomIn').click({force:true});
-              const labelAfter=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
+              const labelAfter=await page.locator('#world [data-map-label]').first().getAttribute('transform');
               const iconAfter=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
               const factor=t=>Number((t||'').match(/scale\(([^)]+)\)/)?.[1]||NaN);
               const zoomFactor=1/Math.pow(1.2,1.5);
-              if(Math.abs(factor(labelBefore)-1)>.001||Math.abs(factor(labelAfter)-zoomFactor)>.001||
+              const viewportScale=await page.evaluate(()=>{
+                const r=document.querySelector('#map').getBoundingClientRect(),v=document.querySelector('#map').viewBox.baseVal;
+                return Math.min(r.width/v.width,r.height/v.height);
+              });
+              if(Math.abs(factor(labelBefore)-1/viewportScale)>.001||
+                Math.abs(factor(labelAfter)-zoomFactor/viewportScale)>.001||
                 Math.abs(factor(iconBefore)-1)>.001||Math.abs(factor(iconAfter)-zoomFactor)>.001)
-                throw new Error(vp.name+' inverse zoom marker scaling failed: '+JSON.stringify({labelBefore,labelAfter,iconBefore,iconAfter}));
+                throw new Error(vp.name+' inverse zoom marker scaling failed: '+JSON.stringify({labelBefore,labelAfter,iconBefore,iconAfter,viewportScale}));
 
               await page.locator('#world [data-facility-id="research"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
               const facilityDetail=await page.locator('#detail').textContent();
               if(!facilityDetail.includes('当前控制方')||!facilityDetail.includes('地下样本库封存保全'))
                 throw new Error(vp.name+' facility fate detail missing: '+facilityDetail);
+              const milestoneLabels=await page.evaluate(()=>window.__amosCampaignTimeDiagnostics.facilityMilestoneLabels());
+              if(milestoneLabels.ammo.finish!=='D+065'||milestoneLabels.shipyard.finish!=='D+105')
+                throw new Error(vp.name+' facility campaign milestone labels were not converted to D+ dates: '+JSON.stringify({ammo:milestoneLabels.ammo,shipyard:milestoneLabels.shipyard}));
+              if(errors.length)throw new Error(vp.name+' browser console errors: '+errors.slice(0,12).join(' | '));
 
               results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
                 phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
                   northOwnerEarly,northOwnerLate,owners,inheritedPower},
-                phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},errors});
+                phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},
+              phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
+                localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
