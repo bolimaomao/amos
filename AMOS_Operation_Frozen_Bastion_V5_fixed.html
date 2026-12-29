@@ -1111,7 +1111,9 @@ const logisticsRepairs=[
  {id:"north-road",name:"北线道路抢修",start:25,end:34,from:[500,345],to:[420,285],target:"north"},
  {id:"factory-line",name:"工厂供电与机修抢修",start:51,end:63,from:[910,620],to:[840,530],target:"factory"},
  {id:"east-route",name:"东部运输线排障",start:68,end:78,from:[735,535],to:[950,280],target:"east"},
- {id:"wolf-road",name:"狼牙峰道路修复",start:96,end:108,from:[870,680],to:[720,500],target:"wolf"}
+ {id:"wolf-road",name:"狼牙峰道路修复",start:96,end:108,from:[870,680],to:[720,500],target:"wolf"},
+ {id:"fuel-pipeline",name:"东部燃料输送管线修复",start:61,end:75,from:[910,620],to:[1065,470],target:"fuel"},
+ {id:"port-cranes",name:"南部港口装卸设备抢修",start:83,end:99,from:[910,620],to:[1080,330],target:"port"}
 ];
 function logisticsRouteIntegrity(time,route){
  let integrity=100;
@@ -1144,8 +1146,8 @@ function convoyProgress(c,time){
 }
 function logisticsSnapshot(time){
  const ammoBase=time<26?100:time<63?Math.max(48,100-(time-26)*1.15):time<65?18:Math.max(8,18-(time-65)*.12);
- const fuelBase=time<47?100:time<58?Math.max(72,100-(time-47)*2.2):time<82?Math.max(38,76-(time-58)*1.35):Math.max(22,44-(time-82)*.48);
- const rationBase=time<44?100:time<82?Math.max(62,100-(time-44)*.72):Math.max(48,72-(time-82)*.35);
+ const fuelBase=(time<47?100:time<58?Math.max(72,100-(time-47)*2.2):time<82?Math.max(38,76-(time-58)*1.35):Math.max(22,44-(time-82)*.48))+(time>=75?7:0);
+ const rationBase=(time<44?100:time<82?Math.max(62,100-(time-44)*.72):Math.max(48,72-(time-82)*.35))+(time>=99?5:0);
  const deliveries=logisticsConvoys.filter(c=>convoyProgress(c,time)>=1).reduce((n,c)=>n+c.capacity,0);
  const repairs=logisticsRepairs.map(r=>({id:r.id,name:r.name,progress:clamp((time-r.start)/(r.end-r.start),0,1),active:time>=r.start&&time<r.end,complete:time>=r.end}));
  return {ammo:Math.round(clamp(ammoBase+Math.min(12,deliveries*.12),0,100)),
@@ -3994,7 +3996,7 @@ function drawLogistics(time){
  });
  nodes.forEach(n=>{
   const damaged=(n.id==="ammo"&&time>=63)||(n.id==="factory"&&time>=47)||(n.id==="port"&&time>=82)||(n.id==="fuel"&&time>=58);
-  const repaired=(n.id==="factory"&&time>=63)||(n.id==="fuel"&&time>=78);
+  const repaired=(n.id==="factory"&&time>=63)||(n.id==="fuel"&&time>=78)||(n.id==="port"&&time>=99);
   const col=damaged&&!repaired?"#e16f69":repaired?"#d6b66f":"#75bda9";
   svg("circle",{"data-logistics-node":n.id,cx:n.x,cy:n.y,r:8,fill:"#15242d",stroke:col,"stroke-width":2},g);
   if(mapLOD()==="local"&&layers.labels)label(g,n.x+12,n.y-10,n.id.toUpperCase(),7,col,"start");
