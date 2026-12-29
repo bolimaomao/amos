@@ -31,9 +31,11 @@ The goal is not simply a larger map or more markers. The campaign must show unde
 - Use zoom-dependent level of detail with stable thresholds while retaining V5's existing counter-scaling behavior where appropriate.
 - Verify region/site selection, all 52 original defense sites, mobile landscape, desktop, and rendering performance.
 
-**Status:** Implementation and automated browser validation passed on phase-5-map-visual-hierarchy. Real-device phone review is pending. Do not start Step 3 until the user reviews the branch preview and accepts Step 2. See PHASE5_AUDIT.md for the detailed metrics.
+**Status:** Implementation and automated browser validation passed on phase-5-map-visual-hierarchy. Real-device phone review and visual-style polish remain pending. At the user's explicit direction, Step 3 development is proceeding in a separate branch without merging Step 2 or changing main. The remaining map-style issues are tracked as a follow-up task after Step 3. See PHASE5_AUDIT.md for the detailed metrics.
 
 ### Step 3 — Rebuild the long-campaign timeline
+
+**Status:** In progress on `phase-5-long-campaign-timeline`. Detailed execution and acceptance gates: [PHASE5_STEP3_TIMELINE.md](PHASE5_STEP3_TIMELINE.md).
 
 - First settle the canonical time unit and explicitly map existing V5 events into it.
 - Preserve V5's main story and event ordering.
