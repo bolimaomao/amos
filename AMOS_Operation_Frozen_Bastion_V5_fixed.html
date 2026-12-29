@@ -560,8 +560,9 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   const convoyIds=logisticsConvoys.map(c=>c.id);
   const repairIds=logisticsRepairs.map(r=>r.id);
   const branchParticipation=["inf","armor","art","recon","log","med","hq"].map(branch=>({branch,count:units.filter(u=>u.branch===branch).length}));
+  const armsParticipation=["步兵","装甲部队","炮兵","航空兵","海军","铁路炮列车","侦察兵","后勤部队","医疗部队","指挥通信"].map(arm=>({arm,missions:combinedArmsSnapshot(120).filter(m=>m.arm===arm).length,activeDays:days.filter(day=>combinedArmsSnapshot(legacyFromCampaignDay(day)).some(m=>m.arm===arm&&m.status==="执行中"))}));
   const supplyImpact=units.filter(u=>u.faction==="amos").map(u=>({id:u.id,early:operationalSupplyEffectiveness(u,legacyFromCampaignDay(20)),late:operationalSupplyEffectiveness(u,legacyFromCampaignDay(90))}));
-  return {convoyIds,repairIds,branchParticipation,samples,
+  return {convoyIds,repairIds,branchParticipation,armsParticipation,samples,
    disruptedRoutes:samples.some(s=>Object.values(s.routeIntegrity).some(v=>v<60)),
    repairsComplete:samples.some(s=>s.repairs>0),
    supplyEffectRange:{min:Math.min(...supplyImpact.map(x=>x.late)),max:Math.max(...supplyImpact.map(x=>x.late))},
@@ -1170,13 +1171,20 @@ function operationalSupplyEffectiveness(u,time){
 }
 function combinedArmsSnapshot(time){
  const missions=[
+  {id:"inf-north",arm:"步兵",name:"北岸步兵防线与阵地反冲击",from:9,to:34,front:"north",effect:"建立纵深防御并夺回前沿支撑点"},
+  {id:"inf-east",arm:"步兵",name:"东部滩头阻击与逐线后撤",from:14,to:40,front:"east",effect:"牵制登陆部队并守住纵深节点"},
+  {id:"armor-central",arm:"装甲部队",name:"中央装甲预备队集结与反突击",from:30,to:48,front:"central",effect:"集中机动兵力打击突破集群"},
+  {id:"armor-wolf",arm:"装甲部队",name:"狼牙峰装甲侧翼突击",from:88,to:108,front:"wolf",effect:"封锁道路并追击敌军纵队"},
+  {id:"field-artillery",arm:"炮兵",name:"野战炮兵持续火力准备",from:10,to:34,front:"north",effect:"压制敌前沿火力与观察点"},
   {id:"air-north",arm:"航空兵",name:"北部空中截击与侦察",from:14,to:29,front:"north",effect:"削弱敌方空袭与空降"},
   {id:"air-central",arm:"航空兵",name:"中央战线近距支援",from:39,to:50,front:"central",effect:"压制敌方火力节点"},
   {id:"naval-port",arm:"海军",name:"港区海上火力与护航",from:70,to:84,front:"south",effect:"掩护近岸行动并提供舰炮支援"},
   {id:"rail-central",arm:"铁路炮列车",name:"中央铁路炮兵部署与火力准备",from:37,to:53,front:"central",effect:"远程压制中央阵地"},
   {id:"rail-wolf",arm:"铁路炮列车",name:"狼牙峰铁路炮列车转移与支援",from:87,to:105,front:"wolf",effect:"支援反攻与切断敌军退路"},
   {id:"recon-east",arm:"侦察兵",name:"东部侦察与炮兵校射",from:54,to:72,front:"east",effect:"提高目标识别与炮击精度"},
-  {id:"log-wolf",arm:"后勤部队",name:"反攻补给与伤员后送",from:88,to:108,front:"wolf",effect:"维持装甲、步兵与炮兵持续推进"}
+  {id:"log-wolf",arm:"后勤部队",name:"反攻补给与伤员后送",from:88,to:108,front:"wolf",effect:"维持装甲、步兵与炮兵持续推进"},
+  {id:"medical-care",arm:"医疗部队",name:"战地救护与伤员后送",from:18,to:120,front:"central",effect:"将伤员从前沿转运至医疗枢纽"},
+  {id:"command-network",arm:"指挥通信",name:"战区指挥与多线协调",from:1,to:120,front:"central",effect:"协调预备队、火力与补给优先级"}
  ];
  return missions.map(m=>({...m,status:time<m.from?"准备":time<m.to?"执行中":time<m.to+5?"撤收/转场":"结束",progress:clamp((time-m.from)/(m.to-m.from),0,1)}));
 }
