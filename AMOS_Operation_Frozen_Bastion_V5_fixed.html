@@ -264,6 +264,7 @@ function defenseSiteTier(p){
  return "临时观察 / 警戒阵地";
 }
 /* Phase 5 Step 2: LOD changes presentation density only; source coordinates and campaign state remain untouched. */
+/* All map labels must use a finite numeric font size; malformed legacy calls are caught by browser diagnostics. */
 function mapLOD(){return scene==="strategic"?currentMapLOD:"local";}
 function updateLODUI(){
  const node=$("lodBadge");if(!node)return;
