@@ -561,6 +561,9 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
     controls:b.controlTimeline.map(c=>c.owner),impactCount:b.impacts.length})),
    repeatedContests:sustainedEngagements.filter(b=>b.controlTimeline.filter((c,i)=>i&&c.owner!==b.controlTimeline[i-1].owner).length>=2).map(b=>b.id),
    nonMonotonicLoss,nonMonotonicPower,
+   artilleryNoInstantDeaths:countDead(17.4)===countDead(14.4),
+   earlyArtilleryDeaths:{before:countDead(14.4),after:countDead(17.4)},
+   northControl:[17.4,18,21,23.5].map(t=>({time:t,owner:battleControlAt(sustainedEngagements.find(b=>b.id==="north"),t)})),
    sampleDays:days.map(day=>({day,active:battlefrontSnapshot(legacyFromCampaignDay(day)).filter(b=>b.phase!=="未接敌").length,
     destroyedOrCaptured:battlefrontSnapshot(legacyFromCampaignDay(day)).filter(b=>b.owner==="mil").length,
     craters:battlefrontSnapshot(legacyFromCampaignDay(day)).reduce((n,b)=>n+b.impacts,0)}))
