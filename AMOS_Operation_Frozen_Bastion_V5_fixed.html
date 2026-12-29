@@ -555,7 +555,8 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   const lossSeries=units.map(u=>days.map(day=>unitPersonnelLoss(u,legacyFromCampaignDay(day))));
   const powerSeries=units.map(u=>days.map(day=>unitCombatPower(u,legacyFromCampaignDay(day))));
   const nonMonotonicLoss=lossSeries.filter(a=>a.some((v,i)=>i&&v<a[i-1])).length;
-  const nonMonotonicPower=powerSeries.filter(a=>a.some((v,i)=>i&&v<a[i-1])).length;
+  /* Permanent combat power must not rise; casualties and support degradation only accumulate. */
+  const nonMonotonicPower=powerSeries.filter(a=>a.some((v,i)=>i&&v>a[i-1])).length;
   return {engagementCount:sustainedEngagements.length,
    phases:sustainedEngagements.map(b=>({id:b.id,ordered:b.contact<b.prepStart&&b.prepStart<b.assaultStart&&b.assaultStart<b.decision&&b.decision<b.end&&b.end<b.aftermathEnd,
     controls:b.controlTimeline.map(c=>c.owner),impactCount:b.impacts.length})),
