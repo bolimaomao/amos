@@ -49,6 +49,46 @@ jobs:
                   mapCTM: m?.getScreenCTM()?.toString()};
               });
               await page.screenshot({path:'diagnostics/'+vp.name+'-initial.png',fullPage:true});
+
+              /* Phase 5 Step 2: preserve all sites while switching between strategic, regional and local LOD. */
+              const strategicLOD=await page.locator('#lodBadge').textContent();
+              const strategicClusters=await page.locator('#world [data-region-cluster]').count();
+              const strategicUnitClusters=await page.locator('#world [data-unit-cluster]').count();
+              const aggregatedSites=await page.locator('#world [data-region-cluster]').evaluateAll(nodes=>
+                nodes.reduce((sum,n)=>sum+Number(n.getAttribute('data-region-site-count')||0),0));
+              if(!strategicLOD.includes('战略态势')||strategicClusters<1||strategicUnitClusters<1||aggregatedSites!==52)
+                throw new Error(vp.name+' strategic LOD aggregation failed: '+JSON.stringify({strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites}));
+              await page.locator('#world [data-region-cluster]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              await page.waitForTimeout(180);
+              const regionalLOD=await page.locator('#lodBadge').textContent();
+              const regionalSites=await page.locator('#world [data-defense-site]').count();
+              const regionDetail=await page.locator('#detail').textContent();
+              if(!regionalLOD.includes('区域防御')||regionalSites!==52||!regionDetail.includes('区域防御编组'))
+                throw new Error(vp.name+' regional LOD or region selection failed: '+JSON.stringify({regionalLOD,regionalSites,regionDetail}));
+              await page.locator('#world [data-defense-site]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              const siteDetail=await page.locator('#detail').textContent();
+              if(!siteDetail.includes('所属防区')||!siteDetail.includes('示意坐标'))
+                throw new Error(vp.name+' defense site selection failed: '+siteDetail);
+              for(let i=0;i<3;i++)await page.locator('#zoomIn').click({force:true});
+              await page.waitForTimeout(180);
+              const localLOD=await page.locator('#lodBadge').textContent();
+              const localSites=await page.locator('#world [data-defense-site]').count();
+              const localSiteLabels=await page.locator('#world [data-defense-site-label]').count();
+              const labelOverlaps=await page.locator('#world [data-defense-site-label]').evaluateAll(nodes=>{
+                const boxes=nodes.map(n=>n.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);let overlaps=0;
+                for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+                  const a=boxes[i],b=boxes[j];
+                  if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)overlaps++;
+                }
+                return overlaps;
+              });
+              if(!localLOD.includes('局部战斗')||localSites!==52||localSiteLabels<1||labelOverlaps>0)
+                throw new Error(vp.name+' local LOD / site label layout failed: '+JSON.stringify({localLOD,localSites,localSiteLabels,labelOverlaps}));
+              await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));});
+              const labelsOff=await page.locator('#world [data-defense-site-label]').count();
+              await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
+              if(labelsOff!==0)throw new Error(vp.name+' labels layer did not hide defense labels: '+labelsOff);
+              await page.locator('#resetView').click({force:true});
               const chapter=page.locator('.chapter').first();
               if(await chapter.count()) { await chapter.click({force:true}); await page.waitForTimeout(400); }
               const afterTimeline=await page.evaluate(()=>({children:document.querySelector('#world')?.childElementCount,
@@ -217,6 +257,7 @@ jobs:
 
               /* Phase 4: differentiated branch glyphs, aircraft, warships and rail artillery. */
               await setT(20);
+              for(let i=0;i<5;i++)await page.locator('#zoomIn').click({force:true});
               const branchGlyphs=await page.locator('#world [data-branch-glyph]').count();
               const aircraftCount=await page.locator('#world [data-asset-type="fighter"],#world [data-asset-type="bomber"],#world [data-asset-type="transport"]').count();
               if(branchGlyphs<20||aircraftCount<2)
@@ -260,10 +301,10 @@ jobs:
               await setT(120);
 
               await page.locator('#resetView').click({force:true});
-              const labelBefore=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
+              const labelBefore=await page.locator('#world [data-map-label]').first().getAttribute('transform');
               const iconBefore=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
               await page.locator('#zoomIn').click({force:true});
-              const labelAfter=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
+              const labelAfter=await page.locator('#world [data-map-label]').first().getAttribute('transform');
               const iconAfter=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
               const factor=t=>Number((t||'').match(/scale\(([^)]+)\)/)?.[1]||NaN);
               const zoomFactor=1/Math.pow(1.2,1.5);
