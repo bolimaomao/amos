@@ -1090,6 +1090,7 @@ function defenseLabelPositions(){
  const ordered=[...defenseSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
  ordered.forEach(p=>{
   const inv=1/(scale*mapViewportScale()),width=Math.max(44,p.n.length*8+10)*inv,height=20*inv,pad=4*inv;
+  /* Candidate offsets are tried from nearest to farthest; displaced labels receive a leader line. */
   const offsets=[
    [0,-27,"middle"],[0,34,"middle"],[30,4,"start"],[-30,4,"end"],
    [24,-23,"start"],[-24,-23,"end"],[24,30,"start"],[-24,30,"end"],
