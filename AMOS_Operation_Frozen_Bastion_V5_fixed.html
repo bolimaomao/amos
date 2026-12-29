@@ -2266,52 +2266,61 @@ function updateUI(){
 /* ======================================================
    总渲染
 ====================================================== */
+function safeMapLayer(name,draw){
+ try{draw();}
+ catch(error){
+  console.error("AMOS map layer failed:",name,error);
+  const g=svg("g",{"data-render-error":name},world);
+  svg("rect",{x:12,y:12,width:520,height:34,rx:4,fill:"#3a171b",stroke:"#ff7777","stroke-width":1.5,opacity:.96},g);
+  const msg=svg("text",{x:24,y:34,fill:"#ffd0d0","font-size":13},g);
+  msg.textContent="地图图层绘制失败："+name+"（其他图层继续显示）";
+ }
+}
 function render(){
  world.replaceChildren();
 
  if(scene==="strategic"){
-  drawBase();
-  drawTerrain();
-  drawDefenses(t);
-  drawObstacles(t);
-  drawRoutes(t);
-  drawCombat(t);
-  drawLandingFleet(t);
-  drawDamage(t);
-  drawUnits(t);
-  drawFleetReturn(t);
-  drawPauseMarker(t);
+  safeMapLayer("基地地形",()=>drawBase());
+  safeMapLayer("地理标注",()=>drawTerrain());
+  safeMapLayer("防御阵地",()=>drawDefenses(t));
+  safeMapLayer("障碍物",()=>drawObstacles(t));
+  safeMapLayer("部队路线",()=>drawRoutes(t));
+  safeMapLayer("交战区域",()=>drawCombat(t));
+  safeMapLayer("海上登陆编队",()=>drawLandingFleet(t));
+  safeMapLayer("战场损毁",()=>drawDamage(t));
+  safeMapLayer("作战单位",()=>drawUnits(t));
+  safeMapLayer("返航舰队",()=>drawFleetReturn(t));
+  safeMapLayer("战役停顿标记",()=>drawPauseMarker(t));
   /* 设施标记最后绘制，避免被附近部队图标遮挡，尤其是南部造船厂。 */
-  drawFacilities(t);
-  /* 敌方司令部只使用原有军方 HQ 单位标记，避免旧标记与新标记叠加。 */
+  safeMapLayer("战略设施",()=>drawFacilities(t));
  }else if(scene==="depot-exterior"){
-  drawDepotExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'depot-exterior');
+  safeMapLayer("弹药库外围",()=>{drawDepotExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'depot-exterior');});
  }else if(scene==="depot-interior"){
-  drawDepotInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'depot-interior');
+  safeMapLayer("弹药库内部",()=>{drawDepotInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'depot-interior');});
  }else if(scene==="factory-exterior"){
-  drawFactoryExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'factory-exterior');
+  safeMapLayer("工厂外围",()=>{drawFactoryExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'factory-exterior');});
  }else if(scene==="factory-interior"){
-  drawFactoryInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'factory-interior');
+  safeMapLayer("工厂内部",()=>{drawFactoryInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'factory-interior');});
  }else if(scene==="power-exterior"){
-  drawPowerExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'power-exterior');
+  safeMapLayer("核电站外围",()=>{drawPowerExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'power-exterior');});
  }else if(scene==="power-interior"){
-  drawPowerInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'power-interior');
+  safeMapLayer("核电站内部",()=>{drawPowerInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'power-interior');});
  }else if(scene==="shipyard-exterior"){
-  drawShipyardExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'shipyard-exterior');
+  safeMapLayer("造船厂外围",()=>{drawShipyardExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'shipyard-exterior');});
  }else if(scene==="shipyard-interior"){
-  drawShipyardInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'shipyard-interior');
+  safeMapLayer("造船厂内部",()=>{drawShipyardInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'shipyard-interior');});
  }else if(scene.startsWith("facility-")){
-  const f=facilities.find(x=>x.id===scene.slice(9));if(f)drawNewFacilityTactical(f);
+  safeMapLayer("战略设施局部地图",()=>{const f=facilities.find(x=>x.id===scene.slice(9));if(f)drawNewFacilityTactical(f);});
  }else if(scene==="airbase-interior"){
-  drawAirbaseInterior();
+  safeMapLayer("机场内部",()=>drawAirbaseInterior());
  }else if(scene==="enemy-hq-exterior"){
-  drawEnemyHQExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'enemy-hq-exterior');
+  safeMapLayer("敌军指挥部外围",()=>{drawEnemyHQExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'enemy-hq-exterior');});
  }else if(scene==="enemy-hq-interior"){
-  drawEnemyHQInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'enemy-hq-interior');
+  safeMapLayer("敌军指挥部内部",()=>{drawEnemyHQInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'enemy-hq-interior');});
  }
 
- updateUI();
- updateBreadcrumb();
+ try{updateUI();updateBreadcrumb();}
+ catch(error){console.error("AMOS map UI update failed:",error);}
 }
 
 /* ======================================================
