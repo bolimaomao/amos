@@ -1717,7 +1717,6 @@ function drawPowerInterior(){
 ============================================
 /* 核电站最高优先级防御：外围可以失守，反应堆安全壳与安全控制链不得失守。 */
 function drawPowerCommand(g,interior){
- /* 核电站为全战役最高优先级目标：外围可弃守，反应堆安全壳、主控与冷却安全链绝不放弃。 */
  const phase=interior?
   (t<41.4?"一级核警报：安全壳封闭，主控室转入双人值守":t<42.5?"西侧辅助大厅与东侧汽轮机区同时遭到突击":t<43.5?"冷却处理区、配电间与管廊交叉口激战":t<44.5?"主控室外廊成为主战场，应急电源切换":t<45.8?"核心警卫与抢修队封闭通道，最后预备队投入":t<47?"敌军突击被阻断，守军逐间清剿并恢复安全链":"核心区守住：反应堆安全停堆，主控与冷却链保全"):
   (t<40.8?"最高级别核警报：外围警戒旅展开，反应堆进入安全预案":t<41.7?"第一外围线承受炮击，西翼与东翼主防团迟滞敌军":t<42.7?"外围阵地逐段失守，第二道纵深防线接替":t<43.7?"开关站、冷却设施与汽轮机大厅周边激战":t<44.7?"敌军逼近厂房，核心警卫旅死守控制中心与安全壳":t<45.8?"消防抢修组在火线维持安全系统，最后预备队投入":t<47?"外围基本丧失，敌军突击在核心封锁线前被击退":"核电站保住：守军伤亡惨重，外围与发电设施严重损毁，反应堆安全停堆");
@@ -1739,7 +1738,7 @@ function drawPowerCommand(g,interior){
  ];
  defenders.forEach((u,gi)=>u.p.forEach((p,i)=>{
   const casualty=interior?42.7+gi*.19+(i%5)*.11:41.7+gi*.21+(i%6)*.12;
-  const dead=t>=casualty && !(u.core&&gi===0&&i<5);
+  const dead=t>=casualty&&!(u.core&&gi===0&&i<5);
   drawTacticalUnit(g,p[0],p[1],"amos",dead,u.n+"-"+String(i+1).padStart(2,"0"));
  }));
  const attacks=interior?[
@@ -1786,6 +1785,215 @@ function drawPowerCommand(g,interior){
   label(g,600,interior?385:590,interior?"安全停堆 / 主控室运作 / 应急冷却接管":"外围防线几乎全毁 / 发电能力大幅下降 / 核心未失守",10.5,"#ffbf91");
  }
 }
+function drawShipyardCommand(g,interior){
+ const attackers=interior?[
+  {name:"一号干船坞夺控群",side:"mil",times:[74,75,76,77,78],pts:[[600,760],[600,650],[570,520],[500,420],[430,330]],n:5,loss:80.1},
+  {name:"西侧船体加工区突击群",side:"mil",times:[74.5,75.5,76.5,77.5,78.5],pts:[[25,600],[100,600],[170,580],[235,570],[300,585]],n:4,loss:80.6},
+  {name:"东侧轮机车间突击群",side:"origin",times:[75,76,77,78,79],pts:[[1170,600],[1100,600],[1030,590],[960,585],[900,585]],n:4,loss:81.1},
+  {name:"中央舾装通道推进群",side:"origin",times:[76,77,78,79,80],pts:[[600,760],[600,680],[650,600],[700,500],[700,420]],n:4,loss:81.4},
+  {name:"地下检修通道渗透群",side:"origin",times:[77,78,79,80,81],pts:[[600,790],[600,730],[600,690],[600,650],[600,610]],n:3,loss:81.8}
+ ]:[
+  {name:"军方西侧登陆战斗群",side:"mil",times:[72,73,74,75,76],pts:[[-30,520],[90,520],[190,500],[300,480],[410,455]],n:6,loss:80.2},
+  {name:"军方中央海上突击群",side:"mil",times:[72.5,73.5,74.5,75.5,76.5],pts:[[590,825],[590,710],[600,620],[620,520],[640,455]],n:7,loss:80.8},
+  {name:"Origin 东翼两栖登陆群",side:"origin",times:[73,74,75,76,77],pts:[[1230,330],[1150,350],[1070,390],[990,430],[900,455]],n:6,loss:81.2},
+  {name:"Origin 船台方向装甲群",side:"origin",times:[74,75,76,77,78],pts:[[1220,650],[1130,630],[1040,590],[950,540],[850,490]],n:5,loss:81.5},
+  {name:"港区后续预备梯队",side:"mil",times:[75,76,77,78,79],pts:[[80,790],[150,730],[230,680],[310,620],[390,570]],n:4,loss:81.7}
+ ];
+ const defenders=interior?
+  [[165,405],[250,405],[350,405],[450,405],[550,405],[650,405],[750,405],[850,405],[950,405],[1040,405],
+   [180,555],[280,555],[380,555],[480,555],[720,555],[820,555],[920,555],[1020,555],
+   [250,205],[430,205],[770,205],[950,205],[430,650],[770,650]]:
+  [[155,330],[250,350],[350,345],[455,350],[560,345],[670,350],[780,345],[890,350],[1000,345],[1090,350],
+   [230,455],[340,465],[450,455],[560,470],[680,465],[790,455],[900,465],[1010,455],
+   [215,610],[330,615],[475,610],[610,620],[775,610],[930,615],[1040,610],
+   [340,285],[520,285],[700,285],[880,285],[470,520],[700,520]];
+ defenders.forEach((p,i)=>{
+  const dead=t>=Math.min(82,79.2+(i%9)*.28);
+  drawTacticalUnit(g,p[0],p[1],"amos",dead,(interior?"船坞内部守备-":"岸防守备-")+String(i+1).padStart(2,"0"));
+ });
+ attackers.forEach((a,gi)=>{
+  const p=tacticalProgress(a.times[0],a.times[4],t);
+  if(t<a.times[0])return;
+  const seg=p*(a.pts.length-1),idx=Math.min(a.pts.length-2,Math.floor(seg)),k=seg-idx;
+  const x=mix(a.pts[idx][0],a.pts[idx+1][0],k),y=mix(a.pts[idx][1],a.pts[idx+1][1],k);
+  const active=t<a.times[4]+.4;
+  for(let j=0;j<a.n;j++){
+   const spread=(j-(a.n-1)/2);
+   const dead=t>=a.loss+((j%3)*.18);
+   const px=x+spread*(interior?20:25),py=y+((j%2)*14-7);
+   drawTacticalUnit(g,px,py,a.side,dead,a.name+" · "+(j+1));
+  }
+  if(active){
+   const prev=a.pts[idx],next=a.pts[idx+1];
+   svg("path",{d:`M${prev[0]} ${prev[1]} L${x} ${y} L${next[0]} ${next[1]}`,fill:"none",stroke:a.side==="mil"?"#ff6268":"#c17aff","stroke-width":3,"stroke-dasharray":"8 6",opacity:.8},g);
+  }
+ });
+ /* 指挥态势：每个阶段明确显示作战重点与设施控制权变化。 */
+ const phase=interior?
+  (t<75?"第一阶段：突入船坞检修平台，夺取主通道":t<77?"第二阶段：西侧加工区与东侧轮机区同时交战":t<79?"第三阶段：争夺中央吊装廊与舰体工位":t<81?"第四阶段：地下检修通道被切断，守军退守备件区":"第五阶段：内部抵抗瓦解，船坞失去组织化防御"):
+  (t<73?"第一阶段：舰炮压制岸防炮位与观察所":t<75?"第二阶段：西侧登陆群抢占燃料码头，中央梯队争夺外港":t<77?"第三阶段：东翼两栖部队夺取维修码头，岸上部队向船台推进":t<79?"第四阶段：预备队投入，三路部队向干船坞外围合围":t<81?"第五阶段：船台与港务调度中心相继失守":"第六阶段：岸防体系崩溃，造船厂失去完整控制");
+ svg("rect",{x:18,y:18,width:interior?470:520,height:interior?82:92,rx:5,fill:"#0b131b",stroke:"#e9c56c","stroke-width":1.5,opacity:.94},g);
+ label(g,34,42,interior?"SHIPYARD INTERNAL ASSAULT · COMMAND":"SOUTHERN PORT ASSAULT · COMMAND",10,"#e9c56c","start");
+ label(g,34,64,phase,11,"#e7edf1","start");
+ label(g,34,interior?84:88,interior?"守军：船坞警卫与维修分队  /  攻方：多入口分区突击":"守军：岸防营、港务警卫与装甲预备队  /  攻方：海陆联合突击",9,"#9fb4c0","start");
+ if(t>=82){
+  label(g,600,interior?755:710,interior?"船坞内部失守 · 主舰体、轮机与舾装设施停止运作":"南部造船厂失守 · 港区、船台与岸防指挥体系被夺取",14,"#ff9b83");
+ }
+}
+
+function drawShipyardExterior(){
+ const g=group(world,"shipyard-exterior");
+ g.setAttribute("transform","scale(1.5)");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#101a21"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.65},g);
+ /* 海域与陆地区域 */
+ svg("path",{d:"M0 0 H1200 V800 H0Z",fill:"#163449",opacity:.7},g);
+ svg("path",{d:"M0 0 H1200 V245 L1120 260 1040 225 950 250 860 225 760 255 650 230 540 260 420 235 300 260 180 230 0 255Z",fill:"#344149",stroke:"#71838b","stroke-width":3},g);
+ svg("path",{d:"M0 255 L180 230 300 260 420 235 540 260 650 230 760 255 860 225 950 250 1040 225 1120 260 1200 245",fill:"none",stroke:"#9aadb3","stroke-width":4},g);
+ label(g,600,65,"AMOS SOUTHERN NAVAL SHIPYARD · PORT DEFENSE ZONE",15,"#dce7ed");
+ label(g,600,740,"南部外港 / 近岸航道",12,"#7fc3e5");
+
+ /* 纵深岸防：外港警戒、海岸主阵地、船坞核心防区 */
+ const rings=[
+  {d:"M75 280 L210 270 330 295 450 275 590 300 735 275 875 295 1030 270 1140 300",c:"#8eaab7",w:2,txt:"外港警戒与海岸观察线"},
+  {d:"M105 355 L235 330 365 360 495 335 630 365 770 335 910 360 1050 330 1130 360",c:"#67afd0",w:3,txt:"海岸主防线与岸防火力带"},
+  {d:"M170 465 L300 430 430 455 560 425 700 455 840 425 980 455 1080 430",c:"#9ac9d8",w:3,txt:"船坞外围纵深防线"}
+ ];
+ rings.forEach((r,i)=>{
+  svg("path",{d:r.d,fill:"none",stroke:r.c,"stroke-width":r.w,"stroke-dasharray":i===0?"9 7":"none",opacity:.9},g);
+  label(g,600,305+i*43,r.txt,10,r.c);
+ });
+ const trenches=[
+  "M150 355 L250 385 L340 365 L430 400 L520 375",
+  "M470 335 L510 410 L600 430 L680 395",
+  "M700 360 L770 410 L860 385 L950 420",
+  "M250 465 L350 500 L470 475 L560 510",
+  "M640 475 L740 510 L850 480 L970 510",
+  "M500 540 L600 565 L720 540"
+ ];
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#9aafa5","stroke-width":9,opacity:.18},g));
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#a7b9ad","stroke-width":2,"stroke-dasharray":"6 4",opacity:.8},g));
+
+ /* 船坞、舾装码头、维修区、燃料区和仓储 */
+ svg("rect",{x:210,y:90,width:260,height:135,fill:"#1c3d52",stroke:"#8fb2c2","stroke-width":3},g);
+ svg("path",{d:"M235 105 V205 M445 105 V205 M235 205 H445",stroke:"#789ba9","stroke-width":3},g);
+ label(g,340,145,"一号干船坞",15,"#dce7ed");
+ label(g,340,170,"大型舰艇维修 / 坞修",9,"#9fb8c4");
+ svg("rect",{x:520,y:80,width:285,height:145,fill:"#1b3b4f",stroke:"#8fb2c2","stroke-width":3},g);
+ svg("path",{d:"M545 100 V205 M780 100 V205 M545 205 H780",stroke:"#789ba9","stroke-width":3},g);
+ label(g,662,145,"二号总装船台",15,"#dce7ed");
+ label(g,662,170,"舰艇建造与舾装",9,"#9fb8c4");
+ svg("rect",{x:850,y:90,width:230,height:135,fill:"#203b49",stroke:"#829da9","stroke-width":2},g);
+ label(g,965,145,"维修与备件库",13,"#dce7ed");
+ svg("rect",{x:120,y:565,width:190,height:90,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,215,605,"燃料与补给码头",12,"#dce7ed");
+ svg("rect",{x:380,y:575,width:190,height:80,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,475,610,"港务调度中心",12,"#dce7ed");
+ svg("rect",{x:680,y:575,width:190,height:80,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,775,610,"船舶动力车间",12,"#dce7ed");
+ svg("rect",{x:965,y:575,width:150,height:80,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,1040,610,"岸防弹药库",11,"#dce7ed");
+
+ /* 外港舰队：多艘主力舰、护卫舰与支援舰分散在不同泊位和航道。 */
+ const navalShips=[
+  {name:"AMOS 北方编队旗舰",x:110,y:690,tx:165,ty:650,rx:-45,ry:700,side:"amos",sink:100},
+  {name:"AMOS 防空驱逐舰-01",x:275,y:730,tx:330,ty:690,side:"amos",sink:79.4},
+  {name:"AMOS 防空驱逐舰-02",x:445,y:690,tx:500,ty:655,side:"amos",sink:80.1},
+  {name:"AMOS 导弹护卫舰-01",x:615,y:740,tx:660,ty:700,side:"amos",sink:78.8},
+  {name:"AMOS 补给舰",x:800,y:690,tx:850,ty:660,side:"amos",sink:77.7},
+  {name:"AMOS 巡逻舰",x:1000,y:735,tx:1040,ty:700,rx:1160,ry:730,side:"amos",sink:100},
+  {name:"军方巡洋舰编队",x:170,y:790,tx:220,ty:755,side:"mil",sink:79.1},
+  {name:"军方登陆舰-01",x:390,y:790,tx:440,ty:750,side:"mil",sink:78.1},
+  {name:"Origin 导弹舰",x:690,y:790,tx:740,ty:750,side:"origin",sink:80.4},
+  {name:"Origin 两栖攻击舰",x:950,y:790,tx:1000,ty:750,side:"origin",sink:79.7}
+ ];
+ const seaAdvance=tacticalProgress(72,77,t);
+ navalShips.forEach((ship,i)=>{
+  if(t<72)return;
+  let x=mix(ship.x,ship.tx,seaAdvance),y=mix(ship.y,ship.ty,seaAdvance);
+  const destroyed=t>=ship.sink;
+  if(t>=86&&!destroyed){const returning=tacticalProgress(86,90,t);x=mix(ship.tx,ship.rx??ship.tx,returning);y=mix(ship.ty,ship.ry??ship.ty,returning);}
+  const col=colors[ship.side];
+  const vessel=svg("g",{transform:`translate(${x} ${y})`},g);
+  svg("path",{d:"M-43 -9 L28 -9 L45 0 L28 9 L-43 9 L-50 0Z",fill:"#263943",stroke:destroyed?"#ff6268":col,"stroke-width":2,opacity:destroyed?.55:1},vessel);
+  svg("rect",{x:-8,y:-15,width:22,height:12,fill:"#455963",stroke:"#a9bdc7","stroke-width":1},vessel);
+  svg("path",{d:"M-28 -2 H-13 M20 -2 H32",stroke:"#d3e0e5","stroke-width":2},vessel);
+  if(destroyed){
+   svg("path",{d:"M-16 -15 L16 15 M16 -15 L-16 15",stroke:"#ff6268","stroke-width":3},vessel);
+   svg("path",{d:"M-5 -28 Q-20 -40 -5 -52 M8 -28 Q23 -42 8 -55",fill:"none",stroke:"#9aaab0","stroke-width":3,opacity:.65},vessel);
+  }
+  label(vessel,0,-18,ship.name,8,destroyed?"#ff8989":col);
+ });
+ label(g,600,770,"外港舰队锚地 / 海上机动与交战水域",12,"#83c7e5");
+ 
+ /* 岸防炮位、观察哨和交通壕支撑点 */
+ [[155,330],[330,345],[505,335],[680,345],[855,340],[1030,330],[255,455],[475,465],[705,465],[930,455]].forEach((p,i)=>{
+  svg("circle",{cx:p[0],cy:p[1],r:13,fill:"#354951",stroke:"#c2d1d7","stroke-width":2},g);
+  svg("path",{d:`M${p[0]-8} ${p[1]} H${p[0]+8} M${p[0]} ${p[1]-8} V${p[1]+8}`,stroke:"#d4e0e4","stroke-width":2},g);
+  label(g,p[0],p[1]+25,"岸防-"+String(i+1).padStart(2,"0"),8,"#b4c5cc");
+ });
+
+ /* 敌军海上压迫与陆上多轴突击：港口入口牵制、东翼登陆、内陆侧翼穿插 */
+ const advance=tacticalProgress(72,76,t);
+ if(t>=72){
+  const alpha=.2+.8*advance;
+  svg("path",{d:"M600 -35 L600 40 L620 95 L640 155",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,670,35,"海上炮击与舰载火力方向",10,"#ff8588");
+  svg("path",{d:"M1215 300 L1135 330 L1060 380 L1000 435 L920 465",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,1050,285,"Origin 东翼登陆 / 迂回",10,"#d59aff");
+  svg("path",{d:"M-20 520 L85 520 L175 500 L265 490 L355 480",fill:"none",stroke:"#ff9b64","stroke-width":4,"stroke-dasharray":"8 6",opacity:alpha},g);
+  label(g,140,545,"军方西侧港区突击",10,"#ffb184");
+ }
+ const enc=tacticalProgress(76,80,t);
+ if(t>=76){
+  svg("path",{d:"M330 390 C430 335 780 335 900 395 C1010 450 980 550 850 565 C690 585 470 570 355 520 C290 485 275 430 330 390Z",fill:"#ff5555",opacity:.018+.04*enc,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"8 6"},g);
+  label(g,625,545,"港区防御群遭到侧翼包围",11,"#ff9999");
+ }
+ if(layers.units){
+  const defenders=[[155,330],[330,345],[505,335],[680,345],[855,340],[1030,330],[255,455],[475,465],[705,465],[930,455],[215,610],[775,610]];
+  defenders.forEach((p,i)=>{
+   const dead=t>=Math.min(82,78.1+(i%6)*.35);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"造船厂岸防-"+String(i+1).padStart(2,"0"));
+  });
+  if(t>=72){
+   const from=[[-30,480],[-30,510],[-30,540],[1230,285],[1230,315],[1230,345],[590,-30],[630,-30],[670,-30]];
+   const to=[[80,480],[145,485],[220,485],[1160,315],[1100,355],[1040,400],[590,80],[630,110],[670,145]];
+   to.forEach((p,i)=>{
+    const k=tacticalProgress(72,76,t),x=mix(from[i][0],p[0],k),y=mix(from[i][1],p[1],k);
+    const dead=t>=Math.min(82,78.3+(i%5)*.32);
+    drawTacticalUnit(g,x,y,i<3?"mil":i<6?"origin":"mil",dead,(i<3?"军方突击群-":i<6?"Origin 登陆群-":"海上突击群-")+(i+1));
+   });
+  }
+  if(t>=76){
+   const k=tacticalProgress(76,79,t);
+   [[170,640],[235,650],[300,660],[365,665]].forEach((p,i)=>{
+    const x=mix(p[0],430+i*55,k),y=mix(p[1],535+i*8,k);
+    drawTacticalUnit(g,x,y,"amos",false,"南部预备队-"+(i+1));
+   });
+  }
+ }
+ if(t>=78){
+  const damage=tacticalProgress(78,82,t);
+  [[210,90,260,135],[520,80,285,145],[850,90,230,135]].forEach(a=>{
+   svg("path",{d:`M${a[0]} ${a[1]} L${a[0]+a[2]} ${a[1]+a[3]}`,stroke:"#ff8b70","stroke-width":2+3*damage,opacity:.18+.5*damage},g);
+  });
+  label(g,600,690,"船坞、维修设施与港区供能系统持续受损",12,"#ffad86");
+ }
+ if(t>=82){
+  svg("path",{d:"M205 80 L470 225 M470 80 L205 225 M515 70 L805 230 M805 70 L515 230",stroke:"#ff6969","stroke-width":5,opacity:.65},g);
+  label(g,600,715,"南部造船厂失守 · 船坞与港区失去完整运作能力",14,"#ff8b82");
+ }
+
+ drawShipyardCommand(g,false);
+ const entrance=svg("g",{class:"scene-marker","data-scene-target":"shipyard-interior"},g);
+ entrance.style.cursor="pointer";entrance.style.pointerEvents="all";
+ svg("rect",{x:585,y:205,width:150,height:30,rx:4,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},entrance);
+ label(entrance,660,225,"进入总装船台内部 →",10,"#f0d68e");
+ svg("rect",{x:565,y:190,width:190,height:60,fill:"#fff",opacity:.001,stroke:"none"},entrance);
+ entrance.addEventListener("pointerdown",e=>e.stopPropagation());
+ entrance.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("shipyard-interior")});
+}
+
 /* ======================================================
    敌军远征指挥部：外围防御与地下指挥设施
 ====================================================== */
