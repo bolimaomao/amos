@@ -549,6 +549,23 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   return units.map(u=>{const s=unitState(u,time);return {id:u.id,x:Number(s.x.toFixed(4)),y:Number(s.y.toFixed(4)),
    state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time)};});
  },
+ battlefrontSnapshot,
+ battleAudit(){
+  const days=[1,15,30,45,60,75,90,105,120];
+  const lossSeries=units.map(u=>days.map(day=>unitPersonnelLoss(u,legacyFromCampaignDay(day))));
+  const powerSeries=units.map(u=>days.map(day=>unitCombatPower(u,legacyFromCampaignDay(day))));
+  const nonMonotonicLoss=lossSeries.filter(a=>a.some((v,i)=>i&&v<a[i-1])).length;
+  const nonMonotonicPower=powerSeries.filter(a=>a.some((v,i)=>i&&v<a[i-1])).length;
+  return {engagementCount:sustainedEngagements.length,
+   phases:sustainedEngagements.map(b=>({id:b.id,ordered:b.contact<b.prepStart&&b.prepStart<b.assaultStart&&b.assaultStart<b.decision&&b.decision<b.end&&b.end<b.aftermathEnd,
+    controls:b.controlTimeline.map(c=>c.owner),impactCount:b.impacts.length})),
+   repeatedContests:sustainedEngagements.filter(b=>b.controlTimeline.filter((c,i)=>i&&c.owner!==b.controlTimeline[i-1].owner).length>=2).map(b=>b.id),
+   nonMonotonicLoss,nonMonotonicPower,
+   sampleDays:days.map(day=>({day,active:battlefrontSnapshot(legacyFromCampaignDay(day)).filter(b=>b.phase!=="未接敌").length,
+    destroyedOrCaptured:battlefrontSnapshot(legacyFromCampaignDay(day)).filter(b=>b.owner==="mil").length,
+    craters:battlefrontSnapshot(legacyFromCampaignDay(day)).reduce((n,b)=>n+b.impacts,0)}))
+  };
+ },
  formationStrengthSnapshot(time){
   const groups=new Map();
   units.forEach(u=>{const s=unitState(u,time);if(!groups.has(u.formationId))groups.set(u.formationId,{id:u.formationId,total:0,alive:0,dead:0,power:0});
@@ -585,6 +602,10 @@ function activeDuration(start,end,u){
   const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
   const a=Math.max(start,suppressionStart),b=Math.min(end,suppressionEnd);
   if(b>a)blocked.push([a,b]);
+  battleSuppressionWindows(u).forEach(window=>{
+   const x=Math.max(start,window[0]),y=Math.min(end,window[1]);
+   if(y>x)blocked.push([x,y]);
+  });
  }
  blocked.sort((a,b)=>a[0]-b[0]);
  let blockedTotal=0,lastEnd=start;
@@ -911,6 +932,97 @@ function wolfEscapeRoute(u,from){
  if(from[1]<600)return [from,[620+lane*10,420],[640+lane*10,280],[650+lane*8,150]];
  return [from,[680+lane*10,650],[700+lane*10,670],[720+lane*8,680]];
 }
+/* Phase 5 Step 5: deterministic, time-based sustained engagements.
+   All state is derived from the campaign clock; no random rolls or mutable battle state. */
+const sustainedEngagements=[
+ {id:"north",name:"北岸突破与前沿阵地争夺",x:260,y:205,radius:155,contact:9,prepStart:10,assaultStart:13,decision:24,end:27,aftermathEnd:34,severity:11,initialOwner:"amos",controlTimeline:[{at:17.5,owner:"mil",label:"前沿观察点失守"},{at:20.5,owner:"amos",label:"AMOS 反冲击夺回"},{at:23,owner:"mil",label:"敌军再次夺控"}],impacts:[[205,170,10.8],[285,190,11.6],[340,220,12.3],[250,245,14.2],[390,180,16.1]]},
+ {id:"west",name:"西部纵深阵地反复争夺",x:430,y:330,radius:155,contact:15,prepStart:17,assaultStart:20,decision:34,end:37,aftermathEnd:44,severity:10,initialOwner:"amos",controlTimeline:[{at:25,owner:"mil",label:"支撑点失守"},{at:29,owner:"amos",label:"预备队反冲击"},{at:32,owner:"mil",label:"敌军重新夺控"}],impacts:[[350,310,17.8],[455,290,18.6],[405,365,19.4],[490,345,22.2],[430,395,25.1]]},
+ {id:"east",name:"东部滩头局部遭遇战",x:850,y:250,radius:170,contact:14,prepStart:16,assaultStart:20,decision:34,end:40,aftermathEnd:47,severity:9,initialOwner:"amos",controlTimeline:[{at:23,owner:"mil",label:"滩头扩大"},{at:28,owner:"amos",label:"岸防反击压缩滩头"},{at:34,owner:"mil",label:"敌军建立纵深阵地"}],impacts:[[790,205,16.8],[900,185,18.1],[960,240,20.4],[850,305,24.2],[930,315,29.1]]},
+ {id:"radar",name:"北部雷达站远程火力压制",x:505,y:92,radius:112,contact:13,prepStart:14,assaultStart:16,decision:19,end:22,aftermathEnd:29,severity:5,initialOwner:"amos",controlTimeline:[],impacts:[[475,80,14.6],[525,105,15.4],[500,125,17.2]]},
+ {id:"fuel",name:"东部燃料基地外围小规模冲突",x:1065,y:470,radius:118,contact:23,prepStart:25,assaultStart:28,decision:32,end:35,aftermathEnd:42,severity:6,initialOwner:"amos",controlTimeline:[{at:30,owner:"mil",label:"外侧管廊被毁"}],impacts:[[1030,440,25.8],[1085,465,27.1],[1050,505,29.3]]},
+ {id:"power",name:"中央核电站三层防区攻防",x:770,y:380,radius:155,contact:37,prepStart:38,assaultStart:40,decision:45,end:49,aftermathEnd:57,severity:8,initialOwner:"amos",controlTimeline:[{at:42,owner:"mil",label:"外围警戒线被突破"},{at:44,owner:"amos",label:"核心警卫旅恢复外围控制"}],impacts:[[720,335,38.7],[805,350,39.6],[750,420,41.4],[820,405,43.2]]},
+ {id:"factory",name:"重型工厂厂房与设备区争夺",x:850,y:520,radius:158,contact:35,prepStart:37,assaultStart:41,decision:48,end:52,aftermathEnd:60,severity:12,initialOwner:"amos",controlTimeline:[{at:44,owner:"mil",label:"西侧装配区失守"},{at:46,owner:"amos",label:"守军夺回机加车间"},{at:48,owner:"mil",label:"敌军控制主装配区"}],impacts:[[790,480,37.8],[850,495,39.1],[900,540,42.2],[820,565,45.1],[885,585,47.2]]},
+ {id:"depot",name:"中央弹药库炮火准备与最后攻坚",x:570,y:210,radius:158,contact:52,prepStart:54,assaultStart:57,decision:62,end:65,aftermathEnd:74,severity:15,initialOwner:"amos",controlTimeline:[{at:59,owner:"mil",label:"外围交通壕失守"},{at:61,owner:"amos",label:"守军收缩防线并封闭通道"}],impacts:[[505,175,54.5],[610,160,55.2],[645,205,56.1],[550,250,58.2],[625,255,60.1],[570,210,62.7]]},
+ {id:"port",name:"南部港区海陆联合攻防",x:980,y:245,radius:168,contact:68,prepStart:70,assaultStart:74,decision:83,end:86,aftermathEnd:95,severity:14,initialOwner:"amos",controlTimeline:[{at:76,owner:"mil",label:"燃料码头失守"},{at:79,owner:"amos",label:"岸防分队反冲击夺回拖船泊位"},{at:82,owner:"mil",label:"敌军攻入总装船台"}],impacts:[[915,195,71.2],[970,175,72.1],[1035,225,74.4],[1005,290,77.2],[940,275,80.1],[985,245,82.3]]},
+ {id:"wolf",name:"狼牙峰外围高地与炮兵观察点争夺",x:650,y:590,radius:185,contact:88,prepStart:90,assaultStart:94,decision:106,end:110,aftermathEnd:118,severity:13,initialOwner:"mil",controlTimeline:[{at:96,owner:"amos",label:"AMOS 先头部队夺取西侧高地"},{at:100,owner:"mil",label:"敌军反冲击夺回观察点"},{at:104,owner:"amos",label:"AMOS 装甲与步兵协同夺控"}],impacts:[[560,610,90.8],[620,635,92.2],[710,575,95.1],[760,635,98.2],[650,590,102.1]]}
+];
+function engagementExposure(u,b){
+ const d=Math.hypot(u.x-b.x,u.y-b.y);
+ if(d>=b.radius)return 0;
+ const branchFactor=u.branch==="hq"?.32:u.branch==="log"?.42:u.branch==="med"?.5:u.branch==="art"?.78:1;
+ return clamp((1-d/b.radius)*branchFactor,0,1);
+}
+function battlePhaseAt(b,time){
+ if(time<b.contact)return "未接敌";
+ if(time<b.prepStart)return "局部接敌";
+ if(time<b.assaultStart)return "炮火准备";
+ if(time<b.decision)return "持续交战";
+ if(time<b.end)return "阵地争夺收尾";
+ if(time<b.aftermathEnd)return "战后清理";
+ return "战场余波";
+}
+function battleControlAt(b,time){
+ let owner=b.initialOwner||"amos";
+ (b.controlTimeline||[]).forEach(c=>{if(time>=c.at)owner=c.owner;});
+ return owner;
+}
+function battleControlHistory(b,time){
+ return (b.controlTimeline||[]).filter(c=>time>=c.at).map(c=>({at:c.at,owner:c.owner,label:c.label}));
+}
+function battleSuppressionWindows(u){
+ const id=Number(String(u.id).replace("U-",""))||1,windows=[];
+ sustainedEngagements.forEach(b=>{
+  if(engagementExposure(u,b)<.18)return;
+  const offset=((id*7+b.x+b.y)%7)*.045,duration=.28+(id%3)*.08;
+  const first=b.prepStart+.18+offset,second=b.assaultStart+.12+offset;
+  windows.push([first,Math.min(b.assaultStart-.04,first+duration)]);
+  windows.push([second,Math.min(b.decision,second+duration*.85)]);
+ });
+ return windows.filter(w=>w[1]>w[0]);
+}
+function battleAttrition(u,time){
+ let total=0;
+ sustainedEngagements.forEach(b=>{
+  const exposure=engagementExposure(u,b);
+  if(exposure<=.18||time<=b.contact)return;
+  const progress=clamp((time-b.contact)/(b.end-b.contact),0,1);
+  const phaseFactor=time<b.prepStart?.18:time<b.assaultStart?.42:time<b.decision?.82:1;
+  total+=b.severity*exposure*progress*phaseFactor;
+ });
+ return Math.min(26,total);
+}
+function battleStateForUnit(u,time){
+ let best=null;
+ sustainedEngagements.forEach(b=>{
+  const exposure=engagementExposure(u,b);
+  if(exposure<=.22||time<b.contact||time>=b.aftermathEnd)return;
+  const phase=battlePhaseAt(b,time);
+  const score=exposure*(phase==="持续交战"?1.25:1);
+  if(!best||score>best.score)best={id:b.id,name:b.name,phase,exposure,score,
+   status:phase==="局部接敌"?"局部遭遇战 / 接触侦察":phase==="炮火准备"?"炮火准备 / 阵地持续受压":
+    phase==="持续交战"?"持续交战 / 火力压制与伤亡累积":
+    phase==="阵地争夺收尾"?"阵地反复争夺 / 组织反冲击":
+    phase==="战后清理"?"战后休整 / 伤员后送与阵地加固":"战场残骸 / 持续清理"};
+ });
+ return best;
+}
+function battlePressure(u,time){
+ let pressure=0;
+ sustainedEngagements.forEach(b=>{
+  const e=engagementExposure(u,b);
+  if(e<=.2||time<b.prepStart||time>=b.end)return;
+  const phase=battlePhaseAt(b,time);
+  pressure=Math.max(pressure,e*(phase==="炮火准备"?.8:phase==="持续交战"?1:.55));
+ });
+ return pressure;
+}
+function battlefrontSnapshot(time){
+ return sustainedEngagements.map(b=>({id:b.id,name:b.name,phase:battlePhaseAt(b,time),
+  owner:battleControlAt(b,time),controlHistory:battleControlHistory(b,time),
+  casualtyLoad:units.reduce((sum,u)=>sum+engagementExposure(u,b)*Math.max(0,Math.min(1,(time-b.contact)/(b.end-b.contact)))*b.severity,0),
+  impacts:b.impacts.filter(p=>time>=p[2]).length}));
+}
+
 function unitSuppressionWindow(u){
  const id=Number(String(u.id).replace("U-",""))||1;
  const start=u.combatStart+.55+(id%4)*.28;
@@ -921,12 +1033,14 @@ function unitSuppressionWindow(u){
 function unitPersonnelLoss(u,time){
  if(u.deadAt!==null&&time>=u.deadAt)return 100;
  const id=Number(String(u.id).replace("U-",""))||1;
- if(time<u.combatStart)return 0;
- const span=Math.max(.1,u.combatEnd-u.combatStart);
- const progress=clamp((time-u.combatStart)/span,0,1);
- const base=5+(id%6)*1.8;
- const combatLoss=progress*(9+(id%5)*2.8);
- let loss=base+combatLoss;
+ let loss=battleAttrition(u,time);
+ if(time>=u.combatStart){
+  const span=Math.max(.1,u.combatEnd-u.combatStart);
+  const progress=clamp((time-u.combatStart)/span,0,1);
+  const base=5+(id%6)*1.8;
+  const combatLoss=progress*(9+(id%5)*2.8);
+  loss+=base+combatLoss;
+ }
  if(u.faction==="amos"){
   if(time>=44)loss+=1.5;
   if(time>=47)loss+=2.5;
@@ -947,6 +1061,8 @@ function unitCombatPower(u,time){
   if(time>=63)power-=u.branch==="art"||u.branch==="armor"?6:3;
   if(time>=82)power-=u.branch==="art"||u.branch==="armor"?3:1;
  }
+ /* Suppression is represented as a temporary operational state; permanent combat-power loss
+    comes from cumulative casualties above and therefore never rebounds when a barrage ends. */
  return Math.round(clamp(power,0,100));
 }
 function retreatRouteFor(u,start){
@@ -964,10 +1080,15 @@ function unitState(u,time,freezeDead=true){
  let [x,y]=baseUnitPosition(u,time);
  let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false,suppressed=false;
  const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
+ const activeBattleSuppression=battleSuppressionWindows(u).find(w=>time>=w[0]&&time<w[1]);
  if(time>=suppressionStart&&time<suppressionEnd&&time<=u.combatEnd&&!dead){
   suppressed=true;
   [x,y]=baseUnitPosition(u,suppressionStart);
   state="遭受火力压制 / 暂停推进";
+ }else if(activeBattleSuppression&&!dead){
+  suppressed=true;
+  [x,y]=baseUnitPosition(u,activeBattleSuppression[0]);
+  state="炮火压制 / 暂停推进";
  }
  if(time>=u.moveStart)state=unitMovementStage(u,time);
  else if(u.reserve)state="预备队待命 / 后方集结";
@@ -1117,6 +1238,9 @@ function unitState(u,time,freezeDead=true){
  /* Freeze fixed and scripted casualties at their actual loss-time coordinates. Re-evaluate
     just before the loss instant with freezing disabled so route-specific retreats and
     landings are preserved without recursive state mutation. */
+ const activeBattle=battleStateForUnit(u,time);
+ if(activeBattle&&!dead&&!surrendered&&!escaped&&!state.includes("撤退")&&!state.includes("突围")&&!suppressed)
+  state=activeBattle.status;
  if(freezeDead){
   let frozenAt=u.deadAt;
   if(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))frozenAt=frozenAt===null?63:Math.min(frozenAt,63);
@@ -1127,8 +1251,9 @@ function unitState(u,time,freezeDead=true){
    x=atLoss.x;y=atLoss.y;
   }
  }
- return {x,y,state,dead,surrendered,escaped,suppressed,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead&&!suppressed,
-  moving:time>=movement.start&&time<movement.end&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead&&!suppressed,
+ return {x,y,state,dead,surrendered,escaped,suppressed,combat:(time>=u.combatStart&&time<=u.combatEnd||!!activeBattle)&&!dead&&!suppressed,
+  battle:activeBattle?{id:activeBattle.id,phase:activeBattle.phase}:null,
+  moving:time>=movement.start&&time<movement.end&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!activeBattle&&!dead&&!suppressed,
   movementPhase:unitMovementStage(u,time),formationId:u.formationId,plannedArrival:movement.end};
 }
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
@@ -1632,6 +1757,34 @@ function drawCombat(time){
   svg("circle",{cx:z.x,cy:z.y,r:z.r*pulse,fill:"#ff4d4d",opacity:.055,stroke:"#ff6969","stroke-width":2,"stroke-dasharray":"7 5"},g);
   if(layers.labels)label(g,z.x,z.y-z.r-9,z.label,10,"#ff9696");
  });
+ /* Engagement phases are drawn from the same reversible state model as casualties and control. */
+ sustainedEngagements.forEach(b=>{
+  if(time<b.contact||time>b.aftermathEnd)return;
+  const phase=battlePhaseAt(b,time),owner=battleControlAt(b,time);
+  const stroke=phase==="炮火准备"?"#e9c56c":owner==="mil"?"#ff7777":owner==="amos"?"#58b7ff":"#c7a1e8";
+  const radius=b.radius*(phase==="战后清理"?.78:1);
+  svg("circle",{cx:b.x,cy:b.y,r:radius,fill:"none",stroke,opacity:phase==="战场余波"?.22:.62,
+   "stroke-width":phase==="持续交战"?3:2,"stroke-dasharray":phase==="战后清理"?"3 8":"8 5",
+   "data-engagement":b.id,"data-battle-phase":phase},g);
+  const progress=clamp((time-b.assaultStart)/Math.max(.01,b.decision-b.assaultStart),0,1);
+  svg("rect",{x:b.x-34,y:b.y+radius*.55,width:68,height:5,rx:2,fill:"#15212b",stroke:"#8295a5","stroke-width":.6},g);
+  svg("rect",{x:b.x-34,y:b.y+radius*.55,width:68*progress,height:5,rx:2,fill:stroke},g);
+  if(layers.labels){
+   const ownerName=owner==="amos"?"AMOS控制":owner==="mil"?"敌军控制":"争夺中";
+   label(g,b.x,b.y-radius*.62,b.name+" · "+phase,9,stroke);
+   label(g,b.x,b.y-radius*.62+13,ownerName,8,"#d5e0e8");
+  }
+  if(phase==="炮火准备"||phase==="持续交战"){
+   const idSeed=(b.x+b.y)%11;
+   for(let i=0;i<3;i++){
+    const q=((time-b.prepStart)*.7+i*.31+idSeed*.03)%1;
+    const sx=b.x-radius*.75+i*radius*.58,sy=b.y-radius*.45+(i%2)*radius*.25;
+    const tx=b.x-radius*.25+i*radius*.22,ty=b.y+radius*.2-(i%2)*radius*.18;
+    const px=mix(sx,tx,q),py=mix(sy,ty,q)-Math.sin(q*Math.PI)*18;
+    svg("circle",{cx:px,cy:py,r:2.2,fill:"#f0d28c",opacity:.8},g);
+   }
+  }
+ });
  if(time>=88&&time<=114){
   /* 不画瞬间扩张/收缩的巨大圆圈；封锁线沿真实道路分段建立。 */
   const lines=[
@@ -1770,6 +1923,21 @@ function drawDamage(time){
   }
   label(g,980,360,"舰船残骸 / 港区失守",10,"#b8c6cf");
  }
+ /* Persistent artillery impacts: craters and fragments remain after smoke has cleared. */
+ sustainedEngagements.forEach(b=>{
+  b.impacts.forEach((p,i)=>{
+   if(time<p[2])return;
+   const age=time-p[2],x=p[0],y=p[1],r=5+(i%3)*1.8;
+   svg("ellipse",{"data-battle-crater":b.id+"-"+i,cx:x,cy:y+3,rx:r+Math.min(age,8)*.3,ry:2.8+Math.min(age,8)*.12,
+    fill:"#080d11",stroke:"#766b60","stroke-width":.8,opacity:.92},g);
+   svg("path",{d:`M${x-r} ${y+2}l-5 -7 M${x+r*.5} ${y+2}l6 -8`,stroke:"#a28b72","stroke-width":1.2,opacity:.6},g);
+   if(age<7){
+    const k=1-age/7;
+    svg("ellipse",{cx:x-5-age*.8,cy:y-12-age*1.2,rx:4+age*.9,ry:3+age*.55,
+     fill:"#87919a",opacity:.12+.16*k},g);
+   }
+  });
+ });
  if(time>=103){const marks=group(g,"wolf-fang-outcomes");units.forEach(u=>{const st=unitState(u,time);if(st.surrendered&&!st.dead){svg("circle",{cx:st.x,cy:st.y,r:15,fill:"#d7dce0",opacity:.2,stroke:"#e0e5e8","stroke-width":2},marks);label(marks,st.x,st.y-19,"投降",8,"#e2e6e9");}else if(st.escaped)label(marks,st.x,st.y-15,"逃离战场",8,"#e9c56c");});}
 }
 function drawPauseMarker(time){
