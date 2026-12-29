@@ -230,6 +230,28 @@ jobs:
               await setT(94);
               const railgunLate=await page.locator('#world [data-asset-type="rail-artillery"]').count();
               if(railgunLate!==1)throw new Error(vp.name+' counteroffensive rail artillery train missing');
+              /* Phase 4: deterministic facility fires and lingering smoke residue. */
+              await setT(32);
+              const fuelFire=await page.locator('#world [data-aftermath="fuel-reserve"]').count();
+              await setT(60);
+              const fuelResidue=await page.locator('#world [data-aftermath-residue="fuel-reserve"]').count();
+              await setT(50);
+              const factoryFire=await page.locator('#world [data-aftermath="factory-complex"]').count();
+              await setT(70);
+              const factoryResidue=await page.locator('#world [data-aftermath-residue="factory-complex"]').count();
+              await setT(80);
+              const shipyardFire=await page.locator('#world [data-aftermath="shipyard-drydock"],#world [data-aftermath="shipyard-engineering"]').count();
+              await setT(95);
+              const shipyardResidue=await page.locator('#world [data-aftermath-residue="shipyard-drydock"],#world [data-aftermath-residue="shipyard-engineering"]').count();
+              await setT(70);
+              const residueBefore=await page.locator('#world [data-aftermath-residue="factory-complex"]').count();
+              await setT(50);
+              await setT(70);
+              const residueAfter=await page.locator('#world [data-aftermath-residue="factory-complex"]').count();
+              if(fuelFire!==1||fuelResidue!==1||factoryFire!==1||factoryResidue!==1||
+                shipyardFire!==2||shipyardResidue!==2||residueBefore!==residueAfter)
+                throw new Error(vp.name+' persistent environmental aftermath regression failed: '+JSON.stringify({
+                  fuelFire,fuelResidue,factoryFire,factoryResidue,shipyardFire,shipyardResidue,residueBefore,residueAfter}));
               await page.locator('#soundToggle').click({force:true});
               const soundOn=await page.locator('#soundToggle').getAttribute('aria-pressed');
               await page.locator('#soundToggle').click({force:true});
