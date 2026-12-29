@@ -1,3 +1,4 @@
+# Trigger browser diagnostics on the workflow's first follow-up commit.
 name: AMOS browser diagnostics
 
 on:
