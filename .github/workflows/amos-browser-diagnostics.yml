@@ -53,6 +53,14 @@ jobs:
                 timeModel.anchors.some(a=>Math.abs(a.roundTrip-a.legacy)>1e-7)||
                 timeModel.phases.length!==6)
                 throw new Error(vp.name+' D+210 campaign clock / reversible mapping failed: '+JSON.stringify(timeModel));
+              await page.locator('#range').evaluate(el=>{el.value='30';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(80);
+              const simultaneousEvents={line:await page.locator('#eventline').textContent(),stage:await page.locator('#infoStage').textContent()};
+              if(!simultaneousEvents.line.includes('机场地面争夺')||!simultaneousEvents.line.includes('防线崩溃')||
+                !simultaneousEvents.stage.includes('机场地面争夺')||!simultaneousEvents.stage.includes('防线崩溃'))
+                throw new Error(vp.name+' simultaneous V5 events were hidden: '+JSON.stringify(simultaneousEvents));
+              await page.locator('#range').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(80);
               const initial = await page.evaluate(() => {
                 const m=document.querySelector('#map'), w=document.querySelector('#world'), r=document.querySelector('#mapwrap');
                 const b=w?.getBBox(), mr=m?.getBoundingClientRect(), wr=r?.getBoundingClientRect();
