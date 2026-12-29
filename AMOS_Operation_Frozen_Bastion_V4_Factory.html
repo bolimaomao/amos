@@ -161,7 +161,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
 
  <div class="map-tools">
   <button id="zoomIn">＋</button><button id="zoomOut">－</button>
-  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button>
+  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button><button id="enemyHQAction" style="display:none">进入敌方指挥部</button>
  </div>
  <div id="sceneBreadcrumb" class="scene-breadcrumb" style="display:none"></div>
  <div id="sceneHint" class="scene-hint" style="display:none"></div>
@@ -1483,6 +1483,87 @@ function drawShipyardExterior(){
 }
 
 /* ======================================================
+   敌军远征指挥部：外围防御与地下指挥设施
+====================================================== */
+function drawEnemyHQMarker(time){
+ if(time<98)return;
+ const g=group(world,"enemy-hq-marker");
+ const marker=svg("g",{class:"scene-marker","data-scene-target":"enemy-hq-exterior"},g);
+ marker.style.cursor="pointer";
+ svg("circle",{cx:720,cy:80,r:38,fill:"#ff6268",opacity:.08,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"5 4"},marker);
+ svg("rect",{x:704,y:64,width:32,height:32,fill:"#27191c",stroke:"#ff7777","stroke-width":2},marker);
+ label(marker,720,85,"HQ",13,"#ff8c8c");
+ label(marker,720,45,time>=100?"敌军指挥部已摧毁":"敌军远征指挥部",10,"#ff9b9b");
+ svg("circle",{cx:720,cy:80,r:52,fill:"#fff",opacity:.001},marker);
+ marker.addEventListener("pointerdown",e=>e.stopPropagation());
+ marker.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openEnemyHQ()});
+}
+function drawEnemyHQExterior(){
+ const g=group(world,"enemy-hq-exterior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#12191e"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)"},g);
+ svg("path",{d:"M120 110 L1080 110 L1120 160 L1090 690 L150 690 L80 620Z",fill:"#26333a",stroke:"#8d9da5","stroke-width":5},g);
+ svg("path",{d:"M170 165 L1030 165 L1055 220 L1025 630 L190 630 L145 580Z",fill:"#1c292f",stroke:"#637783","stroke-width":3},g);
+ label(g,600,75,"军方远征军 · 南极战区指挥部",18,"#e0e8ed");
+ label(g,600,735,"指挥区外围防御圈 / 地下设施入口",11,"#91a9b6");
+ const blocks=[
+  [220,220,220,115,"前沿警卫营房"],[470,205,260,135,"战区作战指挥楼"],
+  [780,220,210,115,"通信与信号站"],[220,390,220,105,"车辆与机动预备区"],
+  [475,390,250,105,"备用电源 / 发电机房"],[780,390,210,105,"情报与密码通信楼"],
+  [330,545,230,55,"地下指挥掩体入口"],[650,545,230,55,"地下备用通道"]
+ ];
+ blocks.forEach(b=>{svg("rect",{x:b[0],y:b[1],width:b[2],height:b[3],fill:"#34434a",stroke:"#a1b1b8","stroke-width":2},g);label(g,b[0]+b[2]/2,b[1]+b[3]/2+4,b[4],10,"#dce5e9");});
+ svg("path",{d:"M185 185 L1010 185 L1035 250 L1010 600 L185 600Z",fill:"none",stroke:"#d4b36c","stroke-width":3,"stroke-dasharray":"10 6"},g);
+ [[180,250],[1010,250],[180,560],[1010,560],[600,180]].forEach(p=>{svg("circle",{cx:p[0],cy:p[1],r:13,fill:"#26343a",stroke:"#e9c56c","stroke-width":2},g);label(g,p[0],p[1]+4,"哨",9,"#e9c56c");});
+ if(time>=98){
+  const k=tacticalProgress(98,100,time);
+  const routes=[[[70,620],[180,600],[290,570],[380,520]],[[1140,620],[1030,600],[930,560],[850,520]],[[600,820],[600,720],[600,650],[600,590]]];
+  routes.forEach(r=>{const f=Math.min(1,k*1.35);const pts=[r[0],...r.slice(1).map((p,j)=>[mix(r[j][0],p[0],f),mix(r[j][1],p[1],f)])];svg("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#48aaff","stroke-width":3,"stroke-dasharray":"8 6",opacity:.35+.65*k},g);});
+  [[270,570],[920,560],[600,585],[720,420]].forEach((p,i)=>{const destroyed=time>=99.55+i*.12;if(destroyed)svg("path",{d:`M${p[0]-35} ${p[1]-25} L${p[0]+35} ${p[1]+25} M${p[0]+35} ${p[1]-25} L${p[0]-35} ${p[1]+25}`,stroke:"#ff6268","stroke-width":5},g);else svg("circle",{cx:p[0],cy:p[1],r:12+10*k,fill:"#ff6268",opacity:.12+.18*k},g);});
+ }
+ if(time>=100){svg("path",{d:"M450 190 L760 335 M760 190 L450 335 M470 385 L740 500 M740 385 L470 500",stroke:"#ff6268","stroke-width":8,opacity:.8},g);label(g,600,660,"敌军远征指挥部已被摧毁",16,"#ff777b");}
+ const entrance=svg("g",{class:"scene-marker","data-scene-target":"enemy-hq-interior"},g);
+ entrance.style.cursor="pointer";
+ svg("rect",{x:485,y:535,width:230,height:35,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},entrance);
+ label(entrance,600,558,"进入地下指挥设施内部 →",10,"#f0d68e");
+ svg("rect",{x:465,y:520,width:270,height:65,fill:"#fff",opacity:.001},entrance);
+ entrance.addEventListener("pointerdown",e=>e.stopPropagation());
+ entrance.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("enemy-hq-interior")});
+}
+function drawEnemyHQInterior(){
+ const g=group(world,"enemy-hq-interior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#11191f"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#floorGrid)"},g);
+ svg("rect",{x:55,y:70,width:1090,height:660,fill:"#27343b",stroke:"#a4b2b9","stroke-width":5},g);
+ svg("rect",{x:80,y:95,width:1040,height:610,fill:"#18252c",stroke:"#60747f","stroke-width":2},g);
+ label(g,600,48,"敌军远征指挥部 · 地下指挥设施",17,"#e0e8ed");
+ const rooms=[
+  [110,135,440,250,"A 区 · 战区作战指挥厅","主态势墙 / 联合作战席 / 指挥席"],
+  [580,135,235,165,"B 区 · 通信中枢","有线通信 / 电台交换"],
+  [845,135,245,165,"C 区 · 情报与密码室","情报汇总 / 密码通信"],
+  [110,420,235,220,"D 区 · 作战参谋室","战区计划 / 地图档案"],
+  [375,420,235,220,"E 区 · 指挥官与警卫区","警卫 / 值班室"],
+  [640,420,205,220,"F 区 · 备用电源","蓄电池 / 应急配电"],
+  [875,420,215,220,"G 区 · 地下避难与撤离通道","防护门 / 备用出口"]
+ ];
+ rooms.forEach(a=>{svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],fill:"#304149",stroke:"#a2b2ba","stroke-width":2},g);label(g,a[0]+a[2]/2,a[1]+35,a[4],11,"#e0e8ed");label(g,a[0]+a[2]/2,a[1]+58,a[5],9,"#a9bbc4");for(let i=0;i<3;i++)svg("rect",{x:a[0]+18+i*48,y:a[1]+85,width:34,height:25,fill:"#42545c",stroke:"#82969f","stroke-width":1},g);});
+ svg("path",{d:"M550 255 H580 M815 255 H845 M550 520 H640 M845 520 H875",stroke:"#e9c56c","stroke-width":7,"stroke-dasharray":"12 6"},g);
+ label(g,565,245,"防爆门",8,"#e9c56c");
+ if(time>=99.5){
+  const k=tacticalProgress(99.5,100,time);
+  [[330,255],[700,245],[970,250],[500,520],[750,520]].forEach((p,i)=>{if(time>=99.72+i*.05)svg("path",{d:`M${p[0]-22} ${p[1]-18} L${p[0]+22} ${p[1]+18} M${p[0]+22} ${p[1]-18} L${p[0]-22} ${p[1]+18}`,stroke:"#ff6268","stroke-width":4},g);else svg("circle",{cx:p[0],cy:p[1],r:8+12*k,fill:"#ff6268",opacity:.15+.2*k},g);});
+  label(g,600,680,time>=100?"指挥中枢失效 / 通信网络中断":"AMOS 突击分队进入地下设施",12,"#ff8b82");
+ }
+ if(time>=100){svg("path",{d:"M105 115 L1095 690 M1095 115 L105 690",stroke:"#ff6268","stroke-width":9,opacity:.7},g);label(g,600,755,"地下指挥设施遭到摧毁 · 敌军指挥链终止",15,"#ff777b");}
+ const exit=svg("g",{class:"scene-marker","data-scene-target":"enemy-hq-exterior"},g);
+ svg("rect",{x:520,y:25,width:160,height:30,fill:"#48aaff",opacity:.2,stroke:"#48aaff","stroke-width":2},exit);
+ label(exit,600,45,"返回指挥部外围",9,"#83caff");
+ svg("rect",{x:500,y:15,width:200,height:50,fill:"#fff",opacity:.001},exit);
+ exit.addEventListener("pointerdown",e=>e.stopPropagation());
+ exit.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("enemy-hq-exterior")});
+}
+
+/* ======================================================
    南部造船厂：总装船台与维修船坞内部
 ====================================================== */
 function drawShipyardInterior(){
@@ -1720,7 +1801,7 @@ function resetDetailOverview(){
   <div class="stat"><span>战略设施</span><b>4 处</b></div>`;
 }
 function enterScene(next){
- if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior","shipyard-exterior","shipyard-interior"].includes(next))return;
+ if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior","shipyard-exterior","shipyard-interior","enemy-hq-exterior","enemy-hq-interior"].includes(next))return;
 
  scene=next;
  $("map").setAttribute("viewBox",scene==="shipyard-exterior"?"0 0 1800 1200":"0 0 1200 800");
@@ -1761,6 +1842,14 @@ function enterScene(next){
   $("sceneHint").style.display="block";
   $("sceneHint").textContent="南部造船厂外围：海岸警戒、岸防火力带、船坞、总装船台、燃料码头和港区纵深阵地。点击总装船台入口进入内部。";
   toast("已切换至南部造船厂外围战术地图");
+ }else if(scene==="enemy-hq-exterior"){
+  $("maplabel").textContent="MILITARY EXPEDITIONARY COMMAND · OUTER DEFENSE MAP";
+  $("sceneBreadcrumb").style.display="flex";$("sceneHint").style.display="block";
+  $("sceneHint").textContent="敌军远征指挥部外围：警戒墙、通信设施、指挥掩体、车辆区和地下入口。";toast("已进入敌军远征指挥部外围");
+ }else if(scene==="enemy-hq-interior"){
+  $("maplabel").textContent="MILITARY EXPEDITIONARY COMMAND · INTERNAL MAP";
+  $("sceneBreadcrumb").style.display="flex";$("sceneHint").style.display="block";
+  $("sceneHint").textContent="指挥部内部：作战指挥厅、通信中枢、情报室、密码通信室、地下掩体与备用电源。";toast("已进入敌军指挥部内部");
  }else if(scene==="shipyard-interior"){
   $("maplabel").textContent="AMOS SOUTHERN SHIPYARD · DRY DOCK INTERNAL MAP";
   $("sceneBreadcrumb").style.display="flex";
@@ -1791,10 +1880,11 @@ function enterScene(next){
  render();
 }
 function updateBreadcrumb(){
- const factoryAction=$("factoryInteriorAction"),powerAction=$("powerInteriorAction"),shipyardAction=$("shipyardInteriorAction");
+ const factoryAction=$("factoryInteriorAction"),powerAction=$("powerInteriorAction"),shipyardAction=$("shipyardInteriorAction"),hqAction=$("enemyHQAction");
  if(factoryAction)factoryAction.style.display=scene==="factory-exterior"?"inline-block":"none";
  if(powerAction)powerAction.style.display=scene==="power-exterior"?"inline-block":"none";
  if(shipyardAction)shipyardAction.style.display=scene==="shipyard-exterior"?"inline-block":"none";
+ if(hqAction)hqAction.style.display=scene==="strategic"&&t>=98?"inline-block":"none";
  const b=$("sceneBreadcrumb");
  if(scene==="strategic"){b.style.display="none";return}
  b.innerHTML="";
@@ -1811,7 +1901,10 @@ function updateBreadcrumb(){
  };
  add("南极战略地图",()=>enterScene("strategic"),false);
  b.appendChild(document.createTextNode(" / "));
- if(scene==="shipyard-exterior"||scene==="shipyard-interior"){
+ if(scene==="enemy-hq-exterior"||scene==="enemy-hq-interior"){
+  add("敌军远征指挥部外围",()=>enterScene("enemy-hq-exterior"),scene==="enemy-hq-exterior");
+  if(scene==="enemy-hq-interior"){b.appendChild(document.createTextNode(" / "));add("指挥部内部",()=>{},true);}
+ }else if(scene==="shipyard-exterior"||scene==="shipyard-interior"){
   add("南部造船厂外围",()=>enterScene("shipyard-exterior"),scene==="shipyard-exterior");
   if(scene==="shipyard-interior"){
    b.appendChild(document.createTextNode(" / "));
@@ -1857,6 +1950,7 @@ function openShipyard(){
  const shipyard=facilities.find(f=>f.id==="shipyard");
  if(shipyard)selectItem({kind:"facility",data:shipyard});
 }
+function openEnemyHQ(){enterScene("enemy-hq-exterior");}
 
 /* ======================================================
    情报面板
@@ -1877,6 +1971,9 @@ function selectItem(item){
    <div class="stat"><span>机动状态</span><b>${s.moving?"正在机动":isIntermission(t)?"战役停顿 / 整补":"停止机动"}</b></div>
    <hr style="border:0;border-top:1px solid #263747">
    <p>该标记代表一个战术编制单位，而非单名士兵。状态随战役时间轴确定性变化。</p>`;
+  if(u.faction==="mil"&&u.branch==="hq"){
+   const button=document.createElement("button");button.className="detail-action";button.textContent="进入敌军远征指挥部地图 →";button.addEventListener("click",openEnemyHQ);d.appendChild(button);
+  }
  }else if(item.kind==="facility"){
   const f=item.data;
   d.innerHTML=`
@@ -1957,6 +2054,7 @@ function render(){
   drawPauseMarker(t);
   /* 设施标记最后绘制，避免被附近部队图标遮挡，尤其是南部造船厂。 */
   drawFacilities(t);
+  drawEnemyHQMarker(t);
  }else if(scene==="depot-exterior"){
   drawDepotExterior();
  }else if(scene==="depot-interior"){
@@ -1973,6 +2071,10 @@ function render(){
   drawShipyardExterior();
  }else if(scene==="shipyard-interior"){
   drawShipyardInterior();
+ }else if(scene==="enemy-hq-exterior"){
+  drawEnemyHQExterior();
+ }else if(scene==="enemy-hq-interior"){
+  drawEnemyHQInterior();
  }
 
  updateUI();
@@ -2056,6 +2158,7 @@ $("resetView").addEventListener("click",resetCamera);
 $("factoryInteriorAction").addEventListener("click",()=>enterScene("factory-interior"));
 $("powerInteriorAction").addEventListener("click",()=>enterScene("power-interior"));
 $("shipyardInteriorAction").addEventListener("click",()=>enterScene("shipyard-interior"));
+$("enemyHQAction").addEventListener("click",openEnemyHQ);
 $("focusBattle").addEventListener("click",()=>{
  if(scene!=="strategic")return;
  const c=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
