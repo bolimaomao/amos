@@ -882,7 +882,7 @@ function drawFortificationSymbol(g,x,y,type,name,z){
   svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},icon);
   label(g,x,y+4*z,"C",9*z,stroke);
  }
- if(layers.labels)label(g,x,y+(type==="heavy"?30:25)*z,name,8*z,"#b5cbd5","middle");
+ if(layers.labels){const k=markerCounterScale();label(g,x,y+(type==="heavy"?30:25)*z*k,name,8*z,"#b5cbd5","middle");}
 }
 function drawSceneFortifications(g,key){
  if(!layers.defenses)return;
@@ -1002,7 +1002,7 @@ function drawFacilityControl(time){
   const mark=svg("g",{"data-control-facility":f.id,"data-control-owner":c.owner},g);
   const icon=svg("g",{"data-counter-icon":"control","data-counter-x":f.x,"data-counter-y":f.y},mark);
   svg("circle",{cx:f.x,cy:f.y,r:34,fill:stroke[c.owner],opacity:c.owner==="destroyed"?.035:.07,stroke:stroke[c.owner],"stroke-width":2,"stroke-dasharray":c.owner==="contested"?"4 4":"none"},icon);
-  label(mark,f.x,f.y+43,c.label,7.5,stroke[c.owner]);
+  label(mark,f.x,f.y+43*markerCounterScale(),c.label,7.5,stroke[c.owner]);
  });
 }
 function campaignControlCounts(time){
@@ -1030,7 +1030,7 @@ function drawFacilities(time){
  const g=group(world,"facilities");
  facilities.forEach(f=>{
   const state=facilityState(f,time),destroyed=state.includes("毁灭")||state.includes("失守");
-  const core=["ammo","factory","shipyard","power"].includes(f.id),size=core?25:19;
+  const core=["ammo","factory","shipyard","power"].includes(f.id),size=core?25:19,k=markerCounterScale();
   const damaged=/受损|遭到|遭受|失效|瘫痪|降级|起火|损毁|洗劫|被敌军占领|失守|被毁|破坏|停止使用|中断|损失/.test(state);
   const col=destroyed||state.includes("被敌军占领")?"#ff6868":damaged?"#e9c56c":"#62d6a1";
   const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
@@ -1039,8 +1039,8 @@ function drawFacilities(time){
   svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},icon);
   svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},icon);
   label(marker,f.x,f.y+4,f.mark||"?",core?15:8.5,col);
-  label(marker,f.x,f.y-size-8,f.name,core?10:8.5,"#e0eaf0");
-  if(core||layers.labels)label(marker,f.x,f.y+size+12,state,core?8.5:7.2,col);
+  label(marker,f.x,f.y-(size+8)*k,f.name,core?10:8.5,"#e0eaf0");
+  if(core||layers.labels)label(marker,f.x,f.y+(size+12)*k,state,core?8.5:7.2,col);
   const hit=svg("circle",{cx:f.x,cy:f.y,r:core?50:38,fill:"#ffffff",opacity:0.001,stroke:"none"},marker);
   hit.style.pointerEvents="all";
   marker.addEventListener("pointerdown",e=>e.stopPropagation());
@@ -1213,27 +1213,27 @@ function drawUnit(u,time,g){
   const icon=svg("g",{"data-counter-icon":"unit-wreck","data-counter-x":x,"data-counter-y":y},wreck);
   svg("path",{d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},icon);
   svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},icon);
-  if(layers.labels)label(wreck,x,y+24,u.name+" · 失能",8,"#ff8585");
+  if(layers.labels)label(wreck,x,y+24*markerCounterScale(),u.name+" · 失能",8,"#ff8585");
   return;
  }
  const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
  const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower},g);
  const icon=svg("g",{"data-counter-icon":"unit","data-counter-x":x,"data-counter-y":y},box);
- const w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
+ const k=markerCounterScale(),w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},icon);
- label(box,x,y+4,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
+ label(box,x,y+4*k,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
  if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},icon);
  if(s.suppressed){
   svg("circle",{cx:x,cy:y,r:23,fill:"none",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"2 3"},icon);
-  label(box,x,y-24,"压制",8,"#f0d17c");
+  label(box,x,y-24*k,"压制",8,"#f0d17c");
  }
  if(s.state==="孤立"||s.state==="被包围"||s.state==="失去组织 / 被围")svg("circle",{cx:x,cy:y,r:21,fill:"none",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3"},icon);
- if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17,y+3,"↙",12,"#e9c56c");
- if(s.surrendered)label(box,x+17,y-13,"投降",8,"#e0e5e8");
- if(s.escaped)label(box,x+17,y-13,"已逃离",8,"#e9c56c");
+ if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17*k,y+3*k,"↙",12,"#e9c56c");
+ if(s.surrendered)label(box,x+17*k,y-13*k,"投降",8,"#e0e5e8");
+ if(s.escaped)label(box,x+17*k,y-13*k,"已逃离",8,"#e9c56c");
  if(layers.labels){
-  label(box,x+15,y-13,u.name,8,"#d5e0e8","start");
-  if(personnelLoss>=12)label(box,x+15,y+19,"减员 "+personnelLoss+"% / 战力 "+combatPower+"%",7,"#e9c56c","start");
+  label(box,x+15*k,y-13*k,u.name,8,"#d5e0e8","start");
+  if(personnelLoss>=12)label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"%",7,"#e9c56c","start");
  }
  box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u})});
  box.style.cursor="pointer";
