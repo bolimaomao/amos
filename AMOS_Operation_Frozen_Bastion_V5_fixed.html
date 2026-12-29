@@ -641,6 +641,7 @@ function unitState(u,time){
    return {x,y,state:"登陆艇靠岸 / 部队与装备卸载",dead:false,surrendered:false,escaped:false,combat:false,moving:false,landing:true};
   }
  }
+ if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="被敌军从地堡后方迂回 / 岸防炮群失守";
  return {x,y,state,dead,surrendered,escaped,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead};
 }
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
@@ -932,6 +933,7 @@ function drawDamage(time){
   label(g,850,615,"关键机床与生产线已破坏",9,"#ff9b78");
  }
  if(time>=82){
+  label(g,1015,315,"岸防炮群失守 / 敌军从地堡后方迂回占领",9,"#ff9292");
   for(let i=0;i<7;i++){
    const x=910+i*25,y=325+(i%3)*14;
    svg("path",{d:`M${x-8} ${y-5} l16 10 M${x+8} ${y-5} l-16 10`,stroke:"#9caab5","stroke-width":2},g);
