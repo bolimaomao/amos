@@ -14,7 +14,7 @@ The HTML diagnostics API now exposes `releaseAudit()`, which samples D+1, 15, 30
 - Battlefront/control/impact state.
 - Dynamic local incidents and facility control counts.
 
-The audit repeats the same dates in reverse order and compares the full serialized state. It also reports campaign bounds, unit/formation/facility/operation/phase/incident/engagement coverage, continuous phase coverage, operation ordering, and final-day surviving enemy count.
+The audit repeats the same dates in reverse order and compares the full serialized state. It separately scans every campaign day to verify how many distinct local incidents actually become available under their own time windows and state conditions. It also reports campaign bounds, unit/formation/facility/operation/phase/incident/engagement coverage, continuous phase coverage, operation ordering, and final-day surviving enemy count.
 
 ## Automated browser acceptance
 
