@@ -86,6 +86,8 @@ jobs:
               const localLOD=await page.locator('#lodBadge').textContent();
               const localSites=await page.locator('#world [data-defense-site]').count();
               const localSiteLabels=await page.locator('#world [data-defense-site-label]').count();
+              const siteLabelMinHeight=await page.locator('#world [data-defense-site-label]').evaluateAll(nodes=>
+                nodes.length?Math.min(...nodes.map(n=>n.getBoundingClientRect().height)):0);
               const labelOverlaps=await page.locator('#world [data-defense-site-label]').evaluateAll(nodes=>{
                 const boxes=nodes.map(n=>n.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);let overlaps=0;
                 for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
@@ -94,8 +96,8 @@ jobs:
                 }
                 return overlaps;
               });
-              if(!localLOD.includes('局部战斗')||localSites!==52||localSiteLabels<1||labelOverlaps>0)
-                throw new Error(vp.name+' local LOD / site label layout failed: '+JSON.stringify({localLOD,localSites,localSiteLabels,labelOverlaps}));
+              if(!localLOD.includes('局部战斗')||localSites!==52||localSiteLabels!==52||siteLabelMinHeight<10||labelOverlaps>0)
+                throw new Error(vp.name+' local LOD / site label layout failed: '+JSON.stringify({localLOD,localSites,localSiteLabels,siteLabelMinHeight,labelOverlaps}));
               await page.screenshot({path:'diagnostics/'+vp.name+'-lod-local.png',fullPage:true});
               await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));});
               const labelsOff=await page.locator('#world [data-defense-site-label]').count();
@@ -338,7 +340,7 @@ jobs:
                   northOwnerEarly,northOwnerLate,owners,inheritedPower},
                 phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},
               phase5:{strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites,regionalLOD,regionalSites,
-                localLOD,localSites,localSiteLabels,labelOverlaps,labelsOff},errors});
+                localLOD,localSites,localSiteLabels,siteLabelMinHeight,labelOverlaps,labelsOff},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
