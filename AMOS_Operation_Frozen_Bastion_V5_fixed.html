@@ -1051,7 +1051,8 @@ function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
   const k=markerCounterScale(),pos=labelPos||{x,y:y+(type==="heavy"?30:25)*z*k,anchor:"middle"};
   if(labelPos&&Math.abs(labelPos.x-x)>4/(scale*mapViewportScale()))
    svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5/(scale*mapViewportScale()),stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
-  const siteLabel=label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle",true);
+  /* Keep tactical-site names as clean text with a dark stroke; per-label backing plates created a grid of boxes in close and facility-local views. */
+  const siteLabel=label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle",false);
   if(siteLabel.parentElement)siteLabel.parentElement.setAttribute("data-defense-site-label",siteName||name);
  }
  return icon;
