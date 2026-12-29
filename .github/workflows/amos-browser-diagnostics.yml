@@ -98,6 +98,8 @@ jobs:
             console.log(JSON.stringify(results,null,2));
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
+          python3 -c "import re,pathlib; s=pathlib.Path('AMOS_Operation_Frozen_Bastion_V5_fixed.html').read_text(); pathlib.Path('diagnostics/app.js').write_text(re.search(r'<script>(.*?)</script>',s,re.S).group(1))"
+          node --check diagnostics/app.js
           node diagnostics/run.cjs
       - uses: actions/upload-artifact@v4
         if: always()
