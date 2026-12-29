@@ -927,7 +927,7 @@ function drawBase(){
  }
 }
 function drawTerrain(){
- if(!layers.labels||mapLOD()!=="strategic")return;
+ if(!layers.labels||mapLOD()!=="strategic"||mapViewportScale()<.45)return;
  const g=group(world,"labels");
  [[170,390,"北部沿岸防区"],[390,330,"西部外围防区"],[600,350,"中央纵深地带"],[900,360,"东部登陆区域"],[600,120,"北部冰原通道"],[680,600,"狼牙峰方向"],[1010,115,"东部沿岸"],[270,560,"南部核心区"]].forEach(a=>label(g,a[0],a[1],a[2],11,"#849aaa"));
 }
@@ -1031,7 +1031,7 @@ function drawDefenseRegionClusters(time,parent){
   node.style.cursor="pointer";node.style.pointerEvents="all";
   svg("circle",{cx:center[0],cy:center[1],r:19,fill:"#102230",stroke:stats.mixed?"#e9c56c":stats.dominant==="mil"?"#ff6268":"#48aaff","stroke-width":2.2},node);
   label(node,center[0],center[1]+4,String(region.sites.length),12,"#f0f5f8");
-  label(node,center[0],center[1]+34,region.short+" "+region.sites.length+"处",8.5,"#c7d7e1");
+  label(node,center[0],center[1]+34,region.short,8.5,"#c7d7e1");
   node.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openRegion(region,time);});
  });
 }
@@ -1467,7 +1467,7 @@ function drawStrategicUnitClusters(time,parent){
   node.style.cursor="pointer";node.style.pointerEvents="all";
   svg("circle",{cx:x,cy:y,r:17,fill:"#0b1822",stroke:factionColors[b.faction],"stroke-width":2.4},node);
   label(node,x,y+4,String(b.units.length),10,"#f2f6f8");
-  label(node,x,y+28,(b.faction==="amos"?"A":b.faction==="mil"?"M":"O")+" · "+(region?.short||"战区"),7.5,factionColors[b.faction]);
+  /* Faction color distinguishes the formation; its number remains the only strategic-scale text. */
   node.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
    selectItem({kind:"formation",data:{region:region?.name||b.region,faction:b.faction,units:b.units,alive:b.alive,dead:b.dead}});
