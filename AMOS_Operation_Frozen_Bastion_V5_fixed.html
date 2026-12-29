@@ -668,10 +668,13 @@ function unitState(u,time){
   !u.facility&&!["hq","log","med","recon"].includes(u.branch)&&
   !u.name.includes("狼牙峰")&&!u.name.includes("重整突击群")&&!u.name.includes("司令部");
  if(retreatEligible&&time>=u.retreatAt&&!dead){
-  const start=baseUnitPosition(u,u.retreatAt),route=retreatRouteFor(u,start);
+  const retreatStart=u.retreatAt>=suppressionStart&&u.retreatAt<suppressionEnd?suppressionEnd:u.retreatAt;
+  const start=baseUnitPosition(u,retreatStart),route=retreatRouteFor(u,start);
   const id=Number(String(u.id).replace("U-",""))||1;
   const duration=pathLength(route)/(34+(id%5)*3.2);
-  const progress=clamp((time-u.retreatAt)/duration,0,1);
+  const paused=Math.max(0,Math.min(time,suppressionEnd)-Math.max(retreatStart,suppressionStart));
+  const effectiveElapsed=Math.max(0,time-retreatStart-paused);
+  const progress=clamp(effectiveElapsed/duration,0,1);
   [x,y]=pathPosition(route,progress);
   state=progress<1?"有序撤退 / 向纵深预备阵地机动":"抵达纵深阵地 / 重新组织防御";
  }
@@ -878,6 +881,24 @@ function drawSceneFortifications(g,key){
  (sets[key]||[]).forEach(p=>drawFortificationSymbol(g,p[0],p[1],p[2],p[3],key==="shipyard-exterior"?1.15:1));
 }
 
+function defenseSiteControl(p,time){
+ if(p.y<300&&p.x<520)return time<22?"amos":time<29?"contested":"mil";
+ if(p.x>780&&p.y<390)return time<30?"amos":time<40?"contested":"mil";
+ if(p.x<410&&p.y>=280&&p.y<500)return time<24?"amos":time<34?"contested":"mil";
+ if(p.y>=350&&p.y<480&&p.x>=410&&p.x<=800)return time<36?"amos":time<44?"contested":"mil";
+ if(p.y>=500)return time<88?"amos":time<96?"contested":"amos";
+ return "amos";
+}
+function drawFrontControl(time){
+ if(!layers.territory)return;
+ const g=group(world,"frontline-control");
+ const color={amos:"#48aaff",mil:"#ff6268",contested:"#e9c56c"};
+ defenseSites.forEach((p,i)=>{
+  const owner=defenseSiteControl(p,time);
+  const node=svg("g",{"data-control-site":p.n,"data-control-owner":owner},g);
+  svg("circle",{cx:p.x,cy:p.y,r:8,fill:"none",stroke:color[owner],"stroke-width":2,"stroke-dasharray":owner==="contested"?"2 2":"none",opacity:.9},node);
+ });
+}
 function drawDefenses(time){
  if(!layers.defenses)return;
  const g=group(world,"defenses");
@@ -2924,6 +2945,7 @@ function render(){
   safeMapLayer("基地地形",()=>drawBase());
   safeMapLayer("地理标注",()=>drawTerrain());
   safeMapLayer("防御阵地",()=>drawDefenses(t));
+  safeMapLayer("前线阵地控制权",()=>drawFrontControl(t));
   safeMapLayer("障碍物",()=>drawObstacles(t));
   safeMapLayer("部队路线",()=>drawRoutes(t));
   safeMapLayer("交战区域",()=>drawCombat(t));
