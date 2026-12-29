@@ -165,6 +165,26 @@ jobs:
               });
               if(!operationAudit.ordered||!operationAudit.complete||!operationAudit.phaseCoverage)
                 throw new Error(vp.name+' campaign operation metadata / phase coverage failed: '+JSON.stringify(operationAudit));
+              /* Phase 5 Step 7: local incidents must be causal, complete, time-bounded and reversible. */
+              const dynamicEventAudit = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.dynamicEventAudit());
+              if(dynamicEventAudit.count<10||!dynamicEventAudit.complete||!dynamicEventAudit.uniqueIds||
+                !dynamicEventAudit.windowsOrdered||dynamicEventAudit.activeEventIds.length<8)
+                throw new Error(vp.name+' dynamic campaign event coverage/causality failed: '+JSON.stringify(dynamicEventAudit));
+              const eventTimes=[8,19,26,42,59,65,76,95,53,161,192];
+              const eventForward=await page.evaluate(days=>days.map(day=>({day,events:window.__amosCampaignTimeDiagnostics.dynamicEvents(day)})),eventTimes);
+              const eventReverse=await page.evaluate(days=>days.slice().reverse().map(day=>({day,events:window.__amosCampaignTimeDiagnostics.dynamicEvents(day)})).reverse(),eventTimes);
+              if(JSON.stringify(eventForward)!==JSON.stringify(eventReverse))
+                throw new Error(vp.name+' dynamic incident states changed after reverse timeline scrubbing');
+              const incidentFields=eventForward.flatMap(x=>x.events);
+              if(incidentFields.some(e=>!e.area||!e.forces||!e.cause||!e.processDetail||!e.result||!e.impact))
+                throw new Error(vp.name+' dynamic incident missing theater/forces/cause/process/result/consequence');
+              await page.locator('#range').evaluate(el=>{el.value='65';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(80);
+              const incidentLine=await page.locator('#eventline').textContent();
+              const incidentTooltip=await page.locator('#eventline').getAttribute('title');
+              if(!incidentLine.includes('局部事件')||!incidentLine.includes('补给车队遇袭')||
+                !incidentTooltip.includes('东部补给道路')||!incidentTooltip.includes('后续影响'))
+                throw new Error(vp.name+' active local incident not integrated into campaign narrative: '+JSON.stringify({incidentLine,incidentTooltip}));
               const forwardSnapshots=operationAudit.samples;
               const reverseSnapshots=await page.evaluate(() => [210,180,145,105,65,30,1].map(day=>window.__amosCampaignTimeDiagnostics.snapshot(day)).reverse());
               if(JSON.stringify(forwardSnapshots)!==JSON.stringify(reverseSnapshots))
