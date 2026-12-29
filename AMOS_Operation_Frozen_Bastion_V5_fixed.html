@@ -313,6 +313,7 @@ function mapViewportScale(){
  return Number.isFinite(value)&&value>0?value:1;
 }
 /* The inverse transform includes the SVG's fit-to-viewport scale, not only the camera zoom. */
+/* V5 icon counter-scaling remains independent from the viewport-aware text transform. */
 function labelCounterTransform(x,y){
  const viewportScale=mapViewportScale();
  const k=(mapLOD()==="local"?1/scale:markerCounterScale())/viewportScale;
