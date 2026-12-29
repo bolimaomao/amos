@@ -100,7 +100,7 @@ jobs:
               const craterCounts = battleAudit.sampleDays.map(x=>x.craters);
               if(battleAudit.engagementCount<9||battleAudit.phases.some(x=>!x.ordered||x.impactCount<2)||
                 battleAudit.repeatedContests.length<3||battleAudit.nonMonotonicLoss!==0||
-                battleAudit.nonMonotonicPower!==0||!battleAudit.artilleryNoInstantDeaths||
+                battleAudit.nonMonotonicPower!==0||battleAudit.readinessRecovery<1||!battleAudit.artilleryNoInstantDeaths||
                 JSON.stringify(actualNorthControl)!==JSON.stringify(expectedNorthControl)||
                 craterCounts.some((x,i)=>i&&x<craterCounts[i-1]))
                 throw new Error(vp.name+' sustained battle / artillery / position contest / casualty persistence failed: '+JSON.stringify(battleAudit));
