@@ -1114,6 +1114,79 @@ function tacticalProgress(start,end,time){
  const k=clamp((time-start)/(end-start),0,1);
  return k*k*(3-2*k);
 }
+/* 弹药库攻坚指挥层：按主攻、佯动、渗透预备队和火力支援分阶段推进。
+   采用分段时间节点而非单段直线插值，部队会在集结点停顿、等待火力与协同。 */
+function drawDepotCommandForces(parent,mode){
+ const exterior=[
+  {name:"西南主攻群",faction:"mil",role:"主攻 / 破障",color:"#ff6268",times:[57.1,57.8,58.45,59.25,60.05],points:[[-25,650],[95,625],[190,585],[300,560],[390,505]],count:4,lossAt:60.45},
+  {name:"北侧压制与夺控群",faction:"mil",role:"压制 / 夺取通信所",color:"#e9c56c",times:[57.8,58.35,59.05,59.8,60.35],points:[[520,-25],[520,75],[535,145],[555,220],[600,255]],count:3,lossAt:60.7},
+  {name:"地下通道渗透群",faction:"origin",role:"隐蔽渗透 / 切断内线",color:"#c17aff",times:[58.5,59.15,59.85,60.55,61.15],points:[[600,825],[600,750],[610,680],[620,610],[640,570]],count:3,lossAt:61.55},
+  {name:"东侧装甲牵制群",faction:"origin",role:"牵制 / 压迫装卸区",color:"#ff8588",times:[59.1,59.8,60.45,61.1,61.8],points:[[1225,430],[1130,430],[1030,420],[930,405],[825,390]],count:4,lossAt:62.1}
+ ];
+ const interior=[
+  {name:"北侧入口突击群",faction:"mil",role:"主攻 / 打开主运输廊",color:"#ff6268",times:[59,59.55,60.1,60.8,61.35],points:[[600,70],[600,170],[590,285],[590,350],[590,410]],count:3,lossAt:61.75},
+  {name:"西侧分拣区突击群",faction:"mil",role:"次要突击 / 控制装卸节点",color:"#e9c56c",times:[59.6,60.15,60.75,61.4,62],points:[[40,410],[115,410],[190,410],[260,410],[340,485]],count:3,lossAt:62.2},
+  {name:"南侧备用通道渗透群",faction:"origin",role:"渗透 / 夺取备用通道",color:"#c17aff",times:[60.2,60.8,61.45,62.05,62.5],points:[[600,760],[600,700],[590,600],[550,575],[510,575]],count:3,lossAt:62.65},
+  {name:"东侧控制区牵制群",faction:"origin",role:"牵制 / 压制控制区",color:"#ff8588",times:[60.7,61.25,61.85,62.35,62.7],points:[[1160,450],[1080,450],[1000,440],[930,410],[850,500]],count:3,lossAt:62.85}
+ ];
+ const groups=mode==="exterior"?exterior:interior;
+ const phases=mode==="exterior"?[
+  [56,57.4,"炮兵准备射击：压制北侧通信阵地"],
+  [57.1,58.45,"西南主攻群突破外围警戒线"],
+  [57.8,59.8,"北侧分队夺取通信所，削弱守军协同"],
+  [58.5,60.55,"Origin 渗透群进入地下备用通道"],
+  [59.1,61.8,"东侧装甲群牵制装卸区守军"],
+  [60.05,62.2,"主攻群向第二道纵深防线推进"]
+ ]:[
+  [59,60.1,"北侧入口突击，打开主运输廊"],
+  [59.6,60.75,"西侧分队控制装卸与分拣节点"],
+  [60.2,61.45,"南侧渗透群争夺备用通道"],
+  [60.7,61.85,"东侧牵制群压制控制区"],
+  [61.35,62.65,"各突击群争夺中央运输通道"]
+ ];
+ const statusAt=(a,b)=>{
+  if(t<a)return "待命";
+  if(t>=b)return "阶段完成";
+  return "行动中";
+ };
+ const panel=svg("g",{},parent);
+ svg("rect",{x:22,y:18,width:430,height:mode==="exterior"?142:128,rx:5,fill:"#0b141de8",stroke:"#506879","stroke-width":1.5},panel);
+ label(panel,38,40,mode==="exterior"?"指挥部作战命令 · 弹药库外围":"指挥部作战命令 · 弹药库内部",12,"#e4edf3","start");
+ label(panel,38,60,mode==="exterior"?"主攻方向：西南突破；北侧夺控通信；地下渗透；东侧牵制":"主攻方向：北侧主运输廊；西侧装卸节点；南侧备用通道；东侧控制区",9,"#9fc2d3","start");
+ phases.forEach((p,i)=>{
+  const y=82+i*17;
+  if(y>(mode==="exterior"?151:137))return;
+  const state=statusAt(p[0],p[1]);
+  const col=state==="阶段完成"?"#70d6a7":state==="行动中"?"#ffd18a":"#8094a3";
+  svg("circle",{cx:42,cy:y-3,r:3.5,fill:col},panel);
+  label(panel,53,y,p[2],8.5,col,"start");
+ });
+ groups.forEach((u,gi)=>{
+  const first=u.times[0],last=u.times[u.times.length-1];
+  if(t<first)return;
+  let seg=0;
+  while(seg<u.times.length-2&&t>=u.times[seg+1])seg++;
+  const a=u.times[seg],b=u.times[seg+1];
+  const k=smooth((t-a)/(b-a));
+  const p0=u.points[seg],p1=u.points[seg+1];
+  const x=mix(p0[0],p1[0],k),y=mix(p0[1],p1[1],k);
+  const route=u.points.map(p=>p.join(",")).join(" ");
+  svg("polyline",{points:route,fill:"none",stroke:u.color,"stroke-width":2.5,"stroke-dasharray":"7 6",opacity:.22},parent);
+  svg("circle",{cx:x,cy:y,r:24,fill:u.color,opacity:.06,stroke:u.color,"stroke-width":1.5,"stroke-dasharray":"4 4"},parent);
+  for(let i=0;i<u.count;i++){
+   const dx=((i%2)*18)-9,dy=(Math.floor(i/2)*17)-8;
+   const stagger=(i%3)*.035;
+   const dead=t>=u.lossAt+stagger;
+   drawTacticalUnit(parent,x+dx,y+dy,u.faction,dead,u.name+" · 分队"+(i+1));
+  }
+  const current=t>=last?"抵达目标区":t>=a?"沿路线推进":"待命";
+  label(parent,x,y-29,u.name+" / "+current,9,u.color);
+ });
+ if(mode==="exterior"&&t>=58.2){
+  const p=smooth((t-58.2)/2.3);
+  svg("ellipse",{cx:600,cy:410,rx:190+65*p,ry:150+55*p,fill:"#ff4d4d",opacity:.012+.033*p,stroke:"#ff7272","stroke-width":2,"stroke-dasharray":"7 6","stroke-opacity":.2+.65*p},parent);
+ }
+}
 function drawDepotExterior(){
  const g=group(world,"depot-exterior");
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);
@@ -1207,22 +1280,7 @@ function drawDepotExterior(){
    const dead=t>=Math.min(63,casualtyAt);
    drawTacticalUnit(g,p[0],p[1],"amos",dead,"守备分队-"+String(i+1).padStart(2,"0"));
   });
-  const depotGroups=[
-   {name:"西南破障突击组",side:"mil",start:57.1,end:59.5,from:[[-25,650],[-25,625],[-25,600],[-25,575]],to:[[150,610],[220,585],[300,560],[385,515]]},
-   {name:"北侧通信压制组",side:"mil",start:57.8,end:60.1,from:[[480,-25],[520,-25],[560,-25]],to:[[485,175],[545,185],[610,205]]},
-   {name:"地下通道渗透组",side:"origin",start:58.5,end:61.2,from:[[545,825],[600,825],[655,825]],to:[[520,610],[610,590],[700,610]]},
-   {name:"东侧装卸区突击组",side:"origin",start:59.1,end:62.2,from:[[1225,390],[1225,430],[1225,470],[1225,510]],to:[[825,350],[825,405],[850,455],[790,495]]}
-  ];
-  depotGroups.forEach((unitGroup,gi)=>{
-   if(t<unitGroup.start)return;
-   const k=tacticalProgress(unitGroup.start,unitGroup.end,t);
-   unitGroup.to.forEach((p,i)=>{
-    const from=unitGroup.from[i];
-    const x=mix(from[0],p[0],k),y=mix(from[1],p[1],k);
-    const casualtyAt=unitGroup.end+.35+(i%3)*.22;
-    drawTacticalUnit(g,x,y,unitGroup.side,t>=Math.min(63,casualtyAt),unitGroup.name+"-"+(i+1));
-   });
-  });
+  drawDepotCommandForces(g,"exterior");
  }
 
  const blastProgress=tacticalProgress(62.15,63,t);
@@ -2052,20 +2110,7 @@ function drawDepotInterior(){
    const dead=t>=Math.min(63,casualtyAt);
    drawTacticalUnit(g,p[0],p[1],"amos",dead,"内部守备-"+String(i+1).padStart(2,"0"));
   });
-  const interiorWaves=[
-   {name:"北侧装卸门突入",side:"mil",start:59,end:61.1,from:[[600,70],[560,70],[640,70]],to:[[590,285],[520,350],[680,350]]},
-   {name:"西侧分拣区破口",side:"mil",start:59.6,end:61.6,from:[[40,410],[40,450],[40,490]],to:[[260,410],[300,460],[340,485]]},
-   {name:"南侧备用通道渗透",side:"origin",start:60.2,end:62.1,from:[[600,760],[550,760],[650,760]],to:[[590,600],[510,575],[690,575]]},
-   {name:"东侧控制区推进",side:"origin",start:60.7,end:62.35,from:[[1160,410],[1160,450],[1160,490]],to:[[930,410],[900,470],[850,500]]}
-  ];
-  interiorWaves.forEach((wave,wi)=>{
-   if(t<wave.start)return;
-   const k=tacticalProgress(wave.start,wave.end,t);
-   wave.to.forEach((p,i)=>{
-    const from=wave.from[i],x=mix(from[0],p[0],k),y=mix(from[1],p[1],k);
-    drawTacticalUnit(g,x,y,wave.side,t>=Math.min(63,wave.end+.25+i*.12),wave.name+"-"+(i+1));
-   });
-  });
+  drawDepotCommandForces(g,"interior");
  }
 
  /* 返回入口：扩大命中范围，并阻止地图拖动 */
