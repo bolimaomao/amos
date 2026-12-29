@@ -3570,6 +3570,7 @@ document.querySelectorAll("#leftPanel input[data-layer]").forEach(input=>{
 $("zoomIn").addEventListener("click",()=>zoom(1.2));
 $("zoomOut").addEventListener("click",()=>zoom(.83));
 $("resetView").addEventListener("click",()=>resetCamera());
+/* Wrap resetCamera so the click event is not mistaken for its internal skipRender flag. */
 $("factoryInteriorAction").addEventListener("click",()=>enterScene("factory-interior"));
 $("powerInteriorAction").addEventListener("click",()=>enterScene("power-interior"));
 $("shipyardInteriorAction").addEventListener("click",()=>enterScene("shipyard-interior"));
