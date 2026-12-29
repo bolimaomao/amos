@@ -2409,31 +2409,49 @@ $("focusBattle").addEventListener("click",()=>{
 
 /* ======================================================
    地图拖动
-   关键修复：所有场景标记、单位和设施点击都不启动拖动
+   使用 SVG 坐标换算，并在 document 捕获阶段跟踪指针：
+   设施/单位标记仍可点击；从标记上起拖也不会被拦截。
 ====================================================== */
+let mapDragMoved=false;
+let suppressMapClick=false;
+function mapPoint(clientX,clientY){
+ const map=$("map"),matrix=map.getScreenCTM();
+ if(!matrix)return null;
+ const p=map.createSVGPoint();
+ p.x=clientX;p.y=clientY;
+ return p.matrixTransform(matrix.inverse());
+}
 $("map").addEventListener("pointerdown",e=>{
- const target=e.target;
- if(target.closest&&(
-  target.closest(".unit")||
-  target.closest(".scene-marker")||
-  target.closest('[data-layer-group="facilities"]')
- ))return;
-
- pointer={x:e.clientX,y:e.clientY,tx,ty};
- try{$("map").setPointerCapture(e.pointerId)}catch(err){}
-});
-$("map").addEventListener("pointermove",e=>{
- if(!pointer)return;
- const rect=$("map").getBoundingClientRect();
- if(!rect.width||!rect.height)return;
- const vb=$("map").viewBox.baseVal;
- tx=pointer.tx+(e.clientX-pointer.x)*vb.width/rect.width;
- ty=pointer.ty+(e.clientY-pointer.y)*vb.height/rect.height;
+ if(e.button!==undefined&&e.button!==0)return;
+ const p=mapPoint(e.clientX,e.clientY);
+ if(!p)return;
+ pointer={x:e.clientX,y:e.clientY,mapX:p.x,mapY:p.y,tx,ty,id:e.pointerId};
+ mapDragMoved=false;
+},{capture:true});
+document.addEventListener("pointermove",e=>{
+ if(!pointer||e.pointerId!==pointer.id)return;
+ const p=mapPoint(e.clientX,e.clientY);
+ if(!p)return;
+ const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
+ if(Math.abs(dx)+Math.abs(dy)>5)mapDragMoved=true;
+ if(!mapDragMoved)return;
+ tx=pointer.tx+(p.x-pointer.mapX);
+ ty=pointer.ty+(p.y-pointer.mapY);
  applyTransform();
-});
-$("map").addEventListener("pointerup",()=>pointer=null);
-$("map").addEventListener("pointercancel",()=>pointer=null);
-$("map").addEventListener("lostpointercapture",()=>pointer=null);
+},{capture:true,passive:true});
+function finishMapDrag(e){
+ if(!pointer||e.pointerId!==pointer.id)return;
+ suppressMapClick=mapDragMoved;
+ pointer=null;
+}
+document.addEventListener("pointerup",finishMapDrag,{capture:true});
+document.addEventListener("pointercancel",finishMapDrag,{capture:true});
+$("map").addEventListener("click",e=>{
+ if(!suppressMapClick)return;
+ suppressMapClick=false;
+ e.preventDefault();
+ e.stopImmediatePropagation();
+},{capture:true});
 $("map").addEventListener("wheel",e=>{
  e.preventDefault();
  const rect=$("map").getBoundingClientRect();
