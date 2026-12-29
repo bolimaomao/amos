@@ -71,9 +71,12 @@ The goal is not simply a larger map or more markers. The campaign must show unde
 
 ### Step 7 — Campaign events and dynamic narrative
 
+**Status:** First implementation complete on `phase-5-step7-dynamic-campaign-events`; automated browser acceptance is running. Eleven deterministic local incidents are layered over (not substituted for) the V5 main operation chain. Each incident carries a theater, participating forces, cause, process, result, and downstream impact. See [PHASE5_STEP7_EVENTS.md](PHASE5_STEP7_EVENTS.md).
+
 - Add reconnaissance encounters, night raids, counterattacks, artillery-position contests, convoy ambushes, airfield strikes, naval escorts, reserve deployments, position losses, encirclement attempts, withdrawals, and resistance in ruins.
 - Every major event needs a cause, a process, and a result.
 - New events must not arbitrarily break the established V5 main storyline.
+- Event availability is derived from campaign time and current theater/logistics/unit state; timeline reversal must reconstruct identical events.
 
 ### Step 8 — Full acceptance, performance optimization, and release
 
