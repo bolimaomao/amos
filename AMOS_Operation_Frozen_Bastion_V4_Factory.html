@@ -1499,6 +1499,7 @@ function drawEnemyHQMarker(time){
  marker.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openEnemyHQ()});
 }
 function drawEnemyHQExterior(){
+ const time=t;
  const g=group(world,"enemy-hq-exterior");
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#12191e"},g);
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)"},g);
@@ -1531,6 +1532,7 @@ function drawEnemyHQExterior(){
  entrance.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("enemy-hq-interior")});
 }
 function drawEnemyHQInterior(){
+ const time=t;
  const g=group(world,"enemy-hq-interior");
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#11191f"},g);
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#floorGrid)"},g);
