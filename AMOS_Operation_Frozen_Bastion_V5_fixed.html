@@ -502,7 +502,25 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    reserveCount:units.filter(u=>u.reserve).length,
    movingCount:plans.filter(x=>x.plan.distance>1).length,
    speedViolations:plans.filter(x=>x.plan.averageSpeed>x.plan.nominalSpeed+.15).map(x=>({id:x.id,actual:x.plan.averageSpeed,planned:x.plan.nominalSpeed})),
+   stageSamples:units.slice(0,Math.min(40,units.length)).map(u=>({id:u.id,reserve:u.reserve,
+    before:unitState(u,Math.max(0,u.moveStart-.1)).state,
+    assembly:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*unitMovementTiming(u).rallyFraction*.45).state,
+    deployment:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*Math.min(.9,unitMovementTiming(u).rallyFraction+.2)).state})),
    plans};
+ },
+ continuityAudit(){
+  const sample=[...units.filter(u=>u.reserve),...units.filter(u=>u.branch==="inf"||u.branch==="armor"||u.branch==="art")].slice(0,24);
+  let maxJump=0,worst=null;
+  for(const u of sample){
+   let previous=null;
+   for(let time=0;time<=120.0001;time+=.25){
+    const s=unitState(u,time),point=[s.x,s.y];
+    if(previous){const jump=Math.hypot(point[0]-previous.point[0],point[1]-previous.point[1]);
+     if(jump>maxJump){maxJump=jump;worst={id:u.id,name:u.name,from:previous.time,to:time,jump};}}
+    previous={time,point};
+   }
+  }
+  return {sampledUnits:sample.length,step:.25,maxJump,worst};
  }
 });
 
