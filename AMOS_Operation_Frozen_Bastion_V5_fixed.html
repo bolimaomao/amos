@@ -228,8 +228,8 @@ const smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
 /* Phase 5 Step 3: reversible bridge from the legacy scenario clock to the canonical D+1..D+210 campaign calendar.
    Existing V5 state thresholds remain on the legacy clock during this staged migration. */
 const campaignTimeAnchors=[
- {legacy:0,day:1},{legacy:22,day:30},{legacy:50,day:65},
- {legacy:68,day:105},{legacy:88,day:145},{legacy:104,day:180},{legacy:120,day:210}
+ {legacy:0,day:1},{legacy:22,day:30},{legacy:63,day:65},
+ {legacy:82,day:105},{legacy:88,day:145},{legacy:104,day:180},{legacy:120,day:210}
 ];
 function campaignDayFromLegacy(value){
  const v=clamp(value,0,120);
@@ -487,7 +487,7 @@ const campaignNavigationDays=[...new Set([
 window.__amosCampaignTimeDiagnostics=Object.freeze({
  campaignDayFromLegacy,legacyFromCampaignDay,
  anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases,navigationDays:campaignNavigationDays,
- operationAtDay:campaignOperationAtDay,
+ operationAtDay:campaignOperationAtDay,facilityMilestones(){return Object.fromEntries(Object.entries(facilityCampaign).map(([id,c])=>[id,{contact:c.contact?campaignDayFromLegacy(c.contact):null,assault:c.assault?campaignDayFromLegacy(c.assault):null,finish:c.finish?campaignDayFromLegacy(c.finish):null}]))},
  snapshot(day){
   const legacy=legacyFromCampaignDay(day);
   return {day,legacy,operation:campaignOperationAtDay(day).title,
@@ -3213,7 +3213,7 @@ function selectItem(item){
    <div class="stat"><span>设施等级</span><b>${f.level||"一级"}</b></div>
    <div class="stat"><span>当前状态</span><b>${facilityState(f,t)}</b></div>
    <div class="stat"><span>当前控制方</span><b>${facilityControl(f,t).label}</b></div>
-   <div class="stat"><span>战役节点</span><b>接敌 D+${facilityCampaign[f.id]?.contact??"—"} / 主战 D+${facilityCampaign[f.id]?.assault||"—"} / 结局 D+${facilityCampaign[f.id]?.finish??"—"}</b></div>
+   <div class="stat"><span>战役节点</span><b>接敌 ${facilityCampaign[f.id]?.contact?fmtDay(facilityCampaign[f.id].contact):"—"} / 主战 ${facilityCampaign[f.id]?.assault?fmtDay(facilityCampaign[f.id].assault):"—"} / 结局 ${facilityCampaign[f.id]?.finish?fmtDay(facilityCampaign[f.id].finish):"—"}</b></div>
    <div class="stat"><span>示意坐标</span><b>${f.x}, ${f.y}</b></div>
    <hr style="border:0;border-top:1px solid #263747"><p>${f.desc}</p>
    <div class="tag">战役攻防记录</div>
