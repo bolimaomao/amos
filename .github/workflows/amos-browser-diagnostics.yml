@@ -53,6 +53,26 @@ jobs:
                 timeModel.anchors.some(a=>Math.abs(a.roundTrip-a.legacy)>1e-7)||
                 timeModel.phases.length!==6||JSON.stringify(timeModel.anchors.map(a=>[a.legacy,a.day]))!==JSON.stringify([[0,1],[22,30],[63,65],[82,105],[88,145],[104,180],[120,210]])||Math.abs(timeModel.milestones.ammo.finish-65)>1e-8||Math.abs(timeModel.milestones.shipyard.finish-105)>1e-8)
                 throw new Error(vp.name+' D+210 campaign clock / reversible mapping failed: '+JSON.stringify(timeModel));
+              /* Phase 5 Step 4: measured march routes, staged assembly/deployment, reserve handling and continuity. */
+              const movementAudit = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.movementAudit());
+              const movementContinuity = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.continuityAudit());
+              const movementStages = new Set(movementAudit.stageSamples.flatMap(x=>[x.before,x.assembly,x.deployment]));
+              if(movementAudit.unitCount<150||movementAudit.formationCount<20||movementAudit.reserveCount<5||
+                movementAudit.movingCount<80||movementAudit.speedViolations.length>0||
+                ![...movementStages].some(x=>x.includes('集结靠拢'))||
+                ![...movementStages].some(x=>x.includes('展开部署'))||
+                movementContinuity.sampledUnits<10||movementContinuity.maxJump>18)
+                throw new Error(vp.name+' phased movement / march speed / continuity failed: '+JSON.stringify({
+                  unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
+                  movingCount:movementAudit.movingCount,speedViolations:movementAudit.speedViolations.slice(0,5),
+                  stages:[...movementStages],continuity:movementContinuity
+                }));
+              const reserveLifecycle = await page.evaluate(() => {
+                const d=window.__amosCampaignTimeDiagnostics.movementAudit();
+                return d.plans.filter(x=>x.reserve).slice(0,8).map(x=>({id:x.id,name:x.name,start:x.plan.start,end:x.plan.end}));
+              });
+              if(!reserveLifecycle.length)throw new Error(vp.name+' reserve formations were not identified');
+
               const operationAudit = await page.evaluate(() => {
                 const d=window.__amosCampaignTimeDiagnostics,ops=d.operations;
                 return {
