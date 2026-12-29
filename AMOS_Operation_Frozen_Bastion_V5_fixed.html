@@ -603,17 +603,30 @@ function wolfEscapeRoute(u,from){
  if(from[1]<600)return [from,[620+lane*10,420],[640+lane*10,280],[650+lane*8,150]];
  return [from,[680+lane*10,650],[700+lane*10,670],[720+lane*8,680]];
 }
+function unitSuppressionWindow(u){
+ const id=Number(String(u.id).replace("U-",""))||1;
+ const start=u.combatStart+.55+(id%4)*.28;
+ const duration=.65+(id%3)*.22;
+ return [start,start+duration];
+}
 function unitState(u,time){
  let [x,y]=baseUnitPosition(u,time);
- let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false;
+ let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false,suppressed=false;
+ const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
+ if(time>=suppressionStart&&time<suppressionEnd&&time<=u.combatEnd&&!dead){
+  suppressed=true;
+  [x,y]=baseUnitPosition(u,suppressionStart);
+  state="遭受火力压制 / 暂停推进";
+ }
  if(time>=u.moveStart)state="机动";
  if(time>=u.combatStart&&time<=u.combatEnd)state="交战";
+ if(suppressed)state="遭受火力压制 / 暂停推进";
  if(time>u.combatEnd)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
  const pause=isIntermission(time);
  if(pause&&time>=u.moveStart&&time<u.moveEnd&&time<u.combatStart)state="整补 / 暂停机动";
  if(u.isolatedAt!==null&&u.isolatedAt!==undefined&&time>=u.isolatedAt)state="孤立";
  if(u.retreatAt!==null&&u.retreatAt!==undefined&&time>=u.retreatAt)state="撤退";
- if(dead)state="被歼灭 / 失能";
+ if(dead){state="被歼灭 / 失能";suppressed=false;}
  if(time>=63&&(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))){dead=true;state="弹药库爆炸中失能";}
  if(time>=82&&u.name.startsWith("港区防卫群")){dead=true;state="造船厂失守";}
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
@@ -700,7 +713,7 @@ function unitState(u,time){
   else state="空降分队被击退 / 残部撤离";
  }
  if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="港区外围失守 / 岸防炮兵群战斗力耗尽";
- return {x,y,state,dead,surrendered,escaped,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead};
+ return {x,y,state,dead,surrendered,escaped,suppressed,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead&&!suppressed,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead&&!suppressed};
 }
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
@@ -1058,11 +1071,15 @@ function drawUnit(u,time,g){
   if(layers.labels)label(g,x,y+24,u.name+" · 失能",8,"#ff8585");
   return;
  }
- const box=svg("g",{class:"unit"},g);
+ const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false"},g);
  const w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},box);
  label(box,x,y+4,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
  if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},box);
+ if(s.suppressed){
+  svg("circle",{cx:x,cy:y,r:23,fill:"none",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"2 3"},box);
+  label(box,x,y-24,"压制",8,"#f0d17c");
+ }
  if(s.state==="孤立"||s.state==="被包围"||s.state==="失去组织 / 被围")svg("circle",{cx:x,cy:y,r:21,fill:"none",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3"},box);
  if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17,y+3,"↙",12,"#e9c56c");
  if(s.surrendered)label(box,x+17,y-13,"投降",8,"#e0e5e8");
