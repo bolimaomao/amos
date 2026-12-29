@@ -1477,19 +1477,6 @@ function drawShipyardExterior(){
 /* ======================================================
    敌军远征指挥部：外围防御与地下指挥设施
 ====================================================== */
-function drawEnemyHQMarker(time){
- if(time<112)return;
- const g=group(world,"enemy-hq-marker");
- const marker=svg("g",{class:"scene-marker","data-scene-target":"enemy-hq-exterior"},g);
- marker.style.cursor="pointer";
- svg("circle",{cx:720,cy:80,r:38,fill:"#ff6268",opacity:.08,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"5 4"},marker);
- svg("rect",{x:704,y:64,width:32,height:32,fill:"#27191c",stroke:"#ff7777","stroke-width":2},marker);
- label(marker,720,85,"HQ",13,"#ff8c8c");
- label(marker,720,45,time>=100?"敌军指挥部已摧毁":"敌军远征指挥部",10,"#ff9b9b");
- svg("circle",{cx:720,cy:80,r:52,fill:"#fff",opacity:.001},marker);
- marker.addEventListener("pointerdown",e=>e.stopPropagation());
- marker.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openEnemyHQ()});
-}
 function drawEnemyHQExterior(){
  const time=t;
  const g=group(world,"enemy-hq-exterior");
@@ -1508,11 +1495,11 @@ function drawEnemyHQExterior(){
  blocks.forEach(b=>{svg("rect",{x:b[0],y:b[1],width:b[2],height:b[3],fill:"#34434a",stroke:"#a1b1b8","stroke-width":2},g);label(g,b[0]+b[2]/2,b[1]+b[3]/2+4,b[4],10,"#dce5e9");});
  svg("path",{d:"M185 185 L1010 185 L1035 250 L1010 600 L185 600Z",fill:"none",stroke:"#d4b36c","stroke-width":3,"stroke-dasharray":"10 6"},g);
  [[180,250],[1010,250],[180,560],[1010,560],[600,180]].forEach(p=>{svg("circle",{cx:p[0],cy:p[1],r:13,fill:"#26343a",stroke:"#e9c56c","stroke-width":2},g);label(g,p[0],p[1]+4,"哨",9,"#e9c56c");});
- if(time>=98){
-  const k=tacticalProgress(98,100,time);
+ if(time>=112){
+  const k=tacticalProgress(112,120,time);
   const routes=[[[70,620],[180,600],[290,570],[380,520]],[[1140,620],[1030,600],[930,560],[850,520]],[[600,820],[600,720],[600,650],[600,590]]];
   routes.forEach(r=>{const f=Math.min(1,k*1.35);const pts=[r[0],...r.slice(1).map((p,j)=>[mix(r[j][0],p[0],f),mix(r[j][1],p[1],f)])];svg("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#48aaff","stroke-width":3,"stroke-dasharray":"8 6",opacity:.35+.65*k},g);});
-  [[270,570],[920,560],[600,585],[720,420]].forEach((p,i)=>{const destroyed=time>=99.55+i*.12;if(destroyed)svg("path",{d:`M${p[0]-35} ${p[1]-25} L${p[0]+35} ${p[1]+25} M${p[0]+35} ${p[1]-25} L${p[0]-35} ${p[1]+25}`,stroke:"#ff6268","stroke-width":5},g);else svg("circle",{cx:p[0],cy:p[1],r:12+10*k,fill:"#ff6268",opacity:.12+.18*k},g);});
+  [[270,570],[920,560],[600,585],[720,420]].forEach((p,i)=>{const destroyed=time>=119.55+i*.12;if(destroyed)svg("path",{d:`M${p[0]-35} ${p[1]-25} L${p[0]+35} ${p[1]+25} M${p[0]+35} ${p[1]-25} L${p[0]-35} ${p[1]+25}`,stroke:"#ff6268","stroke-width":5},g);else svg("circle",{cx:p[0],cy:p[1],r:12+10*k,fill:"#ff6268",opacity:.12+.18*k},g);});
  }
  if(time>=120){svg("path",{d:"M450 190 L760 335 M760 190 L450 335 M470 385 L740 500 M740 385 L470 500",stroke:"#ff6268","stroke-width":8,opacity:.8},g);label(g,600,660,"敌军远征指挥部已被摧毁",16,"#ff777b");}
  const entrance=svg("g",{class:"scene-marker","data-scene-target":"enemy-hq-interior"},g);
@@ -1543,9 +1530,9 @@ function drawEnemyHQInterior(){
  rooms.forEach(a=>{svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],fill:"#304149",stroke:"#a2b2ba","stroke-width":2},g);label(g,a[0]+a[2]/2,a[1]+35,a[4],11,"#e0e8ed");label(g,a[0]+a[2]/2,a[1]+58,a[5],9,"#a9bbc4");for(let i=0;i<3;i++)svg("rect",{x:a[0]+18+i*48,y:a[1]+85,width:34,height:25,fill:"#42545c",stroke:"#82969f","stroke-width":1},g);});
  svg("path",{d:"M550 255 H580 M815 255 H845 M550 520 H640 M845 520 H875",stroke:"#e9c56c","stroke-width":7,"stroke-dasharray":"12 6"},g);
  label(g,565,245,"防爆门",8,"#e9c56c");
- if(time>=99.5){
-  const k=tacticalProgress(99.5,100,time);
-  [[330,255],[700,245],[970,250],[500,520],[750,520]].forEach((p,i)=>{if(time>=99.72+i*.05)svg("path",{d:`M${p[0]-22} ${p[1]-18} L${p[0]+22} ${p[1]+18} M${p[0]+22} ${p[1]-18} L${p[0]-22} ${p[1]+18}`,stroke:"#ff6268","stroke-width":4},g);else svg("circle",{cx:p[0],cy:p[1],r:8+12*k,fill:"#ff6268",opacity:.15+.2*k},g);});
+ if(time>=119.5){
+  const k=tacticalProgress(119.5,120,time);
+  [[330,255],[700,245],[970,250],[500,520],[750,520]].forEach((p,i)=>{if(time>=119.72+i*.05)svg("path",{d:`M${p[0]-22} ${p[1]-18} L${p[0]+22} ${p[1]+18} M${p[0]+22} ${p[1]-18} L${p[0]-22} ${p[1]+18}`,stroke:"#ff6268","stroke-width":4},g);else svg("circle",{cx:p[0],cy:p[1],r:8+12*k,fill:"#ff6268",opacity:.15+.2*k},g);});
   label(g,600,680,time>=100?"指挥中枢失效 / 通信网络中断":"AMOS 突击分队进入地下设施",12,"#ff8b82");
  }
  if(time>=100){svg("path",{d:"M105 115 L1095 690 M1095 115 L105 690",stroke:"#ff6268","stroke-width":9,opacity:.7},g);label(g,600,755,"地下指挥设施遭到摧毁 · 敌军指挥链终止",15,"#ff777b");}
