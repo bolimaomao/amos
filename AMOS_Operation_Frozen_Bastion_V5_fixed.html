@@ -952,7 +952,7 @@ function unitState(u,time){
   const retreatStart=u.retreatAt>=suppressionStart&&u.retreatAt<suppressionEnd?suppressionEnd:u.retreatAt;
   const start=baseUnitPosition(u,retreatStart),route=retreatRouteFor(u,start);
   const id=Number(String(u.id).replace("U-",""))||1;
-  const duration=pathLength(route)/(34+(id%5)*3.2);
+  const duration=pathLength(route)/(18+(id%5)*2.2);
   /* A unit killed during withdrawal remains at its actual loss location; it must not snap
      back to its pre-retreat route when the casualty flag becomes active. */
   const retreatTime=dead&&u.deadAt!==null?Math.min(time,u.deadAt):time;
@@ -988,7 +988,7 @@ function unitState(u,time){
   const start=baseUnitPosition(u,88);
   const route=wolfRetreatRoute(u,start),length=pathLength(route);
   const depart=88+(id%5)*.32;
-  const speed=34+(id%6)*2.2;
+  const speed=22+(id%6)*2.2;
   const duration=length/speed;
   const arrival=depart+duration;
   if(time<depart){[x,y]=start;state="接令集结 / 准备脱离接触";}
@@ -999,7 +999,7 @@ function unitState(u,time){
    if(elapsed<.7)state="抵达狼牙峰集结地域 / 退路受威胁";
    else if(outcome===0){surrendered=true;state="被包围 / 放下武器投降";}
    else if(outcome===1||outcome===2){
-    const escape=wolfEscapeRoute(u,[x,y]),escapeDuration=pathLength(escape)/(outcome===1?38:45);
+    const escape=wolfEscapeRoute(u,[x,y]),escapeDuration=pathLength(escape)/(outcome===1?24:28);
     const ep=clamp((elapsed-.7)/escapeDuration,0,1);
     [x,y]=pathPosition(escape,ep);
     if(outcome===1&&ep>=.78){dead=true;state="突围途中被追兵截住 / 歼灭";}
@@ -1022,7 +1022,7 @@ function unitState(u,time){
   if(start[0]<430)route=[start,[390+lane*12,480+lane*8],[475+lane*10,540+lane*7],[555+lane*9,585+lane*5],target];
   else if(start[0]>820)route=[start,[820+lane*10,480+lane*8],[770+lane*9,535+lane*6],[710+lane*8,585+lane*4],target];
   else route=[start,[470+lane*12,485+lane*8],[535+lane*10,545+lane*6],[600+lane*9,590+lane*4],target];
-  const depart=88+(id%4)*.4,duration=pathLength(route)/(39+(id%5)*2.4);
+  const depart=88+(id%4)*.4,duration=pathLength(route)/(25+(id%5)*1.8);
   [x,y]=pathPosition(route,(time-depart)/duration);
   state=time<depart?"追击纵队接令 / 开始展开":time<depart+duration?"沿内陆通道持续追击 / 逐步接近敌军":"抵达狼牙峰外围 / 占领道路与高地";
  }
