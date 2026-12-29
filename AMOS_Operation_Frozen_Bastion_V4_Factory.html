@@ -483,12 +483,58 @@ addFront("origin","Origin 狼牙峰侧翼群","inf",[[900,700],[970,680],[1040,6
 /* ======================================================
    单位状态：确定性时间演算
 ====================================================== */
+function pathLength(points){
+ let total=0;
+ for(let i=1;i<points.length;i++)total+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
+ return total;
+}
+/* 按真实折线路程插值，避免每段路线不等长却使用等时插值造成忽快忽慢。 */
 function pathPosition(points,progress){
- const p=clamp(progress,0,1)*(points.length-1),i=Math.min(points.length-2,Math.floor(p)),k=smooth(p-i);
- return [mix(points[i][0],points[i+1][0],k),mix(points[i][1],points[i+1][1],k)];
+ const total=pathLength(points);
+ if(total<=0)return points[0].slice();
+ let remain=clamp(progress,0,1)*total;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(remain<=len||i===points.length-1){
+   const k=len?clamp(remain/len,0,1):1;
+   return [mix(a[0],b[0],k),mix(a[1],b[1],k)];
+  }
+  remain-=len;
+ }
+ return points[points.length-1].slice();
+}
+function baseUnitPosition(u,time){
+ const p=activeProgress(u.moveStart,u.moveEnd,time,u);
+ return [mix(u.x,u.ex,smooth(p)),mix(u.y,u.ey,smooth(p))];
+}
+function wolfRetreatRoute(u,start){
+ const id=Number(String(u.id).replace("U-",""))||1;
+ const lane=(id%5)-2,angle=((id*137.508)%360)*Math.PI/180;
+ const target=[650+Math.cos(angle)*82,625+Math.sin(angle)*48];
+ let points;
+ if(start[1]>560){
+  points=[start,[Math.max(760,Math.min(900,start[0])),Math.max(625,Math.min(670,start[1]-12))],[770+lane*12,645+lane*3],[710+lane*9,635+lane*3],target];
+ }else if(start[0]<430){
+  points=[start,[240+lane*14,400+lane*9],[350+lane*13,475+lane*7],[465+lane*10,545+lane*5],[555+lane*8,595+lane*3],target];
+ }else if(start[0]>850){
+  points=[start,[990+lane*10,300+lane*8],[915+lane*12,390+lane*7],[830+lane*10,470+lane*5],[745+lane*8,550+lane*4],target];
+ }else if(start[1]<250){
+  points=[start,[Math.max(300,Math.min(850,start[0]+lane*16)),210+lane*7],[520+lane*10,330+lane*6],[565+lane*9,450+lane*5],[610+lane*8,550+lane*4],target];
+ }else{
+  points=[start,[430+lane*12,455+lane*8],[500+lane*10,520+lane*6],[570+lane*9,575+lane*4],target];
+ }
+ return points;
+}
+function wolfEscapeRoute(u,from){
+ const id=Number(String(u.id).replace("U-",""))||1;
+ const lane=(id%3)-1;
+ if(from[0]<600)return [from,[430+lane*12,565+lane*5],[300+lane*15,500+lane*8],[190+lane*12,410+lane*7]];
+ if(from[0]>700)return [from,[790+lane*12,580+lane*6],[900+lane*12,500+lane*8],[1030+lane*8,390+lane*6]];
+ if(from[1]<600)return [from,[620+lane*10,420],[640+lane*10,280],[650+lane*8,150]];
+ return [from,[680+lane*10,650],[700+lane*10,670],[720+lane*8,680]];
 }
 function unitState(u,time){
- let x=mix(u.x,u.ex,smooth(activeProgress(u.moveStart,u.moveEnd,time,u))),y=mix(u.y,u.ey,smooth(activeProgress(u.moveStart,u.moveEnd,time,u)));
+ let [x,y]=baseUnitPosition(u,time);
  let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false;
  if(time>=u.moveStart)state="机动";
  if(time>=u.combatStart&&time<=u.combatEnd)state="交战";
@@ -502,29 +548,32 @@ function unitState(u,time){
  if(time>=82&&u.name.startsWith("港区防卫群")){dead=true;state="造船厂失守";}
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
+ /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
  const wolfEnemy=!dead&&u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&["inf","armor","art","recon"].includes(u.branch);
  if(wolfEnemy&&time>=88){
-  const id=Number(String(u.id).replace("U-",""))||1,op=smooth(activeProgress(u.moveStart,u.moveEnd,88,u));
-  const ox=mix(u.x,u.ex,op),oy=mix(u.y,u.ey,op),angle=((id*137.508)%360)*Math.PI/180;
-  const side=ox<430?"west":ox>850?"east":"south";
-  const approach=side==="west"?[430+(id%4)*18,490+(id%3)*16]:side==="east"?[850-(id%4)*17,500+(id%3)*15]:[610+(id%5)*17,465+(id%3)*14];
-  const outer=[650+Math.cos(angle)*175,625+Math.sin(angle)*112],inner=[650+Math.cos(angle)*92,625+Math.sin(angle)*62];
-  [x,y]=pathPosition([[ox,oy],approach,outer,inner],(time-88)/12);
-  if(time<92)state="分路撤退 / 脱离原接触线";
-  else if(time<96)state="向狼牙峰方向收缩 / 遭 AMOS 追击";
-  else if(time<100)state="被压入包围圈 / 退路逐步封闭";
-  else if(time<103)state="包围圈闭合 / 失去外线通道";
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const start=baseUnitPosition(u,88);
+  const route=wolfRetreatRoute(u,start),length=pathLength(route);
+  const depart=88+(id%5)*.32;
+  const speed=34+(id%6)*2.2;
+  const duration=length/speed;
+  const arrival=depart+duration;
+  if(time<depart){[x,y]=start;state="接令集结 / 准备脱离接触";}
+  else if(time<arrival){[x,y]=pathPosition(route,(time-depart)/duration);state="分路撤退 / AMOS 在后方追击";}
   else{
-   const outcome=id%5;
-   if(outcome===0){surrendered=true;state="放下武器 / 投降";}
+   [x,y]=route[route.length-1];
+   const outcome=id%5,elapsed=time-arrival;
+   if(elapsed<.7)state="抵达狼牙峰集结地域 / 退路受威胁";
+   else if(outcome===0){surrendered=true;state="被包围 / 放下武器投降";}
    else if(outcome===1||outcome===2){
-    const escapePath=[inner,[650+Math.cos(angle)*150,625+Math.sin(angle)*95],[650+Math.cos(angle)*260,625+Math.sin(angle)*165],[650+Math.cos(angle)*390,625+Math.sin(angle)*250]];
-    [x,y]=pathPosition(escapePath,(time-103)/4.5);
-    if(outcome===1&&time>=106.4){dead=true;state="突围失败 / 被追歼";}
-    else if(outcome===2&&time>=108){escaped=true;state="突围成功 / 逃离战场";}
-    else state="试图突围 / 遭 AMOS 追击";
-   }else if(time>=104+(id%4)*.9){dead=true;state="包围圈内被歼灭";}
-   else state="拒绝投降 / 包围圈内抵抗";
+    const escape=wolfEscapeRoute(u,[x,y]),escapeDuration=pathLength(escape)/(outcome===1?38:45);
+    const ep=clamp((elapsed-.7)/escapeDuration,0,1);
+    [x,y]=pathPosition(escape,ep);
+    if(outcome===1&&ep>=.78){dead=true;state="突围途中被追兵截住 / 歼灭";}
+    else if(outcome===2&&ep>=1){escaped=true;state="突围成功 / 抵达冰盖边缘";}
+    else state="组织突围 / 与追击部队交战";
+   }else if(elapsed>=1.6+(id%4)*.55){dead=true;state="拒绝投降 / 被围歼";}
+   else state="被封锁 / 仍在抵抗";
   }
  }
  if(u.name.startsWith("狼牙峰被围部队")&&time>=100&&!dead)state="被围部队失去统一指挥";
@@ -532,16 +581,26 @@ function unitState(u,time){
  const fixed=["hq","log","med","recon"].includes(u.branch)||u.name.includes("司令部");
  const pursuer=!dead&&u.faction==="amos"&&!fixed&&(u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营"));
  if(pursuer&&time>=88){
-  const id=Number(String(u.id).replace("U-",""))||1,angle=((id*137.508+38)%360)*Math.PI/180,op=smooth(activeProgress(u.moveStart,u.moveEnd,88,u));
-  const ox=mix(u.x,u.ex,op),oy=mix(u.y,u.ey,op),rally=[430+(id%4)*32,560+(id%3)*24],flank=[520+Math.cos(angle)*205,625+Math.sin(angle)*135];
-  [x,y]=pathPosition([[ox,oy],rally,flank,[650+Math.cos(angle)*155,625+Math.sin(angle)*100]],(time-88)/12);
-  state=time<92?"后方纵队出发 / 分路行军":time<96?"沿西南与中央通道追击":time<100?"抵达狼牙峰外围 / 建立封锁线":time<108?"压缩包围圈 / 清剿突围方向":"战场清理 / 伤员后送 / 弹药补充";
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const start=baseUnitPosition(u,88),lane=(id%5)-2;
+  const target=[650+Math.cos(id*1.71)*145,625+Math.sin(id*1.71)*88];
+  let route;
+  if(start[0]<430)route=[start,[390+lane*12,480+lane*8],[475+lane*10,540+lane*7],[555+lane*9,585+lane*5],target];
+  else if(start[0]>820)route=[start,[820+lane*10,480+lane*8],[770+lane*9,535+lane*6],[710+lane*8,585+lane*4],target];
+  else route=[start,[470+lane*12,485+lane*8],[535+lane*10,545+lane*6],[600+lane*9,590+lane*4],target];
+  const depart=88+(id%4)*.4,duration=pathLength(route)/(39+(id%5)*2.4);
+  [x,y]=pathPosition(route,(time-depart)/duration);
+  state=time<depart?"追击纵队接令 / 开始展开":time<depart+duration?"沿内陆通道持续追击 / 逐步接近敌军":"抵达狼牙峰外围 / 占领道路与高地";
  }
  if(u.name.startsWith("狼牙峰防御群")&&time>=96&&!dead)state="占领制高点 / 封锁敌军退路";
- if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=112){
-  const route=[[u.x,u.y],[470,735],[930,735],[1050,520],[1010,330],[900,205],[720,80]];
-  [x,y]=pathPosition(route,(time-112)/8);
-  state=time<116?"整编纵队出发 / 沿西侧通道行军":time<118?"绕过外围防区 / 向指挥设施推进":time<120?"突入指挥区 / 摧毁通信节点":"敌军指挥部已摧毁";
+ /* 指挥部突击与狼牙峰围歼并行启动：从内陆直接推进，不绕地图边缘；抵达后等待主战场清理，再发起最终攻坚。 */
+ if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=96){
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const start=baseUnitPosition(u,96);
+  const route=[start,[330+(id%4)*9,590],[415+(id%4)*8,520],[500+(id%4)*7,430],[575+(id%4)*6,330],[650+(id%4)*5,225],[710,125],[720,80]];
+  const depart=96+(id%4)*.45,duration=pathLength(route)/42;
+  [x,y]=pathPosition(route,(time-depart)/duration);
+  state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<112?"抵达指挥区外围 / 等待狼牙峰战场清理":time<120?"开始攻坚 / 摧毁通信与指挥设施":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
  return {x,y,state,dead,surrendered,escaped,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead};
@@ -724,7 +783,25 @@ function drawCombat(time){
   svg("circle",{cx:z.x,cy:z.y,r:z.r*pulse,fill:"#ff4d4d",opacity:.055,stroke:"#ff6969","stroke-width":2,"stroke-dasharray":"7 5"},g);
   if(layers.labels)label(g,z.x,z.y-z.r-9,z.label,10,"#ff9696");
  });
- if(time>=92&&time<=112){const k=clamp((time-92)/10,0,1),rx=mix(235,105,k),ry=mix(145,68,k);svg("ellipse",{cx:650,cy:625,rx,ry,fill:"#48aaff",opacity:.035,stroke:"#48aaff","stroke-width":3,"stroke-dasharray":"10 6"},g);svg("ellipse",{cx:650,cy:625,rx:rx+42,ry:ry+27,fill:"none",stroke:"#48aaff","stroke-width":1.8,"stroke-dasharray":"5 7",opacity:.65},g);label(g,650,Math.max(430,625-ry-24),time<96?"AMOS 多路追击 / 外围压迫":time<100?"两翼封锁 / 包围圈收紧":time<103?"包围圈闭合":time<108?"投降 / 突围 / 清剿":"战场清理与整补",12,"#72c7ff");}
+ if(time>=88&&time<=114){
+  /* 不画瞬间扩张/收缩的巨大圆圈；封锁线沿真实道路分段建立。 */
+  const lines=[
+   {pts:[[470,555],[520,585],[565,610],[610,620]],from:92,to:101},
+   {pts:[[610,620],[640,575],[670,545],[710,530]],from:93,to:102},
+   {pts:[[710,530],[760,555],[790,600],[780,640]],from:94,to:103},
+   {pts:[[780,640],[735,675],[690,685],[645,675]],from:95,to:104},
+   {pts:[[645,675],[590,665],[545,640],[520,610]],from:96,to:105},
+   {pts:[[520,610],[500,580],[470,555]],from:97,to:106}
+  ];
+  lines.forEach((line,i)=>{
+   if(time<line.from)return;
+   const p=clamp((time-line.from)/(line.to-line.from),0,1);
+   const pts=[line.pts[0],...line.pts.slice(1).map((q,j)=>[mix(line.pts[j][0],q[0],p),mix(line.pts[j][1],q[1],p)])];
+   svg("polyline",{points:pts.map(q=>q.join(",")).join(" "),fill:"none",stroke:"#48aaff","stroke-width":3,"stroke-dasharray":"9 5",opacity:.25+.65*p},g);
+  });
+  const phase=time<92?"各路部队沿内陆通道撤退":time<98?"AMOS 追兵持续接近 / 抢占道路":time<104?"封锁阵地逐段连接":time<108?"投降与突围 / 局部交战":"战场清理 / 伤员后送 / 整补";
+  label(g,650,455,phase,12,"#72c7ff");
+ }
 }
 function symbolFor(branch){return ({inf:"×",armor:"◆",art:"✣",recon:"◇",med:"+",log:"=",hq:"★"})[branch]||"•"}
 function branchName(branch){return ({inf:"步兵",armor:"装甲",art:"炮兵",recon:"侦察",med:"医疗",log:"后勤",hq:"指挥"})[branch]||"作战单位"}
@@ -1533,9 +1610,9 @@ function drawEnemyHQInterior(){
  if(time>=119.5){
   const k=tacticalProgress(119.5,120,time);
   [[330,255],[700,245],[970,250],[500,520],[750,520]].forEach((p,i)=>{if(time>=119.72+i*.05)svg("path",{d:`M${p[0]-22} ${p[1]-18} L${p[0]+22} ${p[1]+18} M${p[0]+22} ${p[1]-18} L${p[0]-22} ${p[1]+18}`,stroke:"#ff6268","stroke-width":4},g);else svg("circle",{cx:p[0],cy:p[1],r:8+12*k,fill:"#ff6268",opacity:.15+.2*k},g);});
-  label(g,600,680,time>=100?"指挥中枢失效 / 通信网络中断":"AMOS 突击分队进入地下设施",12,"#ff8b82");
+  label(g,600,680,time>=120?"指挥中枢失效 / 通信网络中断":"AMOS 突击分队进入地下设施",12,"#ff8b82");
  }
- if(time>=100){svg("path",{d:"M105 115 L1095 690 M1095 115 L105 690",stroke:"#ff6268","stroke-width":9,opacity:.7},g);label(g,600,755,"地下指挥设施遭到摧毁 · 敌军指挥链终止",15,"#ff777b");}
+ if(time>=120){svg("path",{d:"M105 115 L1095 690 M1095 115 L105 690",stroke:"#ff6268","stroke-width":9,opacity:.7},g);label(g,600,755,"地下指挥设施遭到摧毁 · 敌军指挥链终止",15,"#ff777b");}
  const exit=svg("g",{class:"scene-marker","data-scene-target":"enemy-hq-exterior"},g);
  svg("rect",{x:520,y:25,width:160,height:30,fill:"#48aaff",opacity:.2,stroke:"#48aaff","stroke-width":2},exit);
  label(exit,600,45,"返回指挥部外围",9,"#83caff");
@@ -2091,7 +2168,7 @@ function animate(now){
  last=now;
  const selectedSpeed=Number($("speed").value);
  const viewRate=scenePlaybackRate();
- setTime(t+dt*selectedSpeed*1.35*viewRate);
+ setTime(t+dt*selectedSpeed*.85*viewRate);
  if(t>=120){stopPlayback();return}
  raf=requestAnimationFrame(animate);
 }
