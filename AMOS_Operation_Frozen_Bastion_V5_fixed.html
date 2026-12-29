@@ -1620,7 +1620,7 @@ function drawPowerExterior(){
   label(g,600,745,"核电站失去外围完整防御 · 反应堆核心进入安全停堆状态",12,"#ffb08e");
  }
 
- /* 反应堆厂房入口：大面积可点击，另有固定工具栏入口按钮 */
+ drawPowerCommand(g,false);\n /* 反应堆厂房入口：大面积可点击，另有固定工具栏入口按钮 */
  const entrance=svg("g",{class:"scene-marker","data-scene-target":"power-interior"},g);
  entrance.style.cursor="pointer";entrance.style.pointerEvents="all";
  svg("rect",{x:540,y:505,width:120,height:34,rx:4,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},entrance);
@@ -1702,7 +1702,7 @@ function drawPowerInterior(){
   label(g,600,400,"反应堆已安全停堆 · 核心区隔离",20,"#f0d68e");
   label(g,600,435,"主要损失为外围供电与辅助设施，避免将核事故作为默认结局",10,"#c9b994");
  }
- const exit=svg("g",{class:"scene-marker","data-scene-target":"power-exterior"},g);
+ drawPowerCommand(g,true);\n const exit=svg("g",{class:"scene-marker","data-scene-target":"power-exterior"},g);
  exit.style.cursor="pointer";exit.style.pointerEvents="all";
  svg("rect",{x:540,y:95,width:120,height:34,rx:4,fill:"#48aaff",opacity:.18,stroke:"#48aaff","stroke-width":2},exit);
  label(exit,600,117,"返回核电站外围",10,"#83caff");
@@ -1714,7 +1714,69 @@ function drawPowerInterior(){
 
 /* ======================================================
    南部造船厂：港区外围、岸防与船坞内部
-====================================================== */
+============================================
+/* 核电站最高优先级防御：外围可以失守，反应堆安全壳与安全控制链不得失守。 */
+function drawPowerCommand(g,interior){
+ const defenders=interior?[
+  {n:"安全壳核心警卫连",pts:[[535,220],[565,220],[595,220],[625,220],[655,220],[535,290],[565,290],[595,290],[625,290],[655,290]],hold:true},
+  {n:"主控室与安全控制连",pts:[[450,610],[490,610],[530,610],[570,610],[610,610],[650,610],[690,610],[730,610]],hold:true},
+  {n:"冷却系统守备营",pts:[[150,385],[195,385],[240,385],[285,385],[150,455],[195,455],[240,455],[285,455]],hold:true},
+  {n:"应急电源与消防分队",pts:[[870,590],[915,590],[960,590],[1005,590],[1050,590],[870,650],[915,650],[960,650]],hold:true},
+  {n:"管廊与设备区警卫",pts:[[435,430],[485,430],[535,430],[585,430],[635,430],[685,430],[735,430],[785,430]],hold:true}
+ ]:[
+  {n:"第一外围警戒旅",pts:[[150,205],[220,190],[300,180],[390,175],[480,170],[570,165],[660,165],[750,170],[840,175],[930,185],[1020,205]]},
+  {n:"西翼主防御团",pts:[[180,330],[250,350],[320,370],[390,390],[460,405],[300,475],[380,495],[460,510]]},
+  {n:"东翼主防御团",pts:[[1020,330],[950,350],[880,370],[810,390],[740,405],[900,475],[820,495],[740,510]]},
+  {n:"反应堆核心警卫旅",pts:[[470,320],[530,305],[590,300],[650,305],[710,320],[470,470],[530,490],[590,500],[650,490],[710,470]],hold:true},
+  {n:"南部纵深预备队",pts:[[400,620],[470,640],[540,650],[610,650],[680,640],[750,620],[520,570],[680,570]]},
+  {n:"消防、医疗与抢修分队",pts:[[250,580],[320,600],[880,600],[960,580],[600,700]]}
+ ];
+ defenders.forEach((u,gi)=>u.pts.forEach((p,i)=>{
+  const casualty=interior?43.0+(gi*.22)+(i%5)*.13:42.1+(gi*.24)+(i%6)*.14;
+  const dead=t>=casualty && !(u.hold && gi===0 && i<4);
+  drawTacticalUnit(g,p[0],p[1],"amos",dead,u.n+"-"+String(i+1).padStart(2,"0"));
+ }));
+ const assaults=interior?[
+  {name:"西侧辅助大厅突击群",side:"mil",start:41.0,end:43.2,from:[15,420],to:[390,420],n:8,loss:43.0},
+  {name:"东侧汽轮机区突击群",side:"origin",start:41.3,end:43.4,from:[1185,420],to:[810,420],n:8,loss:43.15},
+  {name:"南部管廊推进群",side:"mil",start:41.7,end:43.6,from:[600,785],to:[600,535],n:7,loss:43.25}
+ ]:[
+  {name:"军方西翼主攻群",side:"mil",start:40.0,end:43.0,from:[-25,380],to:[400,420],n:12,loss:42.8},
+  {name:"Origin 东翼装甲突击群",side:"origin",start:40.2,end:43.2,from:[1225,300],to:[850,410],n:12,loss:42.9},
+  {name:"南侧渗透与牵制群",side:"mil",start:40.5,end:43.5,from:[650,825],to:[650,590],n:10,loss:43.1},
+  {name:"第二梯队正面增援",side:"origin",start:41.2,end:44.0,from:[-25,520],to:[330,500],n:8,loss:43.3}
+ ];
+ assaults.forEach(a=>{
+  if(t<a.start)return;
+  const k=tacticalProgress(a.start,a.end,t),x=mix(a.from[0],a.to[0],k),y=mix(a.from[1],a.to[1],k);
+  svg("path",{d:`M${a.from[0]} ${a.from[1]} L${a.to[0]} ${a.to[1]}`,stroke:a.side==="mil"?"#ff6268":"#c17aff","stroke-width":3,"stroke-dasharray":"9 7",opacity:.65},g);
+  for(let i=0;i<a.n;i++){
+   const dead=t>=a.loss+(i%5)*.12;
+   drawTacticalUnit(g,x+((i%4)-1.5)*17,y+(Math.floor(i/4)-1)*15,a.side,dead,a.name+"-"+(i+1));
+  }
+  label(g,x,y-25,a.name,9,a.side==="mil"?"#ff9295":"#d4a6ff");
+ });
+ if(!interior && t>=42.5){
+  const p=tacticalProgress(42.5,44,t);
+  [[360,650,440,570],[450,665,510,585],[540,670,580,590],[650,670,650,590],[760,650,700,585],[850,630,760,570]].forEach((a,i)=>{
+   drawTacticalUnit(g,mix(a[0],a[2],p),mix(a[1],a[3],p),"amos",false,"核防预备队反击-"+(i+1));
+  });
+ }
+ const phase=interior?
+  (t<41.8?"核心警报：安全壳封闭，主控室转入战时值守":t<42.6?"西侧辅助大厅与东侧汽轮机区遭到突击":t<43.3?"管廊交叉口激战，核心警卫连拒止突破":t<44?"应急电源接管，消防与抢修组维持安全系统":"核心区守住：反应堆安全停堆，厂房实施全面隔离"):
+  (t<40.5?"最高级别警报：核防旅进入三层纵深阵地":t<41.5?"敌军西翼与东翼同时压迫，外围警戒线逐段失守":t<42.5?"主防线崩裂，预备队投入反击，核心警卫旅坚守":t<43.5?"战斗逼近反应堆厂房，消防与医疗队承受重大损失":t<44?"外围防区被突破，核心区封闭，守军拒绝撤离":"核电站守住：外围阵地大部失守，反应堆安全系统仍完整");
+ svg("rect",{x:16,y:16,width:interior?500:545,height:interior?104:118,rx:5,fill:"#09131b",stroke:"#e9c56c","stroke-width":2,opacity:.97},g);
+ label(g,32,40,interior?"STRATEGIC ASSET DEFENSE · REACTOR CORE":"STRATEGIC PRIORITY · NUCLEAR POWER STATION",10,"#e9c56c","start");
+ label(g,32,64,phase,11,"#e8edf0","start");
+ label(g,32,interior?88:90,interior?"守军：核心警卫、主控、冷却、应急电源与消防单位":"守军：外围警戒旅、双翼主防团、核心警卫旅、纵深预备队",9,"#a9bdc7","start");
+ label(g,32,interior?104:108,interior?"核心安全壳不作为普通战斗通道 · 安全控制链持续受保护":"命令：外围可弃守，核心不可失守；预备队优先保障核安全",9,"#f0d68e","start");
+ if(t>=44){
+  svg("rect",{x:interior?420:390,y:interior?150:285,width:interior?360:420,height:interior?220:270,rx:12,fill:"#e9c56c",opacity:.045,stroke:"#e9c56c","stroke-width":3},g);
+  label(g,600,interior?180:305,interior?"反应堆安全壳 · 完整隔离":"核心防区 · AMOS 坚守成功",interior?13:15,"#f0d68e");
+  label(g,600,interior?380:590,interior?"安全停堆 / 主控室仍可运作 / 应急冷却接管":"外围防线几乎全毁 · 设施严重受损 · 核心未失守",11,"#ffbf91");
+ }
+}
+\n========== */
 
 /* 造船厂攻坚指挥层：海上火力压制、分区登陆、岸上合围与船坞内部逐区争夺。 */
 function drawShipyardCommand(g,interior){
@@ -2647,7 +2709,7 @@ function drawLocalFireEffects(){
   "factory-exterior":{from:45,to:53,events:[[45.4,300,340,"炮击：西侧厂区防线"],[46.2,780,260,"炮击：北侧支撑点"],[47.1,600,520,"炮击：车间外围"],[49.2,880,410,"炮击：装卸区"]]},
   "factory-interior":{from:47,to:55,events:[[48.1,500,390,"爆炸：总装车间"],[49.4,700,430,"爆炸：机加车间"]]},
   "power-exterior":{from:40,to:50,events:[[40.3,300,350,"炮击：西侧警戒阵地"],[41.2,780,280,"炮击：冷却设施外围"],[43.1,610,430,"炮击：汽轮机大厅外墙"]]},
-  "power-interior":{from:42,to:51,events:[[43.2,590,360,"爆炸：设备大厅外侧"],[45.1,820,480,"爆炸：控制设备间外围"]]},
+  "power-interior":{from:42,to:51,events:[[41.6,300,420,"爆炸：西侧辅助大厅外缘"],[42.2,900,420,"爆炸：汽轮机区外围"],[42.8,600,500,"爆炸：中央管廊入口"],[43.3,880,610,"爆炸：应急电源区外侧"],[45.1,820,480,"爆炸：控制设备间外围"]]},
   "shipyard-exterior":{from:72,to:82,events:[[72.4,340,350,"舰炮落点：西侧岸防"],[73.2,660,420,"舰炮落点：船台外围"],[74.1,850,380,"炮击：东侧码头"],[76.2,470,180,"爆炸：一号干船坞"],[78.1,770,180,"爆炸：二号船台"]]},
   "shipyard-interior":{from:75,to:83,events:[[75.4,340,300,"爆炸：船体维修区"],[77.1,700,420,"爆炸：总装大厅"],[79.2,900,560,"爆炸：动力车间"]]}
  };
