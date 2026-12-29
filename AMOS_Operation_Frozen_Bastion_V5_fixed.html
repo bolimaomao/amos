@@ -255,6 +255,11 @@ function regionForPoint(p){
  if(x<410&&y>=280&&y<500)return "west";
  return "north";
 }
+function defenseSiteTier(p){
+ if(["heavy","cp","coast","art","at","flak"].includes(p.k))return "主要阵地 / 关键火力节点";
+ if(["bunker","mg"].includes(p.k))return "普通支撑点";
+ return "临时观察 / 警戒阵地";
+}
 function mapLOD(){return scene==="strategic"?currentMapLOD:"local";}
 function updateLODUI(){
  const node=$("lodBadge");if(!node)return;
@@ -909,9 +914,10 @@ function drawTerrain(){
 
 function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
  z=z||1;
- const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y,"data-defense-site":siteName||null},g);
+ const tier=siteName?defenseSiteTier({k:type}):null;
+ const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y,"data-defense-site":siteName||null,"data-site-tier":tier},g);
  const heavy=["bunker","heavy","cp"].includes(type),artillery=["art","coast","mortar","flak"].includes(type);
- const stroke=type==="at"||type==="cp"||type==="coast"||type==="art"||type==="flak"?"#e9c56c":"#9bc4d6";
+ const stroke=["heavy","at","cp","coast","art","flak"].includes(type)?"#e9c56c":"#9bc4d6";
  const fill=heavy?"#253944":"#172b38";
  if(type==="bunker"||type==="heavy"){
   const w=(type==="heavy"?34:27)*z,h=(type==="heavy"?25:19)*z;
@@ -942,6 +948,8 @@ function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
  }
  if(layers.labels&&(mapLOD()==="local"||selected?.kind==="defense"&&selected.data.n===siteName)){
   const k=markerCounterScale(),pos=labelPos||{x,y:y+(type==="heavy"?30:25)*z*k,anchor:"middle"};
+  if(labelPos&&Math.abs(labelPos.x-x)>12)
+   svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5,stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
   const siteLabel=label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle");
   if(siteLabel.parentElement)siteLabel.parentElement.setAttribute("data-defense-site-label",siteName||name);
  }
@@ -1180,7 +1188,7 @@ function drawFacilities(time){
   const showName=core||selectedFacility||(layers.labels&&mapLOD()==="local");
   const damaged=/受损|遭到|遭受|失效|瘫痪|降级|起火|损毁|洗劫|被敌军占领|失守|被毁|破坏|停止使用|中断|损失/.test(state);
   const col=destroyed||state.includes("被敌军占领")?"#ff6868":damaged?"#e9c56c":"#62d6a1";
-  const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
+  const marker=svg("g",{class:"scene-marker","data-facility-id":f.id,"data-facility-tier":core?"core-strategic":"support"},g);
   marker.style.cursor="pointer";marker.style.pointerEvents="all";
   const icon=svg("g",{"data-counter-icon":"facility","data-counter-x":f.x,"data-counter-y":f.y},marker);
   svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},icon);
@@ -3056,6 +3064,7 @@ function selectItem(item){
   const p=item.data,owner=defenseSiteControl(p,t),region=mapRegions.find(r=>r.id===regionForPoint(p));
   d.innerHTML='<div class="big">'+p.n+'</div><div class="tag">防御据点 / '+p.k.toUpperCase()+'</div>'+
    '<div class="stat"><span>所属防区</span><b>'+(region?.name||"未分区")+'</b></div>'+
+   '<div class="stat"><span>阵地类别</span><b>'+defenseSiteTier(p)+'</b></div>'+
    '<div class="stat"><span>阵地类型</span><b>'+({op:"观察哨",mg:"机枪火力点",bunker:"永备掩体",heavy:"重型永备堡",at:"反装甲阵地",art:"炮兵阵地",coast:"岸防炮位",flak:"高射炮阵地",cp:"指挥节点"}[p.k]||p.k)+'</b></div>'+
    '<div class="stat"><span>当前控制方</span><b>'+(owner==="amos"?"AMOS 防卫军":owner==="mil"?"军方远征军":"交战争夺中")+'</b></div>'+
    '<div class="stat"><span>示意坐标</span><b>'+p.x+', '+p.y+'</b></div>'+
