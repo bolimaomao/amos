@@ -393,12 +393,12 @@ const routes=[
  {name:"AMOS 纵深撤退路线",pts:[[310,270],[390,340],[500,400],[610,455],[680,550]],from:20,to:40,owner:"amos"},
  {name:"弹药库进攻轴线",pts:[[420,190],[465,200],[510,210],[550,210]],from:53,to:63,owner:"mil"},
  {name:"AMOS 西南纵深行军路线",pts:[[350,470],[405,545],[430,620],[555,690],[700,635]],from:88,to:96,owner:"amos"},
- {name:"AMOS 西翼追击与封锁路线",pts:[[350,470],[405,545],[500,575],[540,650],[560,720]],from:92,to:100,owner:"amos"},
- {name:"AMOS 东南翼追击与封锁路线",pts:[[920,410],[850,500],[810,570],[760,650],[730,720]],from:92,to:100,owner:"amos"},
+ {name:"AMOS 西翼追击与封锁路线",pts:[[350,470],[405,545],[500,575],[540,640],[560,675]],from:92,to:108,owner:"amos"},
+ {name:"AMOS 东南翼追击与封锁路线",pts:[[920,410],[850,500],[810,570],[760,635],[730,675]],from:92,to:108,owner:"amos"},
  {name:"敌军北侧撤退轴线",pts:[[480,300],[520,390],[590,470],[640,540],[650,565]],from:88,to:100,owner:"mil"},
  {name:"敌军东侧撤退轴线",pts:[[1040,350],[950,420],[860,500],[780,560],[730,600]],from:88,to:100,owner:"origin"},
- {name:"敌军南侧撤退轴线",pts:[[900,700],[820,680],[760,650],[700,635]],from:88,to:100,owner:"mil"},
- {name:"AMOS 最终突击群迂回路线",pts:[[230,610],[470,735],[930,735],[1050,520],[1010,330],[900,205],[720,80]],from:112,to:120,owner:"amos"}
+ {name:"敌军南侧撤退轴线",pts:[[900,660],[820,655],[760,645],[700,635]],from:88,to:108,owner:"mil"},
+ {name:"AMOS 指挥部突击路线",pts:[[230,610],[330,590],[415,520],[500,430],[575,330],[650,225],[710,125],[720,80]],from:92,to:120,owner:"amos"}
 ];
 
 /* ======================================================
@@ -549,7 +549,7 @@ function unitState(u,time){
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
  /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
- const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>=88)&&["inf","armor","art","recon"].includes(u.branch);
+ const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
  if(wolfEnemy&&time>=88){
   dead=false;
   const id=Number(String(u.id).replace("U-",""))||1;
