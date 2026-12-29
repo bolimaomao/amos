@@ -680,6 +680,10 @@ function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
 function facilityState(f,time){
  const outcomes={
+  ammo:"战役结局：弹药库守军引爆主体储存设施 / 主体与周边阵地彻底毁灭",
+  factory:"战役结局：关键机床自毁 / 工厂被敌军攻占并失去生产能力",
+  shipyard:"战役结局：造船厂失守 / 船坞、港池与舰艇维修设施严重毁坏",
+  power:"战役结局：核电站外围失守 / 能源系统受损但反应堆安全壳未发生灾难性破坏",
   airbase:"战役结局：严重受损 / 四条跑道两条被毁 / 塔台摧毁 / 空中支援能力大幅下降",
   fuel:"战役结局：燃料储罐与输送管线遭毁 / 剩余储备无法正常调配",
   logistics:"战役结局：港区仓储与装卸设施严重损毁 / 海陆补给枢纽瘫痪",
@@ -695,6 +699,7 @@ function facilityState(f,time){
   icebreaker:"战役结局：外港破冰船保障站被敌军占领",
   materials:"战役结局：工程储备大量消耗 / 加工场部分受损"
  };
+ if(f.id==="ammo"&&time>=63)return "弹药库主体爆炸 / 主体与周边阵地毁灭";
  if(f.id==="airbase"&&time>=24)return "严重受损 / 两条跑道被毁 / 塔台失效";
  if(f.id==="airbase"&&time>=16)return "遭到空袭 / 跑道受损 / 空中支援暂停";
  if(f.id==="fuel"&&time>=5)return "遭到空袭 / 储罐与管线起火";
