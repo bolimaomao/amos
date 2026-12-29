@@ -545,6 +545,13 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
  movementSnapshot(time){
   return units.map(u=>{const s=unitState(u,time);return {id:u.id,x:Number(s.x.toFixed(4)),y:Number(s.y.toFixed(4)),
    state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time)};});
+ },
+ formationStrengthSnapshot(time){
+  const groups=new Map();
+  units.forEach(u=>{const s=unitState(u,time);if(!groups.has(u.formationId))groups.set(u.formationId,{id:u.formationId,total:0,alive:0,dead:0,power:0});
+   const g=groups.get(u.formationId);g.total++;if(s.dead)g.dead++;else{g.alive++;g.power+=unitCombatPower(u,time);}
+  });
+  return [...groups.values()].map(g=>({...g,averagePower:g.alive?Number((g.power/g.alive).toFixed(2)):0}));
  }
 });
 
