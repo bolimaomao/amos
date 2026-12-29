@@ -78,6 +78,11 @@ jobs:
               if(!formationLOD.includes('区域防御')||!formationDetail.includes('战略编队聚合'))
                 throw new Error(vp.name+' formation cluster selection failed: '+JSON.stringify({formationLOD,formationDetail}));
               await page.locator('#resetView').click({force:true});
+              await page.waitForTimeout(120);
+              const resetLOD=await page.locator('#lodBadge').textContent();
+              const resetRegionClusters=await page.locator('#world [data-region-cluster]').count();
+              if(!resetLOD.includes('战略态势')||resetRegionClusters!==8)
+                throw new Error(vp.name+' reset-view did not restore strategic clusters: '+JSON.stringify({resetLOD,resetRegionClusters}));
               await page.locator('#world [data-region-cluster]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
               await page.waitForTimeout(180);
               const regionalLOD=await page.locator('#lodBadge').textContent();
