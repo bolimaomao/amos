@@ -549,6 +549,24 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   return units.map(u=>{const s=unitState(u,time);return {id:u.id,x:Number(s.x.toFixed(4)),y:Number(s.y.toFixed(4)),
    state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time)};});
  },
+ logisticsSnapshot,unitSupplyState,operationalSupplyEffectiveness,combinedArmsSnapshot,
+ logisticsAudit(){
+  const days=[1,20,35,50,65,80,95,110,120];
+  const samples=days.map(day=>{const time=legacyFromCampaignDay(day),s=logisticsSnapshot(time);
+   return {day,ammo:s.ammo,fuel:s.fuel,ration:s.ration,routeIntegrity:s.routeIntegrity,
+    convoys:s.convoys.filter(c=>c.status==="运输中").length,repairs:s.repairs.filter(r=>r.active||r.complete).length,
+    activeMissions:combinedArmsSnapshot(time).filter(m=>m.status==="执行中").map(m=>m.arm)};});
+  const convoyIds=logisticsConvoys.map(c=>c.id);
+  const repairIds=logisticsRepairs.map(r=>r.id);
+  const branchParticipation=["inf","armor","art","recon","log","med","hq"].map(branch=>({branch,count:units.filter(u=>u.branch===branch).length}));
+  const supplyImpact=units.filter(u=>u.faction==="amos").map(u=>({id:u.id,early:operationalSupplyEffectiveness(u,legacyFromCampaignDay(20)),late:operationalSupplyEffectiveness(u,legacyFromCampaignDay(90))}));
+  return {convoyIds,repairIds,branchParticipation,samples,
+   disruptedRoutes:samples.some(s=>Object.values(s.routeIntegrity).some(v=>v<60)),
+   repairsComplete:samples.some(s=>s.repairs>0),
+   supplyEffectRange:{min:Math.min(...supplyImpact.map(x=>x.late)),max:Math.max(...supplyImpact.map(x=>x.late))},
+   logisticsPenaltyUnits:units.filter(u=>logisticsAttrition(u,120)>0).length,
+   missions:combinedArmsSnapshot(120),missionTimeline:days.map(day=>({day,active:combinedArmsSnapshot(legacyFromCampaignDay(day)).filter(m=>m.status==="执行中").map(m=>m.id)}))};
+ },
  battlefrontSnapshot,
  battleAudit(){
   const days=[1,15,30,45,60,75,90,105,120];
@@ -1045,7 +1063,7 @@ function unitSuppressionWindow(u){
 function unitPersonnelLoss(u,time){
  if(u.deadAt!==null&&time>=u.deadAt)return 100;
  const id=Number(String(u.id).replace("U-",""))||1;
- let loss=battleAttrition(u,time);
+ let loss=battleAttrition(u,time)+logisticsAttrition(u,time);
  if(time>=u.combatStart){
   const span=Math.max(.1,u.combatEnd-u.combatStart);
   const progress=clamp((time-u.combatStart)/span,0,1);
@@ -1061,6 +1079,92 @@ function unitPersonnelLoss(u,time){
  }
  return Math.round(clamp(loss,0,88));
 }
+/* ======================================================
+   第六步：长期后勤网络、运输车队与联合兵种保障
+   所有库存、线路、维修和支援状态均由战役时间确定性计算。
+====================================================== */
+const logisticsConvoys=[
+ {id:"north-ammo",name:"北线弹药补给车队",kind:"ammo",from:[650,470],to:[330,215],start:8,end:18,capacity:24,route:[[650,470],[585,405],[500,345],[420,285],[330,215]]},
+ {id:"west-fuel",name:"西部燃料运输纵队",kind:"fuel",from:[910,620],to:[430,350],start:24,end:38,capacity:22,route:[[910,620],[790,565],[680,510],[555,435],[430,350]]},
+ {id:"central-rations",name:"中央生活补给车队",kind:"ration",from:[410,680],to:[620,470],start:38,end:49,capacity:18,route:[[410,680],[475,620],[530,560],[575,510],[620,470]]},
+ {id:"east-ammo",name:"东部机动弹药车队",kind:"ammo",from:[735,535],to:[950,280],start:53,end:66,capacity:20,route:[[735,535],[800,475],[850,410],[900,345],[950,280]]},
+ {id:"south-fuel",name:"南部舰队燃料补给队",kind:"fuel",from:[1080,330],to:[980,240],start:69,end:79,capacity:16,route:[[1080,330],[1055,300],[1020,270],[980,240]]},
+ {id:"wolf-resupply",name:"狼牙峰反攻补给纵队",kind:"mixed",from:[910,620],to:[720,500],start:88,end:101,capacity:26,route:[[910,620],[860,590],[820,555],[770,525],[720,500]]}
+];
+const logisticsRepairs=[
+ {id:"north-road",name:"北线道路抢修",start:25,end:34,from:[500,345],to:[420,285],target:"north"},
+ {id:"factory-line",name:"工厂供电与机修抢修",start:51,end:63,from:[910,620],to:[840,530],target:"factory"},
+ {id:"east-route",name:"东部运输线排障",start:68,end:78,from:[735,535],to:[950,280],target:"east"},
+ {id:"wolf-road",name:"狼牙峰道路修复",start:96,end:108,from:[870,680],to:[720,500],target:"wolf"}
+];
+function logisticsRouteIntegrity(time,route){
+ let integrity=100;
+ if(time>=18&&time<25&&route==="north")integrity-=45;
+ if(time>=32&&time<38&&route==="west")integrity-=35;
+ if(time>=58&&time<68&&route==="east")integrity-=55;
+ if(time>=77&&time<88&&route==="south")integrity-=65;
+ if(time>=91&&time<98&&route==="wolf")integrity-=30;
+ if(route==="north"&&time>=34)integrity=Math.max(integrity,82);
+ if(route==="east"&&time>=78)integrity=Math.max(integrity,68);
+ if(route==="wolf"&&time>=108)integrity=Math.max(integrity,88);
+ return clamp(integrity,0,100);
+}
+function logisticsSnapshot(time){
+ const ammoBase=time<26?100:time<63?Math.max(48,100-(time-26)*1.15):time<65?18:Math.max(8,18-(time-65)*.12);
+ const fuelBase=time<47?100:time<58?Math.max(72,100-(time-47)*2.2):time<82?Math.max(38,76-(time-58)*1.35):Math.max(22,44-(time-82)*.48);
+ const rationBase=time<44?100:time<82?Math.max(62,100-(time-44)*.72):Math.max(48,72-(time-82)*.35);
+ const deliveries=logisticsConvoys.filter(c=>time>=c.end&&logisticsRouteIntegrity(time,c.id.startsWith("north")?"north":c.id.startsWith("east")?"east":c.id.startsWith("wolf")?"wolf":c.id.startsWith("south")?"south":"west")).reduce((n,c)=>n+c.capacity,0);
+ const repairs=logisticsRepairs.map(r=>({id:r.id,name:r.name,progress:clamp((time-r.start)/(r.end-r.start),0,1),active:time>=r.start&&time<r.end,complete:time>=r.end}));
+ return {ammo:Math.round(clamp(ammoBase+Math.min(12,deliveries*.12),0,100)),
+  fuel:Math.round(clamp(fuelBase+Math.min(10,deliveries*.09),0,100)),
+  ration:Math.round(clamp(rationBase+Math.min(8,deliveries*.07),0,100)),
+  routeIntegrity:{north:logisticsRouteIntegrity(time,"north"),west:logisticsRouteIntegrity(time,"west"),
+   east:logisticsRouteIntegrity(time,"east"),south:logisticsRouteIntegrity(time,"south"),wolf:logisticsRouteIntegrity(time,"wolf")},
+  convoys:logisticsConvoys.map(c=>({id:c.id,name:c.name,status:time<c.start?"待命":time<c.end?"运输中":time<c.end+4?"完成卸载":"已返回/转场",
+   progress:clamp((time-c.start)/(c.end-c.start),0,1),capacity:c.capacity,kind:c.kind})),
+  repairs};
+}
+function unitSupplyState(u,time){
+ const s=logisticsSnapshot(time),id=Number(String(u.id).replace("U-",""))||1;
+ let route="west";
+ if(u.y<280)route="north";else if(u.x>800&&u.y<520)route="east";else if(u.y>600)route="south";else if(time>=88)route="wolf";
+ let resource=u.branch==="armor"?"fuel":u.branch==="art"?"ammo":u.branch==="log"?"mixed":"ration";
+ const stock=resource==="fuel"?s.fuel:resource==="ammo"?s.ammo:resource==="mixed"?Math.min(s.ammo,s.fuel):s.ration;
+ const routeLevel=s.routeIntegrity[route];
+ const exposure=clamp((100-routeLevel)/100,0,1);
+ const availability=clamp(stock/100*(.72+routeLevel/360),.12,1);
+ return {route,resource,stock,routeIntegrity:routeLevel,availability:Number(availability.toFixed(3)),interdicted:routeLevel<60};
+}
+function logisticsAttrition(u,time){
+ if(u.faction!=="amos")return 0;
+ let loss=0;
+ if(time>=35&&["inf","art","armor"].includes(u.branch))loss+=time>=44?1.8:.7;
+ if(time>=63&&["inf","art","armor"].includes(u.branch))loss+=time>=82?3.2:1.8;
+ if(time>=82&&["armor","art","log"].includes(u.branch))loss+=1.6;
+ if(time>=96&&["inf","armor","art"].includes(u.branch))loss+=.9;
+ return loss;
+}
+function operationalSupplyEffectiveness(u,time){
+ const s=unitSupplyState(u,time);
+ let factor=.62+.38*s.availability;
+ if(s.interdicted)factor-=.12;
+ if(u.branch==="log")factor=Math.min(1,factor+.12);
+ if(u.branch==="recon")factor=Math.min(1,factor+.04);
+ return Number(clamp(factor,.48,1).toFixed(3));
+}
+function combinedArmsSnapshot(time){
+ const missions=[
+  {id:"air-north",arm:"航空兵",name:"北部空中截击与侦察",from:14,to:29,front:"north",effect:"削弱敌方空袭与空降"},
+  {id:"air-central",arm:"航空兵",name:"中央战线近距支援",from:39,to:50,front:"central",effect:"压制敌方火力节点"},
+  {id:"naval-port",arm:"海军",name:"港区海上火力与护航",from:70,to:84,front:"south",effect:"掩护近岸行动并提供舰炮支援"},
+  {id:"rail-central",arm:"铁路炮列车",name:"中央铁路炮兵部署与火力准备",from:37,to:53,front:"central",effect:"远程压制中央阵地"},
+  {id:"rail-wolf",arm:"铁路炮列车",name:"狼牙峰铁路炮列车转移与支援",from:87,to:105,front:"wolf",effect:"支援反攻与切断敌军退路"},
+  {id:"recon-east",arm:"侦察兵",name:"东部侦察与炮兵校射",from:54,to:72,front:"east",effect:"提高目标识别与炮击精度"},
+  {id:"log-wolf",arm:"后勤部队",name:"反攻补给与伤员后送",from:88,to:108,front:"wolf",effect:"维持装甲、步兵与炮兵持续推进"}
+ ];
+ return missions.map(m=>({...m,status:time<m.from?"准备":time<m.to?"执行中":time<m.to+5?"撤收/转场":"结束",progress:clamp((time-m.from)/(m.to-m.from),0,1)}));
+}
+
 function unitCombatPower(u,time){
  const loss=unitPersonnelLoss(u,time);
  if(loss>=100)return 0;
@@ -3807,6 +3911,58 @@ function drawOperationalAssets(time){
    持续性战场环境：设施起火、烟柱与残骸
    所有效果由战役时间确定性重建，不改变单位状态或控制权。
 ====================================================== */
+/* 后勤可视化：运输车队沿固定线路行进，抢修队伍到达受损节点，补给短缺直接关联前线状态。 */
+function drawLogistics(time){
+ if(scene!=="strategic"||!layers.assets)return;
+ const g=group(world,"logistics-network"),s=logisticsSnapshot(time);
+ const nodes=[{id:"ammo",x:570,y:210},{id:"factory",x:840,y:530},{id:"port",x:1080,y:330},{id:"fuel",x:1065,y:470},{id:"medical",x:300,y:640},{id:"maintenance",x:910,y:620},{id:"materials",x:735,y:535}];
+ const routes=[
+  {id:"north",pts:[[650,470],[585,405],[500,345],[420,285],[330,215]]},
+  {id:"west",pts:[[910,620],[790,565],[680,510],[555,435],[430,350]]},
+  {id:"east",pts:[[735,535],[800,475],[850,410],[900,345],[950,280]]},
+  {id:"south",pts:[[1080,330],[1055,300],[1020,270],[980,240]]},
+  {id:"wolf",pts:[[910,620],[860,590],[820,555],[770,525],[720,500]]}
+ ];
+ routes.forEach(r=>{
+  const integrity=s.routeIntegrity[r.id],col=integrity<60?"#e56c68":integrity<85?"#d9b46e":"#69b7a4";
+  svg("polyline",{points:r.pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:col,"stroke-width":integrity<60?4:2.5,"stroke-dasharray":integrity<60?"5 7":"9 7",opacity:.42},g);
+ });
+ logisticsConvoys.forEach(c=>{
+  if(time<c.start||time>c.end+3)return;
+  const p=pathPosition(c.route,clamp((time-c.start)/(c.end-c.start),0,1));
+  const v=svg("g",{"data-logistics-convoy":c.id,"data-progress":clamp((time-c.start)/(c.end-c.start),0,1),transform:"translate("+p[0]+" "+p[1]+")"},g);
+  svg("rect",{x:-10,y:-6,width:20,height:12,rx:2,fill:"#182b35",stroke:c.kind==="fuel"?"#e7b45f":c.kind==="ammo"?"#d58e72":"#76b9a8","stroke-width":1.8},v);
+  svg("rect",{x:-5,y:-9,width:9,height:4,fill:"#9baeb7"},v);
+  svg("circle",{cx:-6,cy:7,r:2.5,fill:"#aebbc0"},v);svg("circle",{cx:7,cy:7,r:2.5,fill:"#aebbc0"},v);
+  if(layers.labels&&mapLOD()!=="strategic")label(g,p[0],p[1]-12,c.name,7,"#d5e1e5");
+ });
+ logisticsRepairs.forEach(r=>{
+  if(time<r.start||time>r.end+2)return;
+  const p=pathPosition([r.from,r.to],clamp((time-r.start)/(r.end-r.start),0,1));
+  const v=svg("g",{"data-logistics-repair":r.id,"data-progress":clamp((time-r.start)/(r.end-r.start),0,1),transform:"translate("+p[0]+" "+p[1]+")"},g);
+  svg("path",{d:"M-7 -7L7 7M7 -7L-7 7",stroke:"#f0d17d","stroke-width":2.5},v);
+  svg("circle",{cx:0,cy:0,r:11,fill:"none",stroke:"#f0d17d","stroke-dasharray":"3 3"},v);
+ });
+ nodes.forEach(n=>{
+  const damaged=(n.id==="ammo"&&time>=63)||(n.id==="factory"&&time>=47)||(n.id==="port"&&time>=82)||(n.id==="fuel"&&time>=58);
+  const repaired=(n.id==="factory"&&time>=63)||(n.id==="fuel"&&time>=78);
+  const col=damaged&&!repaired?"#e16f69":repaired?"#d6b66f":"#75bda9";
+  svg("circle",{"data-logistics-node":n.id,cx:n.x,cy:n.y,r:8,fill:"#15242d",stroke:col,"stroke-width":2},g);
+  if(mapLOD()==="local"&&layers.labels)label(g,n.x+12,n.y-10,n.id.toUpperCase(),7,col,"start");
+ });
+ const active=combinedArmsSnapshot(time).filter(m=>m.status==="执行中");
+ active.forEach((m,i)=>{
+  const target=m.front==="north"?[300,205]:m.front==="central"?[780,455]:m.front==="south"?[1000,350]:m.front==="east"?[920,250]:[720,500];
+  const source=m.arm==="航空兵"?[430,175]:m.arm==="海军"?[1080,720]:m.arm==="铁路炮列车"?[575,480]:m.arm==="侦察兵"?[505,92]:[910,620];
+  svg("path",{d:"M"+source[0]+" "+source[1]+" Q"+((source[0]+target[0])/2)+" "+(Math.min(source[1],target[1])-55)+" "+target[0]+" "+target[1],
+   fill:"none",stroke:m.arm==="航空兵"?"#65b8ed":m.arm==="海军"?"#4fa5d1":m.arm==="铁路炮列车"?"#e6bd70":"#8ac2a5",
+   "stroke-width":2,"stroke-dasharray":"5 5",opacity:.62},g);
+ });
+ if(layers.labels&&mapLOD()!=="strategic"){
+  label(g,625,760,"后勤库存  弹药 "+s.ammo+"%  燃料 "+s.fuel+"%  口粮 "+s.ration+"%",9,"#cbd9df");
+ }
+}
+
 function drawEnvironmentalAftermath(time){
  if(scene!=="strategic")return;
  const g=group(world,"environmental-aftermath");
@@ -3872,6 +4028,7 @@ function render(){
   safeMapLayer("海上登陆编队",()=>drawLandingFleet(t));
    safeMapLayer("联合火力支援",()=>drawCombinedSupport(t));
   safeMapLayer("海空力量与铁路炮兵",()=>drawOperationalAssets(t));
+  safeMapLayer("后勤网络与运输行动",()=>drawLogistics(t));
   safeMapLayer("战场损毁",()=>drawDamage(t));
   safeMapLayer("持续燃烧与环境烟尘",()=>drawEnvironmentalAftermath(t));
   safeMapLayer("战略设施控制权",()=>drawFacilityControl(t));
