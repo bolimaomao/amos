@@ -56,11 +56,13 @@ jobs:
               /* Phase 5 Step 4: measured march routes, staged assembly/deployment, reserve handling and continuity. */
               const movementAudit = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.movementAudit());
               const movementContinuity = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.continuityAudit());
-              const movementStages = new Set(movementAudit.stageSamples.flatMap(x=>[x.before,x.assembly,x.deployment]));
+              const movementStages = new Set(movementAudit.stageSamples.flatMap(x=>[x.before,x.assembly,x.deployment,x.rest,x.reorganized]));
               if(movementAudit.unitCount<150||movementAudit.formationCount<20||movementAudit.reserveCount<5||
                 movementAudit.movingCount<80||movementAudit.speedViolations.length>0||
                 ![...movementStages].some(x=>x.includes('集结靠拢'))||
                 ![...movementStages].some(x=>x.includes('展开部署'))||
+                ![...movementStages].some(x=>x.includes('战后休整'))||
+                ![...movementStages].some(x=>x.includes('重新编组'))||
                 movementContinuity.sampledUnits<10||movementContinuity.maxJump>18)
                 throw new Error(vp.name+' phased movement / march speed / continuity failed: '+JSON.stringify({
                   unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
