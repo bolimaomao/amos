@@ -242,7 +242,8 @@ function group(parent,id){
  return svg("g",{"data-layer-group":id},parent);
 }
 function markerCounterScale(){
- return clamp(1/(scale*scale),.22,2.2);
+ /* 反向尺寸采用连续幂函数：屏幕标记尺寸约按 1/sqrt(缩放倍率) 递减，不在高倍缩放时反弹。 */
+ return 1/Math.pow(scale,1.5);
 }
 function counterTransform(x,y){
  const k=markerCounterScale();
