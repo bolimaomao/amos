@@ -1454,6 +1454,7 @@ function drawUnit(u,time,g){
 /* Strategic formation clusters are selectable and expand into the regional deployment view. */
 /* Strategic numeric badges remain visible while nonessential text labels are suppressed on narrow screens. */
 /* The mobile strategic map prioritizes region badges, core facilities and colored formation counts. */
+/* Single-character arrows and flags are tactical status glyphs, not place-name labels. */
 function drawStrategicUnitClusters(time,parent){
  const buckets=new Map();
  units.forEach(u=>{
