@@ -550,7 +550,7 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time),
    supply:unitSupplyState(u,time),operationalEffectiveness:operationalSupplyEffectiveness(u,time)};});
  },
- logisticsSnapshot,unitSupplyState,operationalSupplyEffectiveness,combinedArmsSnapshot,
+ logisticsSnapshot,unitSupplyState,operationalSupplyEffectiveness,combinedArmsSnapshot,convoyProgress,
  logisticsAudit(){
   const days=[1,20,35,50,65,80,95,110,120,150,170,190,205];
   const samples=days.map(day=>{const time=legacyFromCampaignDay(day),s=logisticsSnapshot(time);
@@ -1125,19 +1125,37 @@ function logisticsRouteIntegrity(time,route){
  if(route==="wolf"&&time>=108)integrity=Math.max(integrity,88);
  return clamp(integrity,0,100);
 }
+function convoyRouteId(c){
+ return c.id.startsWith("north")?"north":c.id.startsWith("east")?"east":c.id.startsWith("wolf")?"wolf":c.id.startsWith("south")?"south":"west";
+}
+function convoyProgress(c,time){
+ if(time<=c.start)return 0;
+ const route=convoyRouteId(c),blocks=[];
+ if(route==="north")blocks.push([18,25]);
+ if(route==="west")blocks.push([32,38]);
+ if(route==="east")blocks.push([58,68]);
+ if(route==="south")blocks.push([77,88]);
+ if(route==="wolf")blocks.push([91,98]);
+ let paused=0;
+ blocks.forEach(([a,b])=>{paused+=Math.max(0,Math.min(time,b)-Math.max(c.start,a));});
+ const blockedTotal=blocks.reduce((sum,[a,b])=>sum+Math.max(0,Math.min(c.end,b)-Math.max(c.start,a)),0);
+ const elapsed=Math.max(0,time-c.start-paused);
+ return clamp(elapsed/Math.max(1,c.end-c.start+blockedTotal),0,1);
+}
 function logisticsSnapshot(time){
  const ammoBase=time<26?100:time<63?Math.max(48,100-(time-26)*1.15):time<65?18:Math.max(8,18-(time-65)*.12);
  const fuelBase=time<47?100:time<58?Math.max(72,100-(time-47)*2.2):time<82?Math.max(38,76-(time-58)*1.35):Math.max(22,44-(time-82)*.48);
  const rationBase=time<44?100:time<82?Math.max(62,100-(time-44)*.72):Math.max(48,72-(time-82)*.35);
- const deliveries=logisticsConvoys.filter(c=>time>=c.end&&logisticsRouteIntegrity(time,c.id.startsWith("north")?"north":c.id.startsWith("east")?"east":c.id.startsWith("wolf")?"wolf":c.id.startsWith("south")?"south":"west")).reduce((n,c)=>n+c.capacity,0);
+ const deliveries=logisticsConvoys.filter(c=>convoyProgress(c,time)>=1).reduce((n,c)=>n+c.capacity,0);
  const repairs=logisticsRepairs.map(r=>({id:r.id,name:r.name,progress:clamp((time-r.start)/(r.end-r.start),0,1),active:time>=r.start&&time<r.end,complete:time>=r.end}));
  return {ammo:Math.round(clamp(ammoBase+Math.min(12,deliveries*.12),0,100)),
   fuel:Math.round(clamp(fuelBase+Math.min(10,deliveries*.09),0,100)),
   ration:Math.round(clamp(rationBase+Math.min(8,deliveries*.07),0,100)),
   routeIntegrity:{north:logisticsRouteIntegrity(time,"north"),west:logisticsRouteIntegrity(time,"west"),
    east:logisticsRouteIntegrity(time,"east"),south:logisticsRouteIntegrity(time,"south"),wolf:logisticsRouteIntegrity(time,"wolf")},
-  convoys:logisticsConvoys.map(c=>({id:c.id,name:c.name,status:time<c.start?"待命":time<c.end?"运输中":time<c.end+4?"完成卸载":"已返回/转场",
-   progress:clamp((time-c.start)/(c.end-c.start),0,1),capacity:c.capacity,kind:c.kind})),
+  convoys:logisticsConvoys.map(c=>{const progress=convoyProgress(c,time);return {id:c.id,name:c.name,
+   status:time<c.start?"待命":progress<1?"运输中 / 线路受阻":time<c.end+4?"完成卸载":"已返回/转场",
+   progress,capacity:c.capacity,kind:c.kind,route:convoyRouteId(c)};}),
   repairs};
 }
 function unitSupplyState(u,time){
@@ -1155,10 +1173,16 @@ function unitSupplyState(u,time){
 function logisticsAttrition(u,time){
  if(u.faction!=="amos")return 0;
  let loss=0;
- if(time>=35&&["inf","art","armor"].includes(u.branch))loss+=time>=44?1.8:.7;
- if(time>=63&&["inf","art","armor"].includes(u.branch))loss+=time>=82?3.2:1.8;
- if(time>=82&&["armor","art","log"].includes(u.branch))loss+=1.6;
- if(time>=96&&["inf","armor","art"].includes(u.branch))loss+=.9;
+ const north=u.y<280?unitSupplyState(u,22):null;
+ const east=u.x>800&&u.y<520?unitSupplyState(u,63):null;
+ const south=u.y>600?unitSupplyState(u,82):null;
+ const late=unitSupplyState(u,96);
+ if(time>=22&&north?.interdicted&&["inf","art","recon"].includes(u.branch))loss+=1.1;
+ if(time>=63&&east?.interdicted&&["inf","art","armor"].includes(u.branch))loss+=1.7;
+ if(time>=82&&south?.interdicted&&["armor","art","log"].includes(u.branch))loss+=1.4;
+ if(time>=65&&u.branch==="art"&&logisticsSnapshot(65).ammo<30)loss+=2.2;
+ if(time>=82&&u.branch==="armor"&&logisticsSnapshot(82).fuel<50)loss+=1.5;
+ if(time>=96&&["inf","armor","art"].includes(u.branch)&&late.availability<.72)loss+=.9;
  return loss;
 }
 function operationalSupplyEffectiveness(u,time){
@@ -3954,8 +3978,8 @@ function drawLogistics(time){
  });
  logisticsConvoys.forEach(c=>{
   if(time<c.start||time>c.end+3)return;
-  const p=pathPosition(c.route,clamp((time-c.start)/(c.end-c.start),0,1));
-  const v=svg("g",{"data-logistics-convoy":c.id,"data-progress":clamp((time-c.start)/(c.end-c.start),0,1),transform:"translate("+p[0]+" "+p[1]+")"},g);
+  const progress=convoyProgress(c,time),p=pathPosition(c.route,progress);
+  const v=svg("g",{"data-logistics-convoy":c.id,"data-progress":progress,"data-convoy-status":progress>=1?"已抵达":logisticsRouteIntegrity(time,convoyRouteId(c))<60?"线路受阻":"运输中",transform:"translate("+p[0]+" "+p[1]+")"},g);
   svg("rect",{x:-10,y:-6,width:20,height:12,rx:2,fill:"#182b35",stroke:c.kind==="fuel"?"#e7b45f":c.kind==="ammo"?"#d58e72":"#76b9a8","stroke-width":1.8},v);
   svg("rect",{x:-5,y:-9,width:9,height:4,fill:"#9baeb7"},v);
   svg("circle",{cx:-6,cy:7,r:2.5,fill:"#aebbc0"},v);svg("circle",{cx:7,cy:7,r:2.5,fill:"#aebbc0"},v);
