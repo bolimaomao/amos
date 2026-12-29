@@ -451,37 +451,33 @@ const campaignPhases=[
  {from:181,to:210,name:"最终决战与战役收尾"}
 ];
 const campaignOperations=[
- {day:4,title:"外围雷达与海岸巡逻",result:"确认敌军运输编队分成多个登陆方向，外围警戒进入实战状态。"},
- {day:12,title:"多滩头登陆波次",result:"多个接触点同时出现，防线通信与预备队调度承压。"},
- {day:20,title:"机场与通信节点争夺",result:"机场保留有限起降能力，北部通信网络降级但未完全瘫痪。"},
- {day:28,title:"外围后卫掩护撤收",result:"主力向纵深收缩，敌军推进受到道路破坏和局部抵抗拖延。"},
- {day:36,title:"纵深预备队接防",result:"防线由零散据点转为相互支援的纵深支撑区。"},
- {day:44,title:"核电站外围警戒战",result:"敌军未能快速突入核心区，能源设施仍维持降级运行。"},
- {day:53,title:"工厂设备撤运与破坏",result:"部分设备成功撤离，无法撤运的关键机床被破坏。"},
- {day:61,title:"弹药库外围第二道防御",result:"弹药库主体获得短暂准备时间，但外围纵深进一步缩小。"},
- {day:70,title:"爆炸后的战区重组",result:"双方均暂时失去连续推进能力，新的缺口与孤立区出现。"},
- {day:79,title:"炮兵阵地反复争夺",result:"部分炮位数次易手，中央通道处于间歇性火力封锁之下。"},
- {day:89,title:"夜间侦察与小规模袭扰",result:"双方获得局部情报，但未形成足以改变全线的突破。"},
- {day:99,title:"伤员后送与阵地轮换",result:"战线维持稳定，局部火力密度下降但防御连续性改善。"},
- {day:110,title:"反攻预备队集结",result:"装甲、步兵和炮兵预备队分批进入隐蔽集结区。"},
- {day:119,title:"装备修复与弹药盘点",result:"可用装备数量有限恢复，补给缺口仍约束反攻规模。"},
- {day:128,title:"多轴线路线侦察",result:"形成西侧山脊、东南谷地和中央通道等备选进攻路线。"},
- {day:138,title:"反攻佯动与火力校准",result:"敌军被迫分散警戒，AMOS 获得多方向行动窗口。"},
- {day:150,title:"多方向反攻展开",result:"敌军多个防区同时受到压力，难以集中预备队。"},
- {day:159,title:"装甲先导突破",result:"AMOS 获得局部纵深，但侧翼火力点仍威胁通道。"},
- {day:168,title:"炮兵压制与侧翼清剿",result:"进攻通道逐步稳定，后续梯队得以跟进。"},
- {day:176,title:"东南战线合围推进",result:"敌军退路受到多方向威胁，狼牙峰外围形成新接触线。"},
- {day:184,title:"最终防御带接触",result:"最终防御带位置得到确认，主攻暂缓等待后续梯队。"},
- {day:192,title:"指挥通信节点争夺",result:"敌军跨区域协同能力下降，但仍保有局部反击力量。"},
- {day:200,title:"敌军解围行动",result:"解围行动未能恢复稳定通道，包围圈继续收紧。"},
- {day:207,title:"最终突击与抵抗瓦解",result:"有组织抵抗逐步瓦解，零散抵抗和逃散仍需清理。"},
- {day:210,title:"战役终局与战场接管",result:"南极战役结束，战区进入长期恢复与安全接管阶段。"}
+ {day:4,title:"外围雷达与海岸巡逻",area:"北部沿岸",forces:"AMOS 北部侦察队、岸防观察哨",cause:"敌军远征舰队进入外围海域，多个登陆方向尚未查明。",action:"雷达站轮班值守，巡逻组沿北部与东部海岸复核航向。",result:"确认运输编队分成多个登陆方向；预警范围扩大，但雷达站仍可工作。",effect:"北部预警进入持续值班，敌军登陆方向被标记。"},
+ {day:12,title:"多滩头登陆波次",area:"北部沿岸 / 东部滩头",forces:"敌军登陆梯队、AMOS 岸防守军",cause:"先头部队建立滩头，后续运输梯队开始抵达。",action:"敌军分批卸载人员与车辆；AMOS 各防区以小股机动分队迟滞滩头扩张。",result:"多个接触点同时出现，外围通信和预备队调度承压。",effect:"战斗接触由单点扩展为多方向，前沿哨所陆续失联。"},
+ {day:20,title:"机场与通信节点争夺",area:"北部机场",forces:"机场守军、空降破坏分队、地勤抢修组",cause:"敌军空袭削弱机场运行能力，并试图利用空降分队夺取地面节点。",action:"机场守军封锁机库通道，地勤清障，通信人员转移至地下备用节点。",result:"机场主体仍由 AMOS 控制，跑道和塔台受损，起降能力下降。",effect:"机场未失守，但空中支援与北部通信能力受到限制。"},
+ {day:28,title:"外围后卫掩护撤收",area:"北部外围 / 东部沿岸",forces:"AMOS 前沿守军、工兵后卫组",cause:"外围阵地出现连续缺口，孤立据点难以互相支援。",action:"后卫分队交替掩护，工程组破坏无法带走的设备并标记撤退通道。",result:"主力向纵深收缩，敌军推进受到道路破坏和局部抵抗拖延。",effect:"外围控制范围缩小，纵深防御开始接替第一线。"},
+ {day:36,title:"纵深预备队接防",area:"中央纵深",forces:"AMOS 机动预备队、撤退部队",cause:"第一轮撤退部队抵达中央纵深节点，前沿守军疲劳且编组混乱。",action:"预备队接替疲惫守军，通信组重建防区联络，炮兵重新测定射界。",result:"防线由零散据点转为相互支援的纵深支撑区。",effect:"中央防区建立新的指挥联络与火力支援关系。"},
+ {day:44,title:"核电站外围警戒战",area:"中央核电站",forces:"核防旅、消防抢修力量、敌军装甲与炮兵",cause:"敌军装甲与炮兵向能源设施外围推进，试图破坏供电和冷却辅助系统。",action:"AMOS 加固开关站和冷却区外围，机动组封锁接近路线，抢修组隔离受损管线。",result:"敌军未能突入核心区，反应堆安全链保全，能源设施转入降级运行。",effect:"核电站核心安全状态保住，但发电与维修保障能力下降。"},
+ {day:53,title:"工厂设备撤运与破坏",area:"重型制造工厂",forces:"工厂警卫群、工程拆运组、敌军工厂攻击群",cause:"工厂正面防御难以长期维持，关键生产设备面临被缴获风险。",action:"工程人员拆卸控制模块和精密部件，守军以厂房支撑点掩护运输车队。",result:"部分设备成功撤离，无法撤运的关键机床被破坏，工厂最终失守。",effect:"敌军无法完整接收工厂生产能力；AMOS 重装备补充能力长期下降。"},
+ {day:61,title:"弹药库外围第二道防御",area:"中央弹药库",forces:"弹药库守备群、中央进攻方面军、工程封锁组",cause:"敌军持续压迫弹药库外围，守军需要为主体转移与最终处置争取时间。",action:"守军收缩警戒线，转移可移动弹药并封闭部分地下通道。",result:"弹药库主体获得短暂准备时间，但外围纵深进一步缩小。",effect:"外围阵地收缩，主体储存区进入最后处置准备。"},
+ {day:70,title:"爆炸后的战区重组",area:"中央弹药库爆炸区",forces:"AMOS 残余守军、敌军幸存分队、医疗与工兵组",cause:"弹药库爆炸摧毁中央进攻集群并切断多条道路。",action:"双方搜救伤员、清理瓦砾、重建通信链路并重新划分责任区。",result:"双方暂时失去连续推进能力，新的缺口与孤立区出现。",effect:"中央通道被爆炸残骸分割，双方必须重组而非立即继续推进。"},
+ {day:79,title:"炮兵阵地反复争夺",area:"中央通道 / 西侧高地",forces:"AMOS 第三炮兵营、军方远征炮兵群、前沿观察组",cause:"双方争夺能够覆盖中央通道的高地和炮位。",action:"观察组校正射击，步兵分队夜间突入并争夺前沿观察点。",result:"部分炮位数次易手，中央通道仍处于间歇性火力封锁之下。",effect:"炮兵观察与反炮兵压制成为局部推进的主要限制。"},
+ {day:89,title:"夜间侦察与小规模袭扰",area:"狼牙峰外围 / 山脊通道",forces:"AMOS 侦察队、敌军前沿警戒分队",cause:"主战线暂时稳定，双方试图查明对方预备队位置。",action:"侦察组沿山脊和废弃交通壕活动，工兵设置警戒并修复受损掩体。",result:"双方获得局部情报，但未形成足以改变全线的突破。",effect:"双方开始依据侦察结果调整警戒与预备队部署。"},
+ {day:99,title:"伤员后送与阵地轮换",area:"中央后方医疗通道",forces:"AMOS 野战医疗站、后勤纵队、轮换步兵",cause:"连续交战使前沿守军疲劳，伤员和装备损耗增加。",action:"医疗队组织分批后送，后备分队接替前沿，工程组抢修通信壕和掩体。",result:"战线维持稳定，局部火力密度下降但防御连续性改善。",effect:"前沿完成一次轮换，伤员后送通道维持畅通。"},
+ {day:110,title:"反攻预备队集结",area:"中央纵深集结区",forces:"AMOS 装甲预备队、步兵预备队、炮兵群",cause:"敌军主力因连续攻势而分散，AMOS 开始筹备主动行动。",action:"装甲、步兵和炮兵预备队分批进入隐蔽集结区，后勤组建立前进补给点。",result:"反攻兵力开始形成，但尚未公开展开主攻。",effect:"多兵种预备队形成初步集结，前进补给点投入使用。"},
+ {day:119,title:"装备修复与弹药盘点",area:"后方维修区 / 前进补给点",forces:"维修组、弹药组、运输纵队",cause:"长期消耗削弱了重装备和炮兵持续作战能力。",action:"维修组拆件修复车辆，弹药组分类库存并优先保障防空、反装甲和炮兵单位。",result:"可用装备数量有限恢复，补给缺口仍约束反攻规模。",effect:"修复车辆重新编组，弹药优先级明确，仍存在补给短缺。"},
+ {day:128,title:"多轴线路线侦察",area:"西侧山脊 / 东南谷地 / 中央通道",forces:"AMOS 侦察分队、工兵测绘组",cause:"AMOS 需要避免主力沿单一通道暴露集结。",action:"侦察分队测绘三条方向的道路、桥涵、冰面承载和可用观察点。",result:"形成多条备选进攻路线和炮兵观察位置。",effect:"反攻计划由单轴推进改为多方向协同方案。"},
+ {day:138,title:"反攻佯动与火力校准",area:"中央与东南接触线",forces:"AMOS 炮兵观察组、侦察分队、佯动分队",cause:"敌军仍在关键通道布置警戒和机动预备队。",action:"AMOS 进行局部佯动，炮兵校准射界，通信组建立备用指挥链。",result:"敌军被迫分散警戒，AMOS 获得发起多方向行动的窗口。",effect:"主攻方向得到火力数据，敌军预备队部署被牵制。"},
+ {day:150,title:"多方向反攻展开",area:"西翼 / 中央 / 东南",forces:"AMOS 西翼机动群、中央突击群、东南装甲群",cause:"集结、侦察和火力准备达到阶段目标。",action:"三个方向的机动群按不同路线先后出发，炮兵提供分区支援。",result:"敌军多个防区同时受到压力，无法将预备队集中到单一突破口。",effect:"三条进攻轴线同时进入作战，敌军被迫分散应对。"},
+ {day:159,title:"装甲先导突破",area:"中央通道 / 东南谷地",forces:"AMOS 机动装甲群、伴随步兵、炮兵观察组",cause:"敌军部分前沿阵地在持续压制后出现间隙。",action:"装甲先导沿已侦察通道推进，步兵随后清理两侧支撑点并保护补给路线。",result:"AMOS 获得局部纵深，但侧翼仍有敌军火力点威胁通道。",effect:"突破形成但尚未稳固，补给通道需要侧翼掩护。"},
+ {day:168,title:"炮兵压制与侧翼清剿",area:"西侧高地 / 突破通道两翼",forces:"AMOS 炮兵群、步兵清剿分队、侦察组",cause:"突破纵深后，敌军侧翼炮位和观察点仍可威胁补给线。",action:"炮兵转移阵地压制敌方火力点，步兵与侦察组协同清理侧翼据点。",result:"进攻通道逐步稳定，后续梯队得以跟进。",effect:"侧翼威胁下降，后续梯队开始通过突破口。"},
+ {day:176,title:"东南战线合围推进",area:"狼牙峰东南山麓",forces:"AMOS 东南机动群、西翼高地分队、中央追击部队",cause:"敌军多个单位开始向狼牙峰方向收缩。",action:"东南机动群封锁山麓通道，西翼部队占据高地，中央部队持续追击。",result:"敌军退路受到多方向威胁，狼牙峰外围形成新的接触线。",effect:"狼牙峰外围出现多方向封锁，敌军开始面临撤退与被围困抉择。"},
+ {day:184,title:"最终防御带接触",area:"狼牙峰最终防御带",forces:"AMOS 先头侦察队、工兵突击组、炮兵观察组",cause:"敌军依托预设阵地阻止 AMOS 继续推进。",action:"先头部队侦察雷区和火力扇区，工兵开辟通道，炮兵建立压制计划。",result:"最终防御带位置得到确认，主攻暂缓以等待后续梯队。",effect:"主攻被有意暂缓，避免先头部队脱离炮兵与补给支援。"},
+ {day:192,title:"指挥通信节点争夺",area:"敌军指挥区外围",forces:"AMOS 侦察突击分队、敌军通信警卫",cause:"敌军试图依靠残存通信节点协调反击和撤退。",action:"突击分队争夺中继站外围，AMOS 通信组切断敌方局部联络。",result:"敌军跨区域协同能力下降，但仍保有局部反击力量。",effect:"敌军区域指挥链出现断点，局部单位仍能独立抵抗。"},
+ {day:200,title:"敌军解围行动",area:"狼牙峰外线 / 南部通道",forces:"敌军解围纵队、AMOS 预备队、炮兵群",cause:"被压缩的敌军尝试从外线恢复通道。",action:"AMOS 预备队封堵突破方向，装甲部队机动支援，炮兵打击集结区。",result:"解围行动未能恢复稳定通道，包围圈继续收紧。",effect:"包围态势保持，但外线预备队仍需警戒，不能提前解除封锁。"},
+ {day:207,title:"最终突击与抵抗瓦解",area:"敌军最终指挥区",forces:"AMOS 多兵种突击群、敌军残余守备",cause:"敌军指挥链和主要退路均受到压制。",action:"AMOS 多兵种突击群分段突破最后阵地，后续部队控制关键道路并收容投降人员。",result:"敌军有组织抵抗逐步瓦解，零散抵抗和逃散仍需清理。",effect:"主要指挥节点失效，战区进入分区清剿与人员收容阶段。"},
+ {day:210,title:"战役终局与战场接管",area:"南极战区全域",forces:"AMOS 战区司令部、医疗与工兵单位",cause:"主要战斗目标已完成，残余抵抗不再构成成建制威胁。",action:"AMOS 清点人员装备、后送伤员、排除未爆弹药并恢复关键通信和补给节点。",result:"南极战役结束，战区进入长期恢复与安全接管阶段。",effect:"战斗阶段结束，遗留危险与民用保障恢复转入战后任务。"}
 ];
 function campaignPhaseAtDay(day){return campaignPhases.find(p=>day>=p.from&&day<=p.to)||campaignPhases[campaignPhases.length-1];}
-campaignOperations.forEach((event,index)=>{
- event.cause=index?campaignOperations[index-1].result:"战役开局：AMOS 已完成基地驻防，敌方舰队进入外围海域。";
- event.action=event.title;
-});
 function campaignOperationAtDay(day){return [...campaignOperations].reverse().find(e=>day>=e.day)||campaignOperations[0];}
 /* Read-only diagnostics hook used by the automated browser acceptance suite. */
 window.__amosCampaignTimeDiagnostics=Object.freeze({
@@ -3274,7 +3270,7 @@ function updateUI(){
   " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
   " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
   (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
- $("eventline").title="前因："+operation.cause+"\n行动："+operation.action+"\n结果："+operation.result+"\n\n"+simultaneousChapters.map(c=>c.title+"："+c.desc).join("\n\n");
+ $("eventline").title="行动地域："+operation.area+"\n参与兵力："+operation.forces+"\n前因："+operation.cause+"\n行动："+operation.action+"\n结果："+operation.result+"\n战场影响："+operation.effect+"\n\n"+simultaneousChapters.map(c=>c.title+"："+c.desc).join("\n\n");
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
