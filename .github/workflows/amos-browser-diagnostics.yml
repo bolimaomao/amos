@@ -184,12 +184,12 @@ jobs:
               if(northOwnerEarly!=='amos'||northOwnerLate!=='mil')throw new Error(vp.name+' frontline ownership transition failed: '+JSON.stringify({northOwnerEarly,northOwnerLate}));
 
               const owners={};
-              for(const [facility,time] of [['factory',40],['factory',48],['ammo',60],['ammo',63],['shipyard',80]]){
+              for(const [facility,time] of [['factory',40],['factory',48],['ammo',60],['ammo',63],['shipyard',80],['shipyard',82]]){
                 await setT(time);
                 owners[facility+'-'+time]=await page.locator('#world [data-control-facility="'+facility+'"]').getAttribute('data-control-owner');
               }
               if(owners['factory-40']!=='amos'||owners['factory-48']!=='mil'||owners['ammo-60']!=='contested'||
-                owners['ammo-63']!=='destroyed'||owners['shipyard-80']!=='mil')
+                owners['ammo-63']!=='destroyed'||owners['shipyard-80']!=='contested'||owners['shipyard-82']!=='mil')
                 throw new Error(vp.name+' facility ownership timeline failed: '+JSON.stringify(owners));
 
               const inheritedPower={};
@@ -208,7 +208,8 @@ jobs:
               const expectedLocations={ammo:'destroyed',factory:'mil',shipyard:'mil',power:'amos',airbase:'amos',fuel:'amos',
                 logistics:'mil',radar:'amos',medical:'amos',water:'amos',maintenance:'amos',research:'amos',
                 residential:'amos',food:'amos',heating:'amos',rescue:'amos',icebreaker:'mil',materials:'amos'};
-              if(locationMarkers!==18||JSON.stringify(finalLocations)!==JSON.stringify(expectedLocations))
+              if(locationMarkers!==18||Object.keys(finalLocations).length!==18||
+                !Object.keys(expectedLocations).every(key=>finalLocations[key]===expectedLocations[key]))
                 throw new Error(vp.name+' final strategic location fates mismatch: '+JSON.stringify({locationMarkers,finalLocations}));
               const finalNarrative=await page.locator('#eventline').textContent();
               if(!finalNarrative.includes('最终结局')||!finalNarrative.includes('AMOS控制'))
@@ -220,7 +221,7 @@ jobs:
               await page.evaluate(()=>zoom(2));
               const labelAfter=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
               const iconAfter=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
-              const factor=t=>Number((t||'').match(/scale\\(([^)]+)\\)/)?.[1]||NaN);
+              const factor=t=>Number((t||'').match(/scale\(([^)]+)\)/)?.[1]||NaN);
               if(Math.abs(factor(labelBefore)-1)>.001||Math.abs(factor(labelAfter)-.25)>.001||
                 Math.abs(factor(iconBefore)-1)>.001||Math.abs(factor(iconAfter)-.25)>.001)
                 throw new Error(vp.name+' inverse zoom marker scaling failed: '+JSON.stringify({labelBefore,labelAfter,iconBefore,iconAfter}));
