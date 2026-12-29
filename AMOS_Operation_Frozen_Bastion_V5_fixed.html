@@ -3569,7 +3569,7 @@ document.querySelectorAll("#leftPanel input[data-layer]").forEach(input=>{
 /* 地图工具 */
 $("zoomIn").addEventListener("click",()=>zoom(1.2));
 $("zoomOut").addEventListener("click",()=>zoom(.83));
-$("resetView").addEventListener("click",resetCamera);
+$("resetView").addEventListener("click",()=>resetCamera());
 $("factoryInteriorAction").addEventListener("click",()=>enterScene("factory-interior"));
 $("powerInteriorAction").addEventListener("click",()=>enterScene("power-interior"));
 $("shipyardInteriorAction").addEventListener("click",()=>enterScene("shipyard-interior"));
