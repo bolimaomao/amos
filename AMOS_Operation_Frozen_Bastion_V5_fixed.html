@@ -2361,6 +2361,10 @@ function selectItem(item){
    <div class="stat"><span>当前状态</span><b>${facilityState(f,t)}</b></div>
    <div class="stat"><span>示意坐标</span><b>${f.x}, ${f.y}</b></div>
    <hr style="border:0;border-top:1px solid #263747"><p>${f.desc}</p>
+   <div class="tag">战役攻防记录</div>
+   <p><b>进攻方：</b>${facilityCampaign[f.id]?.attacker||"无直接进攻行动"}</p>
+   <p><b>进攻方式：</b>${facilityCampaign[f.id]?.approach||"依托外围阵地实施防御与保障。"}</p>
+   <p><b>最终命运：</b>${facilityCampaign[f.id]?.final||"战役结束时仍保持原有状态。"}</p>
    ${f.id==="ammo"?'<button class="detail-action" id="openDepotButton">进入弹药库外围战术地图 →</button>':""}`;
   if(f.id==="ammo"){
    $("openDepotButton").addEventListener("click",openDepot);
