@@ -515,6 +515,12 @@ addFront("origin","Origin 特遣队","recon",[[1100,330],[1080,370],[1040,410],[
 addFront("origin","Origin 第二作战群","inf",[[1040,135],[1000,130],[960,125],[920,120],[880,120]],[-100,160],10,22,58,[0,2]);
 addFront("origin","Origin 重装分队","armor",[[1100,420],[1080,470],[1060,520],[1040,570]],[-180,-100],30,43,76,[1,3]);
 addFront("origin","Origin 港区支援群","inf",[[1130,220],[1110,270],[1090,320]],[-120,-30],68,78,86,[0,2]);
+units.filter(u=>u.name.startsWith("港区攻击群")).forEach((u,i)=>{
+ u.route=[[1235,185+i*38],[1180,210+i*28],[1135,250+i*22],[1090,275+i*17],[1050+i*8,292+i*12]];
+});
+units.filter(u=>u.name.startsWith("Origin 港区支援群")).forEach((u,i)=>{
+ u.route=[[1215,300+i*35],[1170,325+i*25],[1125,350+i*18],[1080,365+i*15],[1035+i*9,350+i*10]];
+});
 addUnit("mil","inf","机场空降破坏分队-01",90,440,315,455,19,23,20,27,null,{facility:"airbase",insertion:"airdrop",role:"空降突击",route:[[90,440],[150,445],[205,450],[260,455],[315,455]]});
 addUnit("mil","inf","机场空降破坏分队-02",110,485,330,490,19.5,24,21,28,null,{facility:"airbase",insertion:"airdrop",role:"空降突击",route:[[110,485],[165,480],[220,480],[275,485],[330,490]]});
 addUnit("mil","recon","机场地面渗透组",145,520,350,515,20,25,22,29,null,{facility:"airbase",insertion:"airdrop",role:"空降后续引导",route:[[145,520],[190,520],[245,515],[300,515],[350,515]]});
@@ -608,6 +614,7 @@ function unitState(u,time){
  if(time>=82&&u.name.startsWith("港区防卫群")){dead=true;state="造船厂失守";}
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
+ if(u.route&&u.faction!=="amos"&&time<u.moveStart)return {x:u.route[0][0],y:u.route[0][1],state:u.insertion==="airdrop"?"空中接近 / 尚未投放":"海上接近 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
  /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
  const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
  if(wolfEnemy&&time>=88){
@@ -864,7 +871,7 @@ function drawFacilities(time){
  facilities.forEach(f=>{
   const state=facilityState(f,time),destroyed=state.includes("毁灭")||state.includes("失守");
   const core=["ammo","factory","shipyard","power"].includes(f.id),size=core?25:19;
-  const damaged=/受损|遭到|遭受|失效|瘫痪|降级|起火|损毁|洗劫|被敌军占领|失守|被毁|破坏/.test(state);
+  const damaged=/受损|遭到|遭受|失效|瘫痪|降级|起火|损毁|洗劫|被敌军占领|失守|被毁|破坏|停止使用|中断|损失/.test(state);
   const col=destroyed||state.includes("被敌军占领")?"#ff6868":damaged?"#e9c56c":"#62d6a1";
   const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
   marker.style.cursor="pointer";marker.style.pointerEvents="all";
