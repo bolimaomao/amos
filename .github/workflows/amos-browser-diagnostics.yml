@@ -325,9 +325,14 @@ jobs:
               const iconAfter=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
               const factor=t=>Number((t||'').match(/scale\(([^)]+)\)/)?.[1]||NaN);
               const zoomFactor=1/Math.pow(1.2,1.5);
-              if(Math.abs(factor(labelBefore)-1)>.001||Math.abs(factor(labelAfter)-zoomFactor)>.001||
+              const viewportScale=await page.evaluate(()=>{
+                const r=document.querySelector('#map').getBoundingClientRect(),v=document.querySelector('#map').viewBox.baseVal;
+                return Math.min(r.width/v.width,r.height/v.height);
+              });
+              if(Math.abs(factor(labelBefore)-1/viewportScale)>.001||
+                Math.abs(factor(labelAfter)-zoomFactor/viewportScale)>.001||
                 Math.abs(factor(iconBefore)-1)>.001||Math.abs(factor(iconAfter)-zoomFactor)>.001)
-                throw new Error(vp.name+' inverse zoom marker scaling failed: '+JSON.stringify({labelBefore,labelAfter,iconBefore,iconAfter}));
+                throw new Error(vp.name+' inverse zoom marker scaling failed: '+JSON.stringify({labelBefore,labelAfter,iconBefore,iconAfter,viewportScale}));
 
               await page.locator('#world [data-facility-id="research"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
               const facilityDetail=await page.locator('#detail').textContent();
