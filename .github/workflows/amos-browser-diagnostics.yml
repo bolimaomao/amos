@@ -103,7 +103,7 @@ jobs:
                 await page.screenshot({path:'diagnostics/'+vp.name+'-factory-interior.png',fullPage:true});
                 factoryTest={outer,inner};
                 for(const [name,v] of [['exterior',outer],['interior',inner]]){
-                  if(!v.label.includes('FACTORY')||v.children<1||v.bbox.width<500||v.bbox.height<300||!v.command)throw new Error(vp.name+' factory '+name+' map failed to render: '+JSON.stringify(v));
+                  if(!v.label.includes('HEAVY INDUSTRIAL')||v.children<1||v.bbox.width<500||v.bbox.height<300||!v.command)throw new Error(vp.name+' factory '+name+' map failed to render: '+JSON.stringify(v));
                 }
               }else throw new Error(vp.name+' factory marker missing');
               await page.locator('#sceneBreadcrumb button').first().click({force:true});
