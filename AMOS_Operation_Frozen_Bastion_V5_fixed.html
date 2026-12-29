@@ -850,34 +850,35 @@ function drawTerrain(){
 
 function drawFortificationSymbol(g,x,y,type,name,z){
  z=z||1;
+ const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y},icon);
  const heavy=["bunker","heavy","cp"].includes(type),artillery=["art","coast","mortar","flak"].includes(type);
  const stroke=type==="at"||type==="cp"||type==="coast"||type==="art"||type==="flak"?"#e9c56c":"#9bc4d6";
  const fill=heavy?"#253944":"#172b38";
  if(type==="bunker"||type==="heavy"){
   const w=(type==="heavy"?34:27)*z,h=(type==="heavy"?25:19)*z;
-  svg("path",{d:`M${x-w*.72} ${y+h*.38} L${x-w*.58} ${y-h*.42} L${x-w*.28} ${y-h*.68} L${x+w*.38} ${y-h*.68} L${x+w*.66} ${y-h*.32} L${x+w*.72} ${y+h*.4}Z`,fill:"#52636a",stroke:"#a8bac0","stroke-width":1.4*z},g);
-  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2*z,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("rect",{x:x-w*.27,y:y-h*.08,width:w*.54,height:h*.22,fill:"#07131b",stroke:"#9fb5bf","stroke-width":1*z},g);
-  svg("line",{x1:x-w*.4,y1:y+h*.34,x2:x+w*.4,y2:y+h*.34,stroke:"#718994","stroke-width":2*z},g);
-  if(type==="heavy")svg("path",{d:`M${x-w*.6} ${y-h*.6} L${x-w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*.6}`,fill:"none",stroke:"#c0cbd0","stroke-width":2*z},g);
+  svg("path",{d:`M${x-w*.72} ${y+h*.38} L${x-w*.58} ${y-h*.42} L${x-w*.28} ${y-h*.68} L${x+w*.38} ${y-h*.68} L${x+w*.66} ${y-h*.32} L${x+w*.72} ${y+h*.4}Z`,fill:"#52636a",stroke:"#a8bac0","stroke-width":1.4*z},icon);
+  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2*z,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("rect",{x:x-w*.27,y:y-h*.08,width:w*.54,height:h*.22,fill:"#07131b",stroke:"#9fb5bf","stroke-width":1*z},icon);
+  svg("line",{x1:x-w*.4,y1:y+h*.34,x2:x+w*.4,y2:y+h*.34,stroke:"#718994","stroke-width":2*z},icon);
+  if(type==="heavy")svg("path",{d:`M${x-w*.6} ${y-h*.6} L${x-w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*.6}`,fill:"none",stroke:"#c0cbd0","stroke-width":2*z},icon);
  }else if(type==="op"){
-  svg("path",{d:`M${x} ${y-13*z} L${x+12*z} ${y+9*z} L${x-12*z} ${y+9*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("circle",{cx:x,cy:y-2*z,r:3*z,fill:stroke},g);
+  svg("path",{d:`M${x} ${y-13*z} L${x+12*z} ${y+9*z} L${x-12*z} ${y+9*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("circle",{cx:x,cy:y-2*z,r:3*z,fill:stroke},icon);
  }else if(type==="mg"){
-  svg("path",{d:`M${x-13*z} ${y+7*z} L${x-10*z} ${y-7*z} L${x+10*z} ${y-7*z} L${x+13*z} ${y+7*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("circle",{cx:x,cy:y-1*z,r:5*z,fill:"#07131b",stroke:stroke,"stroke-width":1.5*z},g);
-  svg("path",{d:`M${x} ${y-1*z} L${x+17*z} ${y-8*z}`,stroke:stroke,"stroke-width":3*z},g);
+  svg("path",{d:`M${x-13*z} ${y+7*z} L${x-10*z} ${y-7*z} L${x+10*z} ${y-7*z} L${x+13*z} ${y+7*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("circle",{cx:x,cy:y-1*z,r:5*z,fill:"#07131b",stroke:stroke,"stroke-width":1.5*z},icon);
+  svg("path",{d:`M${x} ${y-1*z} L${x+17*z} ${y-8*z}`,stroke:stroke,"stroke-width":3*z},icon);
  }else if(type==="at"){
-  svg("path",{d:`M${x-12*z} ${y-8*z} L${x+12*z} ${y+8*z} M${x+12*z} ${y-8*z} L${x-12*z} ${y+8*z}`,stroke:stroke,"stroke-width":3*z},g);
-  svg("circle",{cx:x,cy:y,r:4*z,fill:fill,stroke:stroke,"stroke-width":1.5*z},g);
+  svg("path",{d:`M${x-12*z} ${y-8*z} L${x+12*z} ${y+8*z} M${x+12*z} ${y-8*z} L${x-12*z} ${y+8*z}`,stroke:stroke,"stroke-width":3*z},icon);
+  svg("circle",{cx:x,cy:y,r:4*z,fill:fill,stroke:stroke,"stroke-width":1.5*z},icon);
  }else if(artillery){
-  svg("circle",{cx:x,cy:y,r:12*z,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("circle",{cx:x,cy:y,r:6*z,fill:"#0b1720",stroke:stroke,"stroke-width":1.2*z},g);
-  svg("path",{d:`M${x} ${y} L${x+19*z} ${y-13*z}`,stroke:stroke,"stroke-width":4*z,"stroke-linecap":"round"},g);
-  svg("path",{d:`M${x-10*z} ${y+10*z} L${x-17*z} ${y+17*z} M${x+10*z} ${y+10*z} L${x+17*z} ${y+17*z}`,stroke:"#879ca5","stroke-width":2*z},g);
+  svg("circle",{cx:x,cy:y,r:12*z,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("circle",{cx:x,cy:y,r:6*z,fill:"#0b1720",stroke:stroke,"stroke-width":1.2*z},icon);
+  svg("path",{d:`M${x} ${y} L${x+19*z} ${y-13*z}`,stroke:stroke,"stroke-width":4*z,"stroke-linecap":"round"},icon);
+  svg("path",{d:`M${x-10*z} ${y+10*z} L${x-17*z} ${y+17*z} M${x+10*z} ${y+10*z} L${x+17*z} ${y+17*z}`,stroke:"#879ca5","stroke-width":2*z},icon);
  }else if(type==="cp"){
-  svg("rect",{x:x-14*z,y:y-12*z,width:28*z,height:24*z,rx:2*z,fill:"#263c48",stroke:stroke,"stroke-width":2.2*z},g);
-  svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},g);
+  svg("rect",{x:x-14*z,y:y-12*z,width:28*z,height:24*z,rx:2*z,fill:"#263c48",stroke:stroke,"stroke-width":2.2*z},icon);
+  svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},icon);
   label(g,x,y+4*z,"C",9*z,stroke);
  }
  if(layers.labels)label(g,x,y+(type==="heavy"?30:25)*z,name,8*z,"#b5cbd5","middle");
@@ -914,8 +915,8 @@ function drawFrontControl(time){
  defenseSites.forEach((p,i)=>{
   const owner=defenseSiteControl(p,time);
   const node=svg("g",{"data-control-site":p.n,"data-control-owner":owner},g);
-  const k=markerCounterScale();
-  svg("circle",{cx:p.x,cy:p.y,r:8*k,fill:"none",stroke:color[owner],"stroke-width":2*k,"stroke-dasharray":owner==="contested"?"2 2":"none",opacity:.9},node);
+  const icon=svg("g",{"data-counter-icon":"frontline","data-counter-x":p.x,"data-counter-y":p.y},node);
+  svg("circle",{cx:p.x,cy:p.y,r:8,fill:"none",stroke:color[owner],"stroke-width":2,"stroke-dasharray":owner==="contested"?"2 2":"none",opacity:.9},icon);
  });
 }
 function drawDefenses(time){
@@ -1207,9 +1208,11 @@ function drawUnit(u,time,g){
  if(s.hidden)return;
   if(s.dead){
   if(!layers.losses)return;
-  svg("path",{"data-unit-id":u.id,"data-unit-state":s.state,d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},g);
-  svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},g);
-  if(layers.labels)label(g,x,y+24,u.name+" · 失能",8,"#ff8585");
+  const wreck=svg("g",{"data-unit-id":u.id,"data-unit-state":s.state},g);
+  const icon=svg("g",{"data-counter-icon":"unit-wreck","data-counter-x":x,"data-counter-y":y},wreck);
+  svg("path",{d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},icon);
+  svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},icon);
+  if(layers.labels)label(wreck,x,y+24,u.name+" · 失能",8,"#ff8585");
   return;
  }
  const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
