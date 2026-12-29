@@ -2849,6 +2849,8 @@ function selectItem(item){
    <div class="stat"><span>设施编号</span><b>${f.id.toUpperCase()}</b></div>
    <div class="stat"><span>设施等级</span><b>${f.level||"一级"}</b></div>
    <div class="stat"><span>当前状态</span><b>${facilityState(f,t)}</b></div>
+   <div class="stat"><span>当前控制方</span><b>${facilityControl(f,t).label}</b></div>
+   <div class="stat"><span>战役节点</span><b>接敌 D+${facilityCampaign[f.id]?.contact??"—"} / 主战 D+${facilityCampaign[f.id]?.assault||"—"} / 结局 D+${facilityCampaign[f.id]?.finish??"—"}</b></div>
    <div class="stat"><span>示意坐标</span><b>${f.x}, ${f.y}</b></div>
    <hr style="border:0;border-top:1px solid #263747"><p>${f.desc}</p>
    <div class="tag">战役攻防记录</div>
