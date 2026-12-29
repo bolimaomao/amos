@@ -441,6 +441,45 @@ const chapters=[
 ];
 
 chapters.sort((a,b)=>a.t-b.t);
+/* Step 3 dated operational event log. V5 headline chapters remain intact. */
+const campaignPhases=[
+ {from:1,to:30,name:"登陆与外围防线崩溃"},
+ {from:31,to:65,name:"纵深防御与战略设施争夺"},
+ {from:66,to:105,name:"战线稳定与长期消耗"},
+ {from:106,to:145,name:"AMOS 战略反攻准备"},
+ {from:146,to:180,name:"全面反攻与多战线变化"},
+ {from:181,to:210,name:"最终决战与战役收尾"}
+];
+const campaignOperations=[
+ {day:4,title:"外围雷达与海岸巡逻",result:"确认敌军运输编队分成多个登陆方向，外围警戒进入实战状态。"},
+ {day:12,title:"多滩头登陆波次",result:"多个接触点同时出现，防线通信与预备队调度承压。"},
+ {day:20,title:"机场与通信节点争夺",result:"机场保留有限起降能力，北部通信网络降级但未完全瘫痪。"},
+ {day:28,title:"外围后卫掩护撤收",result:"主力向纵深收缩，敌军推进受到道路破坏和局部抵抗拖延。"},
+ {day:36,title:"纵深预备队接防",result:"防线由零散据点转为相互支援的纵深支撑区。"},
+ {day:44,title:"核电站外围警戒战",result:"敌军未能快速突入核心区，能源设施仍维持降级运行。"},
+ {day:53,title:"工厂设备撤运与破坏",result:"部分设备成功撤离，无法撤运的关键机床被破坏。"},
+ {day:61,title:"弹药库外围第二道防御",result:"弹药库主体获得短暂准备时间，但外围纵深进一步缩小。"},
+ {day:70,title:"爆炸后的战区重组",result:"双方均暂时失去连续推进能力，新的缺口与孤立区出现。"},
+ {day:79,title:"炮兵阵地反复争夺",result:"部分炮位数次易手，中央通道处于间歇性火力封锁之下。"},
+ {day:89,title:"夜间侦察与小规模袭扰",result:"双方获得局部情报，但未形成足以改变全线的突破。"},
+ {day:99,title:"伤员后送与阵地轮换",result:"战线维持稳定，局部火力密度下降但防御连续性改善。"},
+ {day:110,title:"反攻预备队集结",result:"装甲、步兵和炮兵预备队分批进入隐蔽集结区。"},
+ {day:119,title:"装备修复与弹药盘点",result:"可用装备数量有限恢复，补给缺口仍约束反攻规模。"},
+ {day:128,title:"多轴线路线侦察",result:"形成西侧山脊、东南谷地和中央通道等备选进攻路线。"},
+ {day:138,title:"反攻佯动与火力校准",result:"敌军被迫分散警戒，AMOS 获得多方向行动窗口。"},
+ {day:150,title:"多方向反攻展开",result:"敌军多个防区同时受到压力，难以集中预备队。"},
+ {day:159,title:"装甲先导突破",result:"AMOS 获得局部纵深，但侧翼火力点仍威胁通道。"},
+ {day:168,title:"炮兵压制与侧翼清剿",result:"进攻通道逐步稳定，后续梯队得以跟进。"},
+ {day:176,title:"东南战线合围推进",result:"敌军退路受到多方向威胁，狼牙峰外围形成新接触线。"},
+ {day:184,title:"最终防御带接触",result:"最终防御带位置得到确认，主攻暂缓等待后续梯队。"},
+ {day:192,title:"指挥通信节点争夺",result:"敌军跨区域协同能力下降，但仍保有局部反击力量。"},
+ {day:200,title:"敌军解围行动",result:"解围行动未能恢复稳定通道，包围圈继续收紧。"},
+ {day:207,title:"最终突击与抵抗瓦解",result:"有组织抵抗逐步瓦解，零散抵抗和逃散仍需清理。"},
+ {day:210,title:"战役终局与战场接管",result:"南极战役结束，战区进入长期恢复与安全接管阶段。"}
+];
+function campaignPhaseAtDay(day){return campaignPhases.find(p=>day>=p.from&&day<=p.to)||campaignPhases[campaignPhases.length-1];}
+function campaignOperationAtDay(day){return [...campaignOperations].reverse().find(e=>day>=e.day)||campaignOperations[0];}
+
 const intermissions=[
  {a:22,b:25,name:"外围战线重组"},
  {a:34,b:37,name:"纵深阵地整补"},
@@ -3219,11 +3258,12 @@ function updateUI(){
  if(t>=63)inherited.push("弹药库爆炸：炮兵与装甲弹药保障下降");
  if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
  const story=campaignNarrativeAt(t),locationCounts=campaignControlCounts(t);
- $("eventline").textContent=ch.name+" ｜ "+story+
+ const campaignDay=campaignDayFromLegacy(t),phase=campaignPhaseAtDay(campaignDay),operation=campaignOperationAtDay(campaignDay);
+ $("eventline").textContent="【"+phase.name+"】 "+operation.title+" ｜ "+ch.name+" ｜ "+story+
   " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
   " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
   (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
- $("eventline").title=ch.desc;
+ $("eventline").title=operation.result+"\n"+ch.desc;
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
