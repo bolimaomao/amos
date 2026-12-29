@@ -966,7 +966,9 @@ function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
   svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},icon);
   label(g,x,y+4*z,"C",9*z,stroke);
  }
- if(layers.labels&&(mapLOD()==="local"||selected?.kind==="defense"&&selected.data.n===siteName)){
+ const selectedSite=selected?.kind==="defense"&&selected.data.n===siteName;
+ const showSiteLabel=layers.labels&&(selectedSite||(mapLOD()==="local"&&(!siteName||labelPos)));
+ if(showSiteLabel){
   const k=markerCounterScale(),pos=labelPos||{x,y:y+(type==="heavy"?30:25)*z*k,anchor:"middle"};
   if(labelPos&&Math.abs(labelPos.x-x)>4/(scale*mapViewportScale()))
    svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5/(scale*mapViewportScale()),stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
@@ -1087,8 +1089,12 @@ function drawDefenses(time){
  });
 }
 function defenseLabelPositions(){
- const placed=[],result=new Map();
- const ordered=[...defenseSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
+ const placed=[],result=new Map(),vb=$("map").viewBox.baseVal;
+ const visibleSites=defenseSites.filter(p=>{
+  const sx=tx+p.x*scale,sy=ty+p.y*scale;
+  return sx>=-30&&sx<=vb.width+30&&sy>=-30&&sy<=vb.height+30;
+ });
+ const ordered=[...visibleSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
  ordered.forEach(p=>{
   const inv=1/(scale*mapViewportScale()),width=Math.max(44,p.n.length*8+10)*inv,height=20*inv,pad=4*inv;
   /* Candidate offsets are tried from nearest to farthest; displaced labels receive a leader line. */
@@ -1106,7 +1112,10 @@ function defenseLabelPositions(){
   for(const c of candidates){
    const left=c.anchor==="start"?c.x-3*inv:c.anchor==="end"?c.x-width+3*inv:c.x-width/2;
    const rect={left,right:left+width,top:c.y-10*inv,bottom:c.y+10*inv};
-   if(placed.every(q=>rect.right+pad<q.left||rect.left-pad>q.right||rect.bottom+pad<q.top||rect.top-pad>q.bottom)){
+   const screenLeft=rect.left*scale+tx,screenRight=rect.right*scale+tx;
+   const screenTop=rect.top*scale+ty,screenBottom=rect.bottom*scale+ty;
+   const inside=screenLeft>=2&&screenRight<=vb.width-2&&screenTop>=2&&screenBottom<=vb.height-2;
+   if(inside&&placed.every(q=>rect.right+pad<q.left||rect.left-pad>q.right||rect.bottom+pad<q.top||rect.top-pad>q.bottom)){
     placed.push(rect);result.set(p.n,c);break;
    }
   }
