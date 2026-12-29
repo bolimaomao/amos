@@ -1003,7 +1003,7 @@ function unitState(u,time,freezeDead=true){
  if(time>=82&&u.name.startsWith("港区防卫群")){dead=true;state="造船厂失守";}
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
- if(u.route&&u.faction!=="amos"&&time<u.moveStart)return {x:u.route[0][0],y:u.route[0][1],state:u.insertion==="airdrop"?"空中接近 / 尚未投放":"海上接近 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
+ if(u.route&&u.faction!=="amos"&&!dead&&time<u.moveStart)return {x:u.route[0][0],y:u.route[0][1],state:u.insertion==="airdrop"?"空中接近 / 尚未投放":"海上接近 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
  /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
  const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&!u.insertion&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
  if(wolfEnemy&&time>=88&&!dead){
@@ -1065,7 +1065,7 @@ function unitState(u,time,freezeDead=true){
   state=time<97?"预备队集结 / 向出发地域靠拢":time<depart?"完成集结 / 等待投入":time<arrival?"预备队投入战场 / 沿内陆路线推进":time<120?"抵达指挥区外围 / 展开攻坚阵地":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
- if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route&&u.moveStart<35){
+ if(u.faction!=="amos"&&!enemyHQ&&!dead&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route&&u.moveStart<35){
   const id=Number(String(u.id).replace("U-",""))||1;
   const east=u.x>900;
   const beach=east?[1080,clamp(u.y,185,430)+(id%3-1)*13]:[clamp(u.x,105,1080),112+(id%4)*11];
