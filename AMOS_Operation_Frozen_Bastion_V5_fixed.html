@@ -522,6 +522,16 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    }
   }
   return {sampledUnits:sample.length,step:.25,maxJump,worst};
+ },
+ congestionAudit(){
+  return [20,40,65,90,110,119].map(time=>{
+   const cells=new Map();let visible=0;
+   units.forEach(u=>{const s=unitState(u,time);if(s.dead||s.hidden)return;visible++;
+    const key=Math.floor(s.x/30)+":"+Math.floor(s.y/30);
+    cells.set(key,(cells.get(key)||0)+1);
+   });
+   return {time,visible,occupiedCells:cells.size,maxCellOccupancy:Math.max(0,...cells.values())};
+  });
  }
 });
 
