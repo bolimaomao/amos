@@ -1089,19 +1089,22 @@ function defenseLabelPositions(){
  const placed=[],result=new Map();
  const ordered=[...defenseSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
  ordered.forEach(p=>{
-  const inv=1/(scale*mapViewportScale()),width=Math.max(44,p.n.length*8+10)*inv,height=16*inv,pad=4*inv;
-  const candidates=[
-   {x:p.x,y:p.y-27*inv,anchor:"middle"},
-   {x:p.x,y:p.y+34*inv,anchor:"middle"},
-   {x:p.x+30*inv,y:p.y+4*inv,anchor:"start"},
-   {x:p.x-30*inv,y:p.y+4*inv,anchor:"end"},
-   {x:p.x+24*inv,y:p.y-23*inv,anchor:"start"},
-   {x:p.x-24*inv,y:p.y-23*inv,anchor:"end"}
+  const inv=1/(scale*mapViewportScale()),width=Math.max(44,p.n.length*8+10)*inv,height=20*inv,pad=4*inv;
+  const offsets=[
+   [0,-27,"middle"],[0,34,"middle"],[30,4,"start"],[-30,4,"end"],
+   [24,-23,"start"],[-24,-23,"end"],[24,30,"start"],[-24,30,"end"],
+   [0,-50,"middle"],[0,56,"middle"],[52,0,"start"],[-52,0,"end"],
+   [48,-40,"start"],[-48,-40,"end"],[48,42,"start"],[-48,42,"end"],
+   [0,-80,"middle"],[0,86,"middle"],[80,0,"start"],[-80,0,"end"],
+   [80,-40,"start"],[-80,-40,"end"],[80,45,"start"],[-80,45,"end"],
+   [40,-80,"start"],[-40,-80,"end"],[40,86,"start"],[-40,86,"end"],
+   [100,-15,"start"],[-100,-15,"end"]
   ];
+  const candidates=offsets.map(([dx,dy,anchor])=>({x:p.x+dx*inv,y:p.y+dy*inv,anchor}));
   for(const c of candidates){
    const left=c.anchor==="start"?c.x-3*inv:c.anchor==="end"?c.x-width+3*inv:c.x-width/2;
-   const rect={left,right:left+width,top:c.y-height,bottom:c.y+3*inv};
-   if(placed.every(q=>rect.right+pad<q.left||rect.left-pad>q.right||rect.bottom+3*inv<q.top||rect.top-3*inv>q.bottom)){
+   const rect={left,right:left+width,top:c.y-10*inv,bottom:c.y+10*inv};
+   if(placed.every(q=>rect.right+pad<q.left||rect.left-pad>q.right||rect.bottom+pad<q.top||rect.top-pad>q.bottom)){
     placed.push(rect);result.set(p.n,c);break;
    }
   }
