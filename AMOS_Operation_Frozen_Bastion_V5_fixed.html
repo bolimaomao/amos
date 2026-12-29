@@ -510,10 +510,11 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    lateReserveTimeline:units.filter(u=>u.name.startsWith("AMOS 重整突击群")).map(u=>({
     id:u.id,states:[91,94,98,110,118].map(time=>({time,state:unitState(u,time).state}))})),
    lossPersistence:units.filter(u=>u.combatEnd>u.combatStart).map(u=>{
-    const before=unitCombatPower(u,Math.max(u.combatStart,u.combatEnd-.1));
-    const after=unitCombatPower(u,Math.min(120,u.combatEnd+3));
-    return {id:u.id,before,after,personnelBefore:unitPersonnelLoss(u,Math.max(u.combatStart,u.combatEnd-.1)),
-     personnelAfter:unitPersonnelLoss(u,Math.min(120,u.combatEnd+3))};
+    const beforeTime=Math.min(120,Math.max(u.combatStart,u.combatEnd-.1));
+    const afterTime=Math.min(120,u.combatEnd+3);
+    const before=unitCombatPower(u,beforeTime),after=unitCombatPower(u,afterTime);
+    return {id:u.id,before,after,personnelBefore:unitPersonnelLoss(u,beforeTime),
+     personnelAfter:unitPersonnelLoss(u,afterTime)};
    }).filter(x=>x.after>x.before||x.personnelAfter<x.personnelBefore),
    plans};
  },
