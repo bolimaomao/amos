@@ -28,15 +28,17 @@ Six scheduled supply movements now travel along distinct multi-point routes:
 - Southern fleet fuel convoy.
 - Wolf Ridge counteroffensive resupply column.
 
-Convoys are visible as moving vehicle groups with route traces, progress and delivery windows. Route interruptions are represented in route-integrity state rather than teleporting a convoy to its destination.
+Convoys are visible as moving vehicle groups with route traces, progress and delivery windows. If a route is interdicted, the convoy's progress pauses and resumes when the route reopens; it does not continue moving through a blocked corridor or teleport to its destination.
 
 ### Facility damage and repair
 
-Four engineering/maintenance operations move to damaged transport or industrial nodes:
+Six engineering/maintenance operations move to damaged transport or industrial nodes:
 - North road clearance and repair.
 - Factory power and machine-shop recovery.
 - Eastern route clearance.
 - Wolf Ridge road repair.
+- Eastern fuel-transfer pipeline repair.
+- Southern port crane and cargo-loading repair.
 
 Repairs improve route/industrial usability in the deterministic logistics state. They do not reverse destroyed facilities or restore the original strategic capacity of the ammunition depot, factory or port.
 
