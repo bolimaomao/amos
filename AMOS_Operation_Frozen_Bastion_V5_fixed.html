@@ -38,6 +38,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 1
 #map:active{cursor:grabbing}
 .map-tools{position:absolute;top:12px;left:12px;display:flex;gap:5px;flex-wrap:wrap;max-width:85%}
 .map-tools button{font-size:10px;background:#101d29ee}
+#lodBadge{position:absolute;top:12px;right:12px;z-index:4;padding:5px 8px;border:1px solid #344b5d;border-radius:4px;background:rgba(7,17,25,.88);color:#b9d5e5;font-size:10px;letter-spacing:.3px;pointer-events:none}
 #maplabel{position:absolute;left:15px;bottom:12px;font-size:10px;color:#8298a9;pointer-events:none;text-shadow:0 1px 4px black}
 #eventtoast{position:absolute;top:62px;left:50%;transform:translateX(-50%);background:#111d29ef;border:1px solid #496174;padding:9px 15px;border-radius:5px;font-size:12px;max-width:85%;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;z-index:5}
 #eventtoast.show{opacity:1}
@@ -164,6 +165,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <g id="world"></g>
  </svg>
 
+ <div id="lodBadge">战略态势 · 远景</div>
  <div class="map-tools">
   <button id="zoomIn">＋</button><button id="zoomOut">－</button>
   <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="soundToggle" aria-pressed="false">音效：关</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button><button id="enemyHQAction" style="display:none">进入敌方指挥部</button>
@@ -231,6 +233,46 @@ const layers={
  units:true,defenses:true,obstacles:true,territory:true,
  routes:true,facilities:true,combat:true,assets:true,losses:true,labels:true
 };
+let currentMapLOD="strategic";
+const mapRegions=[
+ {id:"north",name:"北部沿岸防区",short:"北岸",center:[260,175]},
+ {id:"west",name:"西部外围防区",short:"西翼",center:[260,380]},
+ {id:"central",name:"中央纵深地带",short:"中央",center:[600,405]},
+ {id:"east",name:"东部登陆区域",short:"东岸",center:[900,300]},
+ {id:"ammo",name:"中央弹药库防区",short:"弹药库",center:[580,225]},
+ {id:"factory",name:"重型工厂防区",short:"工厂",center:[850,535]},
+ {id:"port",name:"南部港区防线",short:"港区",center:[1010,250]},
+ {id:"wolf",name:"狼牙峰纵深阵地",short:"狼牙峰",center:[680,625]}
+];
+function regionForPoint(p){
+ const x=p.x,y=p.y;
+ if(x>=880&&y<390)return "port";
+ if(x>=740&&y>=450&&y<650)return "factory";
+ if(x>=450&&x<=720&&y<330)return "ammo";
+ if(y>=500)return "wolf";
+ if(x>=780&&y<450)return "east";
+ if(x>=410&&x<=800&&y>=330&&y<500)return "central";
+ if(x<410&&y>=280&&y<500)return "west";
+ return "north";
+}
+function mapLOD(){return scene==="strategic"?currentMapLOD:"local";}
+function updateLODUI(){
+ const node=$("lodBadge");if(!node)return;
+ const names={strategic:"战略态势 · 远景",regional:"区域防御 · 中景",local:"局部战斗 · 近景"};
+ node.textContent=names[mapLOD()]||names.strategic;
+}
+function syncMapLOD(skipRender=false){
+ let next=currentMapLOD;
+ if(scene!=="strategic")next="local";
+ else if(currentMapLOD==="strategic"&&scale>=1.12)next="regional";
+ else if(currentMapLOD==="regional"&&scale<.92)next="strategic";
+ else if(currentMapLOD==="regional"&&scale>=2.15)next="local";
+ else if(currentMapLOD==="local"&&scale<1.85)next="regional";
+ const changed=next!==currentMapLOD;
+ currentMapLOD=next;
+ updateLODUI();
+ if(changed&&!skipRender){render();applyTransform();}
+}
 const colors={amos:"#48aaff",mil:"#ff6268",origin:"#c17aff",neutral:"#b5c4d0"};
 const factionName={amos:"AMOS 防卫军",mil:"军方远征军",origin:"Origin 作战部队"};
 
@@ -254,8 +296,13 @@ function counterTransform(x,y){
  return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
 }
 function label(parent,x,y,value,size=11,color="#b7c8d5",anchor="middle"){
- const node=svg("text",{x,y,fill:color,"font-size":size,"text-anchor":anchor,
-  transform:counterTransform(x,y),"data-counter-scaled":"true"},parent);
+ const groupNode=svg("g",{x,y,transform:counterTransform(x,y),"data-counter-scaled":"true","data-map-label":"true"},parent);
+ groupNode.style.pointerEvents="none";
+ const width=Math.max(12,Array.from(String(value)).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?1:.58),0)*size*.92+8);
+ const height=size*1.55+4;
+ const left=anchor==="start"?x-3:anchor==="end"?x-width+3:x-width/2;
+ svg("rect",{x:left,y:y-size*1.18,width,height,rx:3,fill:"#07121b",opacity:.84,stroke:"#385064","stroke-width":.65},groupNode);
+ const node=svg("text",{x,y,fill:color,"font-size":size,"text-anchor":anchor,"paint-order":"stroke","stroke":"#07121b","stroke-width":.8},groupNode);
  node.textContent=value;
  return node;
 }
@@ -266,8 +313,13 @@ function toast(message){
  clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>node.classList.remove("show"),2400);
 }
-function resetCamera(){
- scale=1;tx=0;ty=0;applyTransform();
+function resetCamera(skipRender=false){
+ const oldLOD=currentMapLOD;
+ scale=1;tx=0;ty=0;
+ currentMapLOD=scene==="strategic"?"strategic":"local";
+ updateLODUI();
+ if(oldLOD!==currentMapLOD&&!skipRender){render();applyTransform();}
+ else applyTransform();
 }
 function applyTransform(){
  world.setAttribute("transform",`translate(${tx} ${ty}) scale(${scale})`);
@@ -290,10 +342,12 @@ function zoom(f,cx,cy){
  tx=cx-(cx-tx)*scale/old;
  ty=cy-(cy-ty)*scale/old;
  applyTransform();
+ syncMapLOD();
 }
 function focus(x,y,z){
  const vb=$("map").viewBox.baseVal;
  scale=z;tx=vb.width/2-x*z;ty=vb.height/2-y*z;applyTransform();
+ syncMapLOD();
 }
 
 /* ======================================================
@@ -848,7 +902,7 @@ function drawBase(){
  }
 }
 function drawTerrain(){
- if(!layers.labels)return;
+ if(!layers.labels||mapLOD()!=="strategic")return;
  const g=group(world,"labels");
  [[170,390,"北部沿岸防区"],[390,330,"西部外围防区"],[600,350,"中央纵深地带"],[900,360,"东部登陆区域"],[600,120,"北部冰原通道"],[680,600,"狼牙峰方向"],[1010,115,"东部沿岸"],[270,560,"南部核心区"]].forEach(a=>label(g,a[0],a[1],a[2],11,"#849aaa"));
 }
