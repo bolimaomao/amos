@@ -1115,7 +1115,7 @@ function defenseLabelPositions(){
    const rect={left,right:left+width,top:c.y-10*inv,bottom:c.y+10*inv};
    const screenLeft=rect.left*scale+tx,screenRight=rect.right*scale+tx;
    const screenTop=rect.top*scale+ty,screenBottom=rect.bottom*scale+ty;
-   const inside=screenLeft>=2&&screenRight<=vb.width-2&&screenTop>=2&&screenBottom<=vb.height-2;
+   const inside=screenLeft>=24&&screenRight<=vb.width-24&&screenTop>=24&&screenBottom<=vb.height-24;
    if(inside&&placed.every(q=>rect.right+pad<q.left||rect.left-pad>q.right||rect.bottom+pad<q.top||rect.top-pad>q.bottom)){
     placed.push(rect);result.set(p.n,c);break;
    }
