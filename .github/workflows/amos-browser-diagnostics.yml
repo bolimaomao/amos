@@ -92,6 +92,36 @@ jobs:
               });
               if(!reserveLifecycle.length)throw new Error(vp.name+' reserve formations were not identified');
 
+              /* Phase 5 Step 5: sustained engagements, artillery suppression, recurring control contests,
+                 persistent craters, monotonic casualties and reversible battlefield reconstruction. */
+              const battleAudit = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.battleAudit());
+              const expectedNorthControl = ['amos','mil','amos','mil'];
+              const actualNorthControl = battleAudit.northControl.map(x=>x.owner);
+              const craterCounts = battleAudit.sampleDays.map(x=>x.craters);
+              if(battleAudit.engagementCount<9||battleAudit.phases.some(x=>!x.ordered||x.impactCount<2)||
+                battleAudit.repeatedContests.length<3||battleAudit.nonMonotonicLoss!==0||
+                battleAudit.nonMonotonicPower!==0||!battleAudit.artilleryNoInstantDeaths||
+                JSON.stringify(actualNorthControl)!==JSON.stringify(expectedNorthControl)||
+                craterCounts.some((x,i)=>i&&x<craterCounts[i-1]))
+                throw new Error(vp.name+' sustained battle / artillery / position contest / casualty persistence failed: '+JSON.stringify(battleAudit));
+              const battleTimes = [14.4,18,30,45,60,75,90,105,119];
+              const battleForward = await page.evaluate(times => {
+                const d=window.__amosCampaignTimeDiagnostics;
+                return times.map(t=>({time:t,fronts:d.battlefrontSnapshot(t),units:d.movementSnapshot(t)}));
+              },battleTimes);
+              const battleReverse = await page.evaluate(times => {
+                const d=window.__amosCampaignTimeDiagnostics;
+                return times.slice().reverse().map(t=>({time:t,fronts:d.battlefrontSnapshot(t),units:d.movementSnapshot(t)})).reverse();
+              },battleTimes);
+              if(JSON.stringify(battleForward)!==JSON.stringify(battleReverse))
+                throw new Error(vp.name+' sustained battle state changed after reverse timeline scrubbing');
+              const artilleryNoWipe = await page.evaluate(() => {
+                const d=window.__amosCampaignTimeDiagnostics;
+                const before=d.movementSnapshot(14.4),after=d.movementSnapshot(17.4);
+                return before.filter(x=>x.dead).length===after.filter(x=>x.dead).length;
+              });
+              if(!artilleryNoWipe)throw new Error(vp.name+' artillery preparation caused an unexplained instant unit disappearance');
+
               const operationAudit = await page.evaluate(() => {
                 const d=window.__amosCampaignTimeDiagnostics,ops=d.operations;
                 return {
