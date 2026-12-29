@@ -807,11 +807,13 @@ function drawDepotExterior(){
    const dead=t>=63;
    drawTacticalUnit(g,p[0],p[1],"amos",dead,"守备分队-"+String(i+1).padStart(2,"0"));
   });
-  const attackers=[[100,390],[160,390],[220,400],[300,410],[360,420],[420,420],[980,285],[1040,265],[900,350]];
-  attackers.forEach((p,i)=>{
-   const dead=t>=63&&i<6;
-   drawTacticalUnit(g,p[0],p[1],i<6?"mil":"origin",dead,(i<6?"军方突击分队-":"Origin 突击分队-")+(i+1));
-  });
+  if(t>=56){
+   const attackers=[[100,390],[160,390],[220,400],[300,410],[360,420],[420,420],[980,285],[1040,265],[900,350]];
+   attackers.forEach((p,i)=>{
+    const dead=t>=63&&i<6;
+    drawTacticalUnit(g,p[0],p[1],i<6?"mil":"origin",dead,(i<6?"军方突击分队-":"Origin 突击分队-")+(i+1));
+   });
+  }
  }
 
  if(t>=63){
@@ -963,6 +965,19 @@ function drawTacticalUnit(parent,x,y,faction,dead,name){
 /* ======================================================
    场景管理
 ====================================================== */
+/* 场景切换后恢复情报面板总览，不能删除 updateUI 依赖的统计节点 */
+function resetDetailOverview(){
+ $("detail").innerHTML=`
+  <div class="big">战役态势总览</div>
+  <p>选择地图上的单位、阵地或战略设施以查看详细信息。</p>
+  <div class="tag">AMOS</div><div class="tag">MILITARY SYMBOLS</div>
+  <hr style="border:0;border-top:1px solid #263747;margin:12px 0">
+  <div class="stat"><span>当前战役阶段</span><b id="infoStage">外围防线部署</b></div>
+  <div class="stat"><span>时间进度</span><b id="infoTime">D+00</b></div>
+  <div class="stat"><span>已失能单位</span><b id="infoLoss">0</b></div>
+  <div class="stat"><span>交战单位</span><b id="infoCombat">0</b></div>
+  <div class="stat"><span>战略设施</span><b>4 处</b></div>`;
+}
 function enterScene(next){
  if(!["strategic","depot-exterior","depot-interior"].includes(next))return;
 
@@ -972,7 +987,7 @@ function enterScene(next){
  pointer=null;
  resetCamera();
 
- $("detail").innerHTML="";
+ resetDetailOverview();
 
  if(scene==="strategic"){
   $("maplabel").textContent="ANTARCTIC CONTINENT · OPERATIONAL MAP · NOT TO SCALE";
@@ -1071,10 +1086,11 @@ function updateUI(){
  const ch=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
  $("timeLabel").textContent=`${fmtDay(t)} · ${Math.round(t)}%`;
  $("range").value=Math.round(t*10);
- $("infoStage").textContent=ch.title;
- $("infoTime").textContent=fmtDay(t);
- $("infoLoss").textContent=countDead(t);
- $("infoCombat").textContent=countCombat(t);
+ const infoStage=$("infoStage"),infoTime=$("infoTime"),infoLoss=$("infoLoss"),infoCombat=$("infoCombat");
+ if(infoStage)infoStage.textContent=ch.title;
+ if(infoTime)infoTime.textContent=fmtDay(t);
+ if(infoLoss)infoLoss.textContent=countDead(t);
+ if(infoCombat)infoCombat.textContent=countCombat(t);
  $("eventline").textContent=ch.name+" —— "+ch.desc;
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
