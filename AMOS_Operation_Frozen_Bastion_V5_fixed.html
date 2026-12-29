@@ -699,6 +699,7 @@ function facilityState(f,time){
   icebreaker:"战役结局：外港破冰船保障站被敌军占领",
   materials:"战役结局：工程储备大量消耗 / 加工场部分受损"
  };
+ if(time>=120&&outcomes[f.id])return outcomes[f.id];
  if(f.id==="ammo"&&time>=63)return "弹药库主体爆炸 / 主体与周边阵地毁灭";
  if(f.id==="airbase"&&time>=24)return "严重受损 / 两条跑道被毁 / 塔台失效";
  if(f.id==="airbase"&&time>=16)return "遭到空袭 / 跑道受损 / 空中支援暂停";
