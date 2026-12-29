@@ -296,8 +296,8 @@ const chapters=[
  {t:63,title:"弹药库爆炸",name:"弹药库守军引爆储存设施，进攻方面军遭到毁灭性打击",desc:"弹药库发生灾难性爆炸。守军与进入爆炸毁伤范围的敌方进攻方面军一同失去作战能力。爆炸冲击摧毁周边阵地和交通节点。",cam:[570,210,2.1]},
  {t:68,title:"战后重组",name:"双方残余部队进入重新部署阶段",desc:"弹药库爆炸造成战线断裂。敌军失去中央进攻方面军，AMOS 也付出惨重代价，残余部队重新建立指挥联系。",cam:[650,390,1.2]},
  {t:72,title:"造船厂攻防",name:"敌军将主攻方向转向南部造船厂",desc:"弹药库战役结束后，敌军开始集中残余力量攻击南部港区。AMOS 岸防阵地与舰队支援力量投入战斗。",cam:[970,240,1.6]},
- {t:76,title:"海上决战",name:"AMOS 残余舰队与敌方海上力量展开决战",desc:"AMOS 剩余舰队试图打击敌军运输和火力支援力量。双方舰艇损失持续增加，港区补给线受到严重破坏。",cam:[1010,110,1.6]},
- {t:82,title:"造船厂覆灭",name:"造船厂最终失守，附近海域成为舰队坟场",desc:"港区防御体系崩溃，船坞和舰船残骸遍布海域。AMOS 失去大部分造船和舰队能力。",cam:[970,240,1.8]},
+ {t:76,title:"海陆联合决战",name:"外港舰队交战与造船厂内部登陆争夺同时进入高潮",desc:"海面上AMOS残余舰艇与敌方护航舰队在外港航道交战；岸上登陆分队已夺取燃料码头和拖船泊位，正沿船坞轨道、吊装区和维修廊道向总装船台推进。双方舰艇与地面部队均持续损失。",cam:[1010,110,1.6]},
+ {t:82,title:"造船厂覆灭",name:"外港舰队决战结束，登陆部队攻入总装船台，造船厂失守",desc:"敌军先控制外港航道、燃料码头和拖船泊位，再沿船坞轨道进入总装船台与维修区。AMOS岸防炮群被持续压制，舰队主力在海上决战中损失殆尽；最后的船坞与港池设施遭到破坏。",cam:[970,240,1.8]},
  {t:86,title:"舰队返场",name:"残存舰队脱离南部港区，重新建立海上联络",desc:"造船厂失守后，少量仍具航行能力的舰艇从港区外围撤出。舰队不再作为完整战斗群行动，而是分批沿南部外海返回集结海域，为后续地面部队提供有限火力与运输支援。",cam:[970,240,1.6]},
  {t:88,title:"纵深行军",name:"AMOS 多支机动纵队离开后方阵地，沿不同通道向狼牙峰推进",desc:"装甲、步兵和炮兵纵队分批出发，先沿西南纵深通道机动，再向狼牙峰两翼展开。战区司令部、通信节点和后勤指挥体系固定留守，不参与前线行军。",cam:[650,620,1.35]},
  {t:92,title:"追击与接敌",name:"AMOS 先头部队追上撤退敌军，后续纵队持续跟进",desc:"敌军分路后撤：北侧残部沿中央通道后撤，东侧部队向西南转向，南部部队试图沿山麓脱离。AMOS 装甲先头、步兵追击群和炮兵支援纵队保持不同速度推进。",cam:[680,620,1.45]},
@@ -442,7 +442,10 @@ const routes=[
  {name:"北岸突破路线",pts:[[130,150],[250,190],[355,240],[470,300],[570,350]],from:8,to:32,owner:"mil"},
  {name:"东部登陆推进路线",pts:[[1080,100],[1010,170],[930,230],[860,300],[790,360]],from:10,to:38,owner:"origin"},
  {name:"AMOS 纵深撤退路线",pts:[[310,270],[390,340],[500,400],[610,455],[680,550]],from:20,to:40,owner:"amos"},
- {name:"弹药库进攻轴线",pts:[[420,190],[465,200],[510,210],[550,210]],from:53,to:63,owner:"mil"},
+ {name:"弹药库北侧破障与主入口攻坚",pts:[[420,110],[450,145],[485,170],[520,195],[550,210]],from:53,to:63,owner:"mil"},
+ {name:"造船厂外港海战航道",pts:[[1180,80],[1120,105],[1060,135],[1010,165],[970,195]],from:70,to:82,owner:"mil"},
+ {name:"造船厂燃料码头登陆路线",pts:[[1190,350],[1150,345],[1110,335],[1080,315],[1050,285]],from:71,to:80,owner:"mil"},
+ {name:"造船厂船坞轨道争夺路线",pts:[[1090,410],[1060,370],[1030,330],[1000,295],[970,260]],from:73,to:82,owner:"origin"},
  {name:"AMOS 西南纵深行军路线",pts:[[350,470],[405,545],[430,620],[555,690],[700,635]],from:88,to:96,owner:"amos"},
  {name:"AMOS 西翼追击与封锁路线",pts:[[350,470],[405,545],[500,575],[540,640],[560,675]],from:92,to:108,owner:"amos"},
  {name:"AMOS 东南翼追击与封锁路线",pts:[[920,410],[850,500],[810,570],[760,635],[730,675]],from:92,to:108,owner:"amos"},
@@ -466,7 +469,9 @@ function addUnit(faction,branch,name,x,y,ex,ey,moveStart,moveEnd,combatStart,com
   isolatedAt:opts.isolatedAt??null,
   facility:opts.facility??null,
   role:opts.role??"作战单位",
-  strength:opts.strength??100
+  strength:opts.strength??100,
+  insertion:opts.insertion??null,
+  route:opts.route??null
  });
 }
 function addFront(faction,prefix,branch,coords,advance,base,combatA,combatB,deadList=[],opts={}){
@@ -510,6 +515,9 @@ addFront("origin","Origin 特遣队","recon",[[1100,330],[1080,370],[1040,410],[
 addFront("origin","Origin 第二作战群","inf",[[1040,135],[1000,130],[960,125],[920,120],[880,120]],[-100,160],10,22,58,[0,2]);
 addFront("origin","Origin 重装分队","armor",[[1100,420],[1080,470],[1060,520],[1040,570]],[-180,-100],30,43,76,[1,3]);
 addFront("origin","Origin 港区支援群","inf",[[1130,220],[1110,270],[1090,320]],[-120,-30],68,78,86,[0,2]);
+addUnit("mil","inf","机场空降破坏分队-01",90,440,315,455,19,23,20,27,null,{facility:"airbase",insertion:"airdrop",role:"空降突击",route:[[90,440],[150,445],[205,450],[260,455],[315,455]]});
+addUnit("mil","inf","机场空降破坏分队-02",110,485,330,490,19.5,24,21,28,null,{facility:"airbase",insertion:"airdrop",role:"空降突击",route:[[110,485],[165,480],[220,480],[275,485],[330,490]]});
+addUnit("mil","recon","机场地面渗透组",145,520,350,515,20,25,22,29,null,{facility:"airbase",insertion:"airdrop",role:"空降后续引导",route:[[145,520],[190,520],[245,515],[300,515],[350,515]]});
 addFront("origin","Origin 狼牙峰侧翼群","inf",[[900,700],[970,680],[1040,660],[1110,640]],[-230,-50],85,90,98,[1,3]);
 
 [
@@ -556,6 +564,7 @@ function pathPosition(points,progress){
 }
 function baseUnitPosition(u,time){
  const p=activeProgress(u.moveStart,u.moveEnd,time,u);
+ if(u.route&&u.route.length>1)return pathPosition(u.route,smooth(p));
  return [mix(u.x,u.ex,smooth(p)),mix(u.y,u.ey,smooth(p))];
 }
 function wolfRetreatRoute(u,start){
@@ -654,7 +663,7 @@ function unitState(u,time){
   state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<108?"抵达指挥区外围 / 建立攻击阵地":time<120?"开始攻坚 / 逐步拆除通信与指挥设施":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
- if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"){
+ if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route){
   const id=Number(String(u.id).replace("U-",""))||1;
   const landAt=Math.max(3,u.moveStart-2.4+(id%3)*.22),landEnd=landAt+1.55,advanceEnd=landEnd+2.6;
   const east=u.x>900;
@@ -673,60 +682,44 @@ function unitState(u,time){
    return {x,y,state:"建立滩头阵地 / 向内陆推进",dead:false,surrendered:false,escaped:false,combat:false,moving:true,landing:true};
   }
  }
- if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="被敌军从地堡后方迂回 / 岸防炮群失守";
+ if(u.insertion==="airdrop"){
+  if(time<u.moveStart)state="运输机接近 / 尚未投放";
+  else if(time<u.moveEnd)state="空降突击 / 向机场塔台与滑行道机动";
+  else if(time<=u.combatEnd)state="机场内部交战 / 争夺塔台与地面通信";
+  else state="空降分队被击退 / 残部撤离";
+ }
+ if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="港区外围失守 / 岸防炮兵群战斗力耗尽";
  return {x,y,state,dead,surrendered,escaped,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead};
 }
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
+const facilityCampaign={
+ ammo:{contact:53,assault:56,finish:63,attacker:"军方中央进攻方面军",approach:"北侧工程破障队先夺取外围交通壕，装甲车辆沿北部主入口压进，步兵随后进入仓储区；不是左右两线同时突入。",final:"守军引爆主体储存区 / 地下仓储区与周边阵地毁灭"},
+ factory:{contact:36,assault:42,finish:47,attacker:"军方工厂攻击群与Origin重装分队",approach:"军方从西北原料仓牵制，Origin夺取东侧装运区；主攻分队争夺中央装配大厅与地下设备通道。",final:"工厂失守 / 关键机床自毁 / 生产能力丧失"},
+ shipyard:{contact:68,assault:72,finish:82,attacker:"军方港区攻击群与Origin港区支援群",approach:"海上舰队先争夺外港航道，登陆分队夺取燃料码头与拖船泊位，再沿船坞轨道、吊装区和维修廊道推进总装船台。",final:"造船厂失守 / 总装船台、维修船坞与港池严重毁坏 / 双方舰艇大量沉没"},
+ power:{contact:38,assault:40,finish:44,attacker:"军方装甲突击群与炮兵群",approach:"敌军先夺取冷却水处理区和开关站外围，再从维修通道与汽轮机大厅外缘推进；反应堆安全壳单独防守。",final:"外围防线失守 / 辅助供电与冷却系统受损 / 安全壳保持完整"},
+ airbase:{contact:18,assault:20,finish:27,attacker:"敌军远程航空编队与空降破坏分队",approach:"敌机从海上航路进入北部空域实施空袭，运输机随后空投小股突击分队袭扰塔台和滑行道；机场守军在机库区与跑道端部反击。",final:"机场仍由AMOS控制 / 两条跑道停止使用 / 塔台与地面通信受损 / 保留有限起降能力"},
+ fuel:{contact:24,assault:27,finish:31,attacker:"Origin远程火力分队",approach:"敌军从东部沿岸滩头建立观察点，远程火力打击储罐区外侧管廊；没有地面部队攻入储罐核心区。",final:"储罐区部分受损 / 主输送管线隔离 / 剩余燃料仍可分区调配"},
+ logistics:{contact:68,assault:72,finish:82,attacker:"军方港区攻击群",approach:"先争夺外港装卸泊位和集装箱堆场，再沿车辆调度环路向港务控制楼推进。",final:"港区失守 / 装卸设施与部分仓库损毁 / 陆海补给枢纽瘫痪"},
+ radar:{contact:14,assault:16,finish:19,attacker:"敌军舰载航空兵与远程侦察编队",approach:"敌机沿北部海岸外缘进入，压制远程雷达天线与备用通信桅杆；没有地面部队进入雷达站院区。",final:"远程雷达与主中继失效 / 地下备用通信保留 / 北部预警能力大幅下降"},
+ medical:{contact:99,assault:0,finish:120,attacker:"无直接攻占行动",approach:"医疗中心位于西南后方，不在敌军地面推进轴线上；伤员通过地下转运通道后送，敌军没有进入医疗区。",final:"主体保留 / 持续收治伤员 / 外部道路与供电待修复"},
+ water:{contact:96,assault:99,finish:105,attacker:"撤退敌军炮兵残部",approach:"敌军撤退时对南部供水管廊实施远程炮击，AMOS工程救援队从北侧维护通道抢修。",final:"主供水管线受损 / 备用水池维持基本供水 / 设施未被占领"},
+ maintenance:{contact:88,assault:92,finish:100,attacker:"敌军撤退纵队",approach:"敌军从中央道路经过维修中心外围，试图夺取车辆和备件；AMOS后勤警卫守住主库房。",final:"主体保留 / 外场装备损失 / 主维修车间仍可使用"},
+ research:{contact:88,assault:92,finish:101,attacker:"敌军撤退纵队",approach:"撤退敌军沿西部冰原通道经过科研中心，小股分队进入地面观测站搜寻资料；地下实验区提前封存。",final:"地面观测站遭洗劫 / 地下样本库封存保全"},
+ residential:{contact:98,assault:101,finish:108,attacker:"远程炮火波及 / 无地面攻占",approach:"敌军炮兵在狼牙峰方向交战时，少量炮弹落入居住区外围；居民已进入地下避难区。",final:"地表出入口受损 / 地下主体保全 / 居民完成疏散"},
+ food:{contact:94,assault:97,finish:104,attacker:"撤退敌军炮兵残部",approach:"敌军撤退路线经过食品加工区外围，炮火击中冷藏机房和装卸平台；守军护送人员从南侧通道撤出。",final:"加工车间部分损毁 / 冷链中断 / 地下储备部分保全"},
+ heating:{contact:40,assault:42,finish:46,attacker:"中央战线炮兵群",approach:"核电站外围供电受损后，炮火压制集中供热站换热管廊；没有地面部队进入锅炉控制区。",final:"主换热管廊受损 / 备用锅炉维持重点区域供热"},
+ rescue:{contact:98,assault:101,finish:110,attacker:"无直接攻占行动",approach:"救援站持续承担灭火、道路抢修和伤员转运，位于AMOS后方控制区；敌军未抵达站区。",final:"救援站主体保留 / 工程车辆损耗 / 战后继续执行抢修"},
+ icebreaker:{contact:70,assault:75,finish:82,attacker:"军方海军登陆分队",approach:"敌舰压制外港航道后，登陆分队控制拖船泊位和破冰船补给栈桥，再从港务维修廊道夺取调度站。",final:"保障站失守 / 破冰船被敌军控制 / 港务拖船部分损失"},
+ materials:{contact:88,assault:91,finish:100,attacker:"双方纵深机动部队",approach:"AMOS将钢材、预制构件和工程机械转运至狼牙峰与道路节点；敌军撤退炮火波及露天加工区。",final:"工程储备投入防御与反攻 / 地下材料库保留 / 露天加工区受损"}
+};
 function facilityState(f,time){
- const outcomes={
-  ammo:"战役结局：弹药库守军引爆主体储存设施 / 主体与周边阵地彻底毁灭",
-  factory:"战役结局：关键机床自毁 / 工厂被敌军攻占并失去生产能力",
-  shipyard:"战役结局：造船厂失守 / 船坞、港池与舰艇维修设施严重毁坏",
-  power:"战役结局：核电站外围失守 / 能源系统受损但反应堆安全壳未发生灾难性破坏",
-  airbase:"战役结局：严重受损 / 四条跑道两条被毁 / 塔台摧毁 / 空中支援能力大幅下降",
-  fuel:"战役结局：燃料储罐与输送管线遭毁 / 剩余储备无法正常调配",
-  logistics:"战役结局：港区仓储与装卸设施严重损毁 / 海陆补给枢纽瘫痪",
-  radar:"战役结局：远程雷达与通信中继被摧毁 / 北部预警网失效",
-  medical:"战役结局：医疗中心遭空袭破坏 / 医疗与后送能力严重下降",
-  water:"战役结局：净水设备与主供水管线受损 / 基地供水进入限量状态",
-  maintenance:"战役结局：维修中心保留主体结构 / 设备与备件转入战后抢修",
-  research:"战役结局：科研中心遭敌军洗劫 / 数据与实验设施严重损失",
-  residential:"战役结局：地下居住区部分坍塌 / 幸存人员完成疏散",
-  food:"战役结局：食品加工与冷藏系统受损 / 储备损失严重",
-  heating:"战役结局：核电站受损导致供热降级 / 多个区域停止集中供热",
-  rescue:"战役结局：救援站在连续作业后受损 / 工程救援能力大幅下降",
-  icebreaker:"战役结局：外港破冰船保障站被敌军占领",
-  materials:"战役结局：工程储备大量消耗 / 加工场部分受损"
- };
- if(time>=120&&outcomes[f.id])return outcomes[f.id];
- if(f.id==="ammo"&&time>=63)return "弹药库主体爆炸 / 主体与周边阵地毁灭";
- if(f.id==="airbase"&&time>=24)return "严重受损 / 两条跑道被毁 / 塔台失效";
- if(f.id==="airbase"&&time>=16)return "遭到空袭 / 跑道受损 / 空中支援暂停";
- if(f.id==="fuel"&&time>=5)return "遭到空袭 / 储罐与管线起火";
- if(f.id==="radar"&&time>=5)return "雷达站遭打击 / 预警与通信中断";
- if(f.id==="medical"&&time>=100)return "遭到空袭 / 医疗区部分损毁";
- if(f.id==="logistics"&&time>=72)return "港区遭到攻击 / 装卸能力下降";
- if(f.id==="logistics"&&time>=18)return "港口进入战时管制 / 持续保障登陆与运输";
- if(f.id==="research"&&time>=88)return "敌军撤退途中洗劫科研中心";
- if(f.id==="food"&&time>=88)return "食品加工与冷藏区遭破坏";
- if(f.id==="residential"&&time>=100)return "地下居住区受冲击 / 人员转入避难区";
- if(f.id==="water"&&time>=100)return "供水设施遭破坏 / 主干管网受损";
- if(f.id==="rescue"&&time>=100)return "救援站连续作业后遭到破坏";
- if(f.id==="maintenance"&&time>=88)return "维修中心转入战时抢修 / 主体仍可使用";
- if(f.id==="materials"&&time>=88)return "工程储备投入反攻 / 加工场遭到波及";
- if(f.id==="heating"&&time>=43)return "核电站能源受损 / 集中供热降级";
- if(f.id==="icebreaker"&&time>=82)return "被敌军占领";
- if(f.id==="factory"&&time>=47)return "关键设备已自毁 / 工厂失守";
- if(f.id==="factory"&&time>=45.8)return "厂区交战 / 设备自毁准备";
- if(f.id==="factory"&&time>=45)return "外围遭到攻击 / 守军抵抗";
- if(f.id==="shipyard"&&time>=82)return "造船厂失守 / 船坞与港区严重毁坏";
- if(f.id==="shipyard"&&time>=72)return "港区遭到攻击 / 船厂进入战时运转";
- if(f.id==="power"&&time>=43)return "外围防线失守 / 能源系统受损";
- if(f.id==="power"&&time>=40)return "核电站遭到攻击 / 进入战备";
- if(time>=120&&outcomes[f.id])return outcomes[f.id];
- if(f.id==="maintenance"||f.id==="materials")return "完好 / 正在保障基地防御";
- return "运行 / 防御中";
+ const c=facilityCampaign[f.id];if(!c)return "运行 / 防御中";
+ if(time>=120)return "战役结局："+c.final;
+ if(time<c.contact)return "完好 / AMOS控制中";
+ if(time<c.assault)return "接敌预警 / "+c.attacker+"正在接近";
+ if(time<c.finish)return "交战中 / "+c.approach;
+ return c.final;
 }
 
 /* ======================================================
@@ -1225,10 +1218,12 @@ function drawFactoryExterior(){
  const advance=tacticalProgress(45,46.45,t);
  if(t>=45){
   const alpha=.18+.82*advance;
-  svg("path",{d:"M35 390 L150 390 L245 410 L330 410 L405 420",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
-  label(g,175,370,"军方正面突击轴线",10,"#ff8588");
-  svg("path",{d:"M1165 245 L1080 275 L1000 315 L920 360 L855 390",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
-  label(g,1050,225,"Origin 东侧迂回",10,"#d59aff");
+  svg("path",{d:"M600 760 L600 690 L600 625 L600 555 L600 520",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,600,735,"军方南侧地下物流廊道突入轴线",10,"#ff8588");
+  svg("path",{d:"M1110 90 L1040 150 L980 210 L910 260 L850 300",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,1020,115,"Origin 东北侧装运区争夺轴线",10,"#d59aff");
+  svg("path",{d:"M300 90 L360 150 L420 210 L480 270 L520 315",fill:"none",stroke:"#e9c56c","stroke-width":3,"stroke-dasharray":"6 6",opacity:alpha},g);
+  label(g,350,80,"北侧原料仓牵制方向",9,"#e9c56c");
   svg("ellipse",{cx:600,cy:420,rx:175+65*advance,ry:115+40*advance,fill:"#ff5252",opacity:.012+.03*advance,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"7 6"},g);
  }
  if(layers.units){
