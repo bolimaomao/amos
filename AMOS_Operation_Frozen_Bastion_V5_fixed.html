@@ -790,6 +790,7 @@ function drawFacilities(time){
    if(f.id==="factory"){openFactory();return}
    if(f.id==="power"){openPowerPlant();return}
    if(f.id==="shipyard"){openShipyard();return}
+   if(!["ammo","factory","power","shipyard"].includes(f.id)){openNewFacility(f.id);return}
    selectItem({kind:"facility",data:f});
   });
  });
@@ -1928,7 +1929,7 @@ function resetDetailOverview(){
   <div class="stat"><span>战略设施与保障地标</span><b>18 处</b></div>`;
 }
 function enterScene(next){
- if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior","shipyard-exterior","shipyard-interior","enemy-hq-exterior","enemy-hq-interior"].includes(next))return;
+ if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior","shipyard-exterior","shipyard-interior","enemy-hq-exterior","enemy-hq-interior","airbase-interior"].includes(next)&&!next.startsWith("facility-"))return;
 
  scene=next;
  $("map").setAttribute("viewBox",scene==="shipyard-exterior"?"0 0 1800 1200":"0 0 1200 800");
@@ -1969,6 +1970,17 @@ function enterScene(next){
   $("sceneHint").style.display="block";
   $("sceneHint").textContent="南部造船厂外围：海岸警戒、岸防火力带、船坞、总装船台、燃料码头和港区纵深阵地。点击总装船台入口进入内部。";
   toast("已切换至南部造船厂外围战术地图");
+ }else if(scene.startsWith("facility-")){
+  const f=facilities.find(x=>x.id===scene.slice(9));
+  $("maplabel").textContent=(f?f.name:"STRATEGIC FACILITY")+" · LOCAL TACTICAL MAP";
+  $("sceneBreadcrumb").style.display="flex";$("sceneHint").style.display="block";
+  $("sceneHint").textContent=(f?f.name:"战略设施")+"：独立局部地图，共用战役时间轴；设施分区、阵地和部队状态随战役阶段显示。";
+  toast("已进入"+(f?f.name:"设施")+"局部战术地图");
+ }else if(scene==="airbase-interior"){
+  $("maplabel").textContent="NORTHERN AIRBASE · HANGAR / AIR OPERATIONS COMPLEX";
+  $("sceneBreadcrumb").style.display="flex";$("sceneHint").style.display="block";
+  $("sceneHint").textContent="机场内部：机库、维修区、空管设施、地勤通道与防御阵地。";
+  toast("已进入北部航空基地内部地图");
  }else if(scene==="enemy-hq-exterior"){
   $("maplabel").textContent="MILITARY EXPEDITIONARY COMMAND · OUTER DEFENSE MAP";
   $("sceneBreadcrumb").style.display="flex";$("sceneHint").style.display="block";
@@ -2028,7 +2040,12 @@ function updateBreadcrumb(){
  };
  add("南极战略地图",()=>enterScene("strategic"),false);
  b.appendChild(document.createTextNode(" / "));
- if(scene==="enemy-hq-exterior"||scene==="enemy-hq-interior"){
+ if(scene==="airbase-interior"){
+  add("北部航空基地外围",()=>enterScene("facility-airbase"),false);
+  b.appendChild(document.createTextNode(" / "));add("机场内部",()=>{},true);
+ }else if(scene.startsWith("facility-")){
+  const f=facilities.find(x=>x.id===scene.slice(9));add(f?f.name:"战略设施",()=>{},true);
+ }else if(scene==="enemy-hq-exterior"||scene==="enemy-hq-interior"){
   add("敌军远征指挥部外围",()=>enterScene("enemy-hq-exterior"),scene==="enemy-hq-exterior");
   if(scene==="enemy-hq-interior"){b.appendChild(document.createTextNode(" / "));add("指挥部内部",()=>{},true);}
  }else if(scene==="shipyard-exterior"||scene==="shipyard-interior"){
@@ -2188,6 +2205,10 @@ function selectItem(item){
    button.textContent="进入南部造船厂战术地图 →";
    d.appendChild(button);
    button.addEventListener("click",openShipyard);
+  }else{
+   const button=document.createElement("button");button.className="detail-action";
+   button.textContent="进入"+f.name+"局部战术地图 →";d.appendChild(button);
+   button.addEventListener("click",()=>openNewFacility(f.id));
   }
  }else if(item.kind==="tactical"){
   const u=item.data;
@@ -2255,6 +2276,10 @@ function render(){
   drawShipyardExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'shipyard-exterior');
  }else if(scene==="shipyard-interior"){
   drawShipyardInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'shipyard-interior');
+ }else if(scene.startsWith("facility-")){
+  const f=facilities.find(x=>x.id===scene.slice(9));if(f)drawNewFacilityTactical(f);
+ }else if(scene==="airbase-interior"){
+  drawAirbaseInterior();
  }else if(scene==="enemy-hq-exterior"){
   drawEnemyHQExterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'enemy-hq-exterior');
  }else if(scene==="enemy-hq-interior"){
