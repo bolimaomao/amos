@@ -526,8 +526,11 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    for(let time=0;time<=120.0001;time+=.5){
     const s=unitState(u,time),point=[s.x,s.y];
     if(previous){const jump=Math.hypot(point[0]-previous.point[0],point[1]-previous.point[1]);
-     if(jump>maxJump){maxJump=jump;worst={id:u.id,name:u.name,from:previous.time,to:time,jump};}}
-    previous={time,point};
+     if(jump>maxJump){maxJump=jump;worst={id:u.id,name:u.name,from:previous.time,to:time,jump,
+      fromPoint:previous.point,toPoint:point,fromState:previous.state,toState:s.state,deadAt:u.deadAt,
+      retreatAt:u.retreatAt,moveStart:u.moveStart,moveEnd:u.moveEnd,combatStart:u.combatStart,combatEnd:u.combatEnd,
+      faction:u.faction,branch:u.branch,facility:u.facility};}}
+    previous={time,point,state:s.state};
    }
   }
   return {sampledUnits:sample.length,step:.5,maxJump,worst};
