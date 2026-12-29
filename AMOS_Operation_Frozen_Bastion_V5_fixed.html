@@ -562,7 +562,8 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   const branchParticipation=["inf","armor","art","recon","log","med","hq"].map(branch=>({branch,count:units.filter(u=>u.branch===branch).length}));
   const armsParticipation=["步兵","装甲部队","炮兵","航空兵","海军","铁路炮列车","侦察兵","后勤部队","医疗部队","指挥通信"].map(arm=>({arm,missions:combinedArmsSnapshot(120).filter(m=>m.arm===arm).length,activeDays:days.filter(day=>combinedArmsSnapshot(legacyFromCampaignDay(day)).some(m=>m.arm===arm&&m.status==="执行中"))}));
   const supplyImpact=units.filter(u=>u.faction==="amos").map(u=>({id:u.id,early:operationalSupplyEffectiveness(u,legacyFromCampaignDay(20)),late:operationalSupplyEffectiveness(u,legacyFromCampaignDay(90))}));
-  return {convoyIds,repairIds,branchParticipation,armsParticipation,samples,
+  const convoyInterdictionCheck=logisticsSnapshot(63).convoyInterdictionCheck;
+  return {convoyIds,repairIds,branchParticipation,armsParticipation,samples,convoyInterdictionCheck,
    disruptedRoutes:samples.some(s=>Object.values(s.routeIntegrity).some(v=>v<60)),
    repairsComplete:samples.some(s=>s.repairs>0),
    supplyEffectRange:{min:Math.min(...supplyImpact.map(x=>x.late)),max:Math.max(...supplyImpact.map(x=>x.late))},
@@ -1155,6 +1156,9 @@ function logisticsSnapshot(time){
   ration:Math.round(clamp(rationBase+Math.min(8,deliveries*.07),0,100)),
   routeIntegrity:{north:logisticsRouteIntegrity(time,"north"),west:logisticsRouteIntegrity(time,"west"),
    east:logisticsRouteIntegrity(time,"east"),south:logisticsRouteIntegrity(time,"south"),wolf:logisticsRouteIntegrity(time,"wolf")},
+  convoyInterdictionCheck:{eastBefore:convoyProgress(logisticsConvoys.find(c=>c.id==="east-ammo"),58),
+   eastDuring:convoyProgress(logisticsConvoys.find(c=>c.id==="east-ammo"),63),
+   eastAfter:convoyProgress(logisticsConvoys.find(c=>c.id==="east-ammo"),70)},
   convoys:logisticsConvoys.map(c=>{const progress=convoyProgress(c,time);return {id:c.id,name:c.name,
    status:time<c.start?"待命":progress<1?"运输中 / 线路受阻":time<c.end+4?"完成卸载":"已返回/转场",
    progress,capacity:c.capacity,kind:c.kind,route:convoyRouteId(c)};}),
