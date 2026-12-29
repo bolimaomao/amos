@@ -46,12 +46,18 @@ jobs:
                 const m=document.querySelector('#map'), w=document.querySelector('#world'), r=document.querySelector('#mapwrap');
                 const b=w?.getBBox(), mr=m?.getBoundingClientRect(), wr=r?.getBoundingClientRect();
                 return {scene:typeof scene!=='undefined'?scene:null,viewBox:m?.getAttribute('viewBox'),
+                  viewportWidth:window.innerWidth,documentWidth:document.documentElement.clientWidth,documentScrollWidth:document.documentElement.scrollWidth,
                   mapRect:mr&&{x:mr.x,y:mr.y,width:mr.width,height:mr.height},
                   wrapRect:wr&&{x:wr.x,y:wr.y,width:wr.width,height:wr.height},
                   worldChildren:w?.childElementCount,worldBBox:b&&{x:b.x,y:b.y,width:b.width,height:b.height},
                   renderErrors:[...(w?.querySelectorAll('[data-render-error]')||[])].map(x=>x.getAttribute('data-render-error')),
                   mapCTM: m?.getScreenCTM()?.toString()};
               });
+              if(initial.documentScrollWidth>vp.width+1||initial.mapRect.width>vp.width+1)
+                throw new Error(vp.name+' horizontal overflow detected: '+JSON.stringify(initial));
+              const badgeBox=await page.locator('#lodBadge').boundingBox();
+              if(!badgeBox||badgeBox.x<0||badgeBox.x+badgeBox.width>vp.width+1)
+                throw new Error(vp.name+' LOD badge is outside the visible map: '+JSON.stringify(badgeBox));
               await page.screenshot({path:'diagnostics/'+vp.name+'-initial.png',fullPage:true});
 
               /* Phase 5 Step 2: preserve all sites while switching between strategic, regional and local LOD. */
