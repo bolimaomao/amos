@@ -487,7 +487,8 @@ jobs:
                   continuity:movementContinuity,congestion,reverseScrubDeterministic:true,
                   formationStrengthStart:formationStart,formationStrengthEnd:formationEnd},
                 phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
-                  localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
+                  localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff,
+                  combat:battleAudit},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
