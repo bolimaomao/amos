@@ -307,8 +307,12 @@ function counterTransform(x,y){
  const k=markerCounterScale();
  return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
 }
+function labelCounterTransform(x,y){
+ const k=mapLOD()==="local"?1/scale:markerCounterScale();
+ return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
+}
 function label(parent,x,y,value,size=11,color="#b7c8d5",anchor="middle"){
- const groupNode=svg("g",{x,y,transform:counterTransform(x,y),"data-counter-scaled":"true","data-map-label":"true"},parent);
+ const groupNode=svg("g",{x,y,transform:labelCounterTransform(x,y),"data-counter-scaled":"true","data-map-label":"true"},parent);
  groupNode.style.pointerEvents="none";
  const width=Math.max(12,Array.from(String(value)).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?1:.58),0)*size*.92+8);
  const height=size*1.55+4;
@@ -338,7 +342,7 @@ function applyTransform(){
  /* 拖动/缩放时同步更新反向缩放标记，避免必须重绘或拖动后才改变字号。 */
  world.querySelectorAll("[data-counter-scaled]").forEach(node=>{
   const x=Number(node.getAttribute("x")),y=Number(node.getAttribute("y"));
-  node.setAttribute("transform",counterTransform(x,y));
+  node.setAttribute("transform",labelCounterTransform(x,y));
  });
  world.querySelectorAll("[data-counter-icon]").forEach(node=>{
   const x=Number(node.getAttribute("data-counter-x")),y=Number(node.getAttribute("data-counter-y"));
@@ -955,8 +959,8 @@ function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
  }
  if(layers.labels&&(mapLOD()==="local"||selected?.kind==="defense"&&selected.data.n===siteName)){
   const k=markerCounterScale(),pos=labelPos||{x,y:y+(type==="heavy"?30:25)*z*k,anchor:"middle"};
-  if(labelPos&&Math.abs(labelPos.x-x)>12)
-   svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5,stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
+  if(labelPos&&Math.abs(labelPos.x-x)>4/scale)
+   svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5/scale,stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
   const siteLabel=label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle");
   if(siteLabel.parentElement)siteLabel.parentElement.setAttribute("data-defense-site-label",siteName||name);
  }
@@ -1077,24 +1081,24 @@ function defenseLabelPositions(){
  const placed=[],result=new Map();
  const ordered=[...defenseSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
  ordered.forEach(p=>{
-  const width=Math.max(44,p.n.length*8+10),height=16;
+  const inv=1/scale,width=Math.max(44,p.n.length*8+10)*inv,height=16*inv,pad=4*inv;
   const candidates=[
-   {x:p.x,y:p.y-27,anchor:"middle"},
-   {x:p.x,y:p.y+34,anchor:"middle"},
-   {x:p.x+30,y:p.y+4,anchor:"start"},
-   {x:p.x-30,y:p.y+4,anchor:"end"},
-   {x:p.x+24,y:p.y-23,anchor:"start"},
-   {x:p.x-24,y:p.y-23,anchor:"end"}
+   {x:p.x,y:p.y-27*inv,anchor:"middle"},
+   {x:p.x,y:p.y+34*inv,anchor:"middle"},
+   {x:p.x+30*inv,y:p.y+4*inv,anchor:"start"},
+   {x:p.x-30*inv,y:p.y+4*inv,anchor:"end"},
+   {x:p.x+24*inv,y:p.y-23*inv,anchor:"start"},
+   {x:p.x-24*inv,y:p.y-23*inv,anchor:"end"}
   ];
   for(const c of candidates){
-   const left=c.anchor==="start"?c.x-3:c.anchor==="end"?c.x-width+3:c.x-width/2;
-   const rect={left,right:left+width,top:c.y-height,bottom:c.y+3};
-   if(placed.every(q=>rect.right+4<q.left||rect.left-4>q.right||rect.bottom+3<q.top||rect.top-3>q.bottom)){
+   const left=c.anchor==="start"?c.x-3*inv:c.anchor==="end"?c.x-width+3*inv:c.x-width/2;
+   const rect={left,right:left+width,top:c.y-height,bottom:c.y+3*inv};
+   if(placed.every(q=>rect.right+pad<q.left||rect.left-pad>q.right||rect.bottom+3*inv<q.top||rect.top-3*inv>q.bottom)){
     placed.push(rect);result.set(p.n,c);break;
    }
   }
   if(!result.has(p.n)&&selected?.kind==="defense"&&selected.data.n===p.n)
-   result.set(p.n,{x:p.x,y:p.y-27,anchor:"middle"});
+   result.set(p.n,{x:p.x,y:p.y-27*inv,anchor:"middle"});
  });
  return result;
 }
