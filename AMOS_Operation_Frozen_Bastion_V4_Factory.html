@@ -257,7 +257,10 @@ function resetCamera(){
 function applyTransform(){
  world.setAttribute("transform",`translate(${tx} ${ty}) scale(${scale})`);
 }
-function zoom(f,cx=600,cy=400){
+function zoom(f,cx,cy){
+ const vb=$("map").viewBox.baseVal;
+ if(cx===undefined)cx=vb.width/2;
+ if(cy===undefined)cy=vb.height/2;
  const old=scale;
  scale=clamp(scale*f,.65,3.8);
  tx=cx-(cx-tx)*scale/old;
@@ -265,7 +268,8 @@ function zoom(f,cx=600,cy=400){
  applyTransform();
 }
 function focus(x,y,z){
- scale=z;tx=600-x*z;ty=400-y*z;applyTransform();
+ const vb=$("map").viewBox.baseVal;
+ scale=z;tx=vb.width/2-x*z;ty=vb.height/2-y*z;applyTransform();
 }
 
 /* ======================================================
@@ -289,11 +293,12 @@ const chapters=[
  {t:72,title:"造船厂攻防",name:"敌军将主攻方向转向南部造船厂",desc:"弹药库战役结束后，敌军开始集中残余力量攻击南部港区。AMOS 岸防阵地与舰队支援力量投入战斗。",cam:[970,240,1.6]},
  {t:76,title:"海上决战",name:"AMOS 残余舰队与敌方海上力量展开决战",desc:"AMOS 剩余舰队试图打击敌军运输和火力支援力量。双方舰艇损失持续增加，港区补给线受到严重破坏。",cam:[1010,110,1.6]},
  {t:82,title:"造船厂覆灭",name:"造船厂最终失守，附近海域成为舰队坟场",desc:"港区防御体系崩溃，船坞和舰船残骸遍布海域。AMOS 失去大部分造船和舰队能力。",cam:[970,240,1.8]},
- {t:86,title:"反攻准备",name:"AMOS 残余部队在狼牙峰方向完成集结",desc:"前线进入短暂整补阶段。AMOS 将残余机动兵力、炮兵支援和各方向撤退部队重新编组。",cam:[650,610,1.5]},
- {t:90,title:"狼牙峰反攻",name:"AMOS 向敌军侧翼发动反击",desc:"AMOS 利用敌军补给受阻、战线拉长的弱点展开反攻。敌军开始向南部低地退却。",cam:[650,610,1.7]},
- {t:94,title:"合围完成",name:"敌军主力退路被切断，包围圈闭合",desc:"靠近海岸方向的退路被封锁，敌军主力陷入包围。局部仍有抵抗和突围行动。",cam:[650,610,1.9]},
- {t:98,title:"最后抵抗",name:"被围敌军失去统一组织能力",desc:"部分敌军继续抵抗，部分单位失去补给和指挥联系。AMOS 逐步控制包围圈外围关键节点。",cam:[650,610,1.7]},
- {t:100,title:"战役结束",name:"AMOS 惨胜，南极核心区域得以保全",desc:"AMOS 保住南极核心区域，但弹药库、工厂、造船厂和大部分舰队及工业能力已经损失。战役以惨胜告终。",cam:[600,400,1]}
+ {t:86,title:"舰队返场",name:"残存舰队脱离南部港区，重新建立海上联络",desc:"造船厂失守后，少量仍具航行能力的舰艇从港区外围撤出。舰队不再作为完整战斗群行动，而是分批沿南部外海返回集结海域，为后续地面部队提供有限火力与运输支援。",cam:[970,240,1.6]},
+ {t:88,title:"狼牙峰行军",name:"AMOS 残存机动部队绕开南部指挥部，向狼牙峰纵深行军",desc:"装甲、炮兵与少量步兵分批离开原阵地，沿南侧纵深通道迂回集结。战区司令部、通信节点和后勤指挥体系留在原位置，不随野战部队移动。",cam:[650,620,1.5]},
+ {t:92,title:"狼牙峰反攻受挫",name:"AMOS 反攻遭到阻击，侧翼遭敌军穿插",desc:"先头部队在狼牙峰外围遭遇预设阵地和交叉火力。后续纵队尚未全部展开，敌军已从两翼实施反包围，AMOS 攻势逐渐失去连续性。",cam:[700,640,1.7]},
+ {t:96,title:"狼牙峰主力覆灭",name:"狼牙峰方向 AMOS 主力遭到歼灭，残部失去建制",desc:"包围圈闭合后，狼牙峰方向的主力部队因退路受阻、补给中断而被逐步歼灭。少量分散人员脱离战场，但该方向已不再具备成建制作战能力。",cam:[700,640,1.9]},
+ {t:98,title:"重整部队反击",name:"后方整编部队重新集结，向敌军远征指挥部推进",desc:"狼牙峰主力覆灭后，未投入该方向的守备部队、港区撤出人员与后方预备队重新整编。AMOS 以剩余兵力沿西侧和南侧通道迂回，避开原有战区司令部位置，向敌军远征指挥部发起最后突击。",cam:[720,80,1.7]},
+ {t:100,title:"敌指挥部被摧毁",name:"AMOS 突入敌军指挥部，摧毁其指挥中枢",desc:"重整后的 AMOS 部队突破敌方指挥区外围防御，进入指挥设施内部。敌军远征指挥部及通信中枢被摧毁，南极战役以惨烈代价结束。",cam:[720,80,2.0]}
 ];
 
 const intermissions=[
@@ -427,7 +432,8 @@ addFront("amos","东部岸防营","inf",[[790,145],[870,160],[950,145],[1030,165
 addFront("amos","弹药库守备群","inf",[[505,175],[550,155],[610,160],[645,205],[625,255],[570,275],[515,250],[480,210]],[0,0],26,54,63,[0,1,2,3,4,5,6,7],{facility:"ammo"});
 addFront("amos","工厂警卫群","inf",[[785,485],[835,465],[885,490],[900,545],[850,575],[790,555]],[0,0],28,40,48,[0,1,2,3,4,5]);
 addFront("amos","港区防卫群","inf",[[915,195],[970,175],[1035,195],[1050,255],[1005,290],[940,275]],[0,0],55,70,82,[0,1,2,3,4,5]);
-addFront("amos","狼牙峰防御群","inf",[[470,590],[550,570],[630,585],[710,565],[790,590],[850,570]],[0,0],72,84,100,[]);
+addFront("amos","狼牙峰防御群","inf",[[620,635],[690,615],[760,635],[830,615],[900,645],[970,625]],[0,0],72,84,100,[]);
+addFront("amos","AMOS 重整突击群","inf",[[230,610],[290,665],[350,705],[410,650]],[0,0],97,99,100,[],{role:"后方重整突击部队"});
 addFront("amos","炮兵支援群","art",[[350,420],[410,455],[690,450],[750,430],[880,410],[920,450]],[0,0],5,18,90,[]);
 addFront("amos","机动装甲群","armor",[[300,390],[440,390],[620,470],[730,470]],[120,100],30,40,90,[]);
 addFront("mil","远征军登陆群","inf",[[90,80],[160,70],[230,75],[300,80],[370,85],[440,90],[510,90]],[100,170],7,12,42,[1,3,5]);
@@ -498,49 +504,64 @@ function unitState(u,time){
   if(time>=98)state="失去组织 / 被围";
  }
  if(time>=94&&u.name.startsWith("狼牙峰被围部队")&&!dead)state="被包围";
+ if(u.faction==="mil"&&u.branch==="hq"&&time>=100){dead=true;state="敌军指挥中枢被摧毁";}
  /* 狼牙峰阶段：不再把增援单位直接平移到目标坐标。
     先从原阵地脱离，再经后方集结区，最后分批进入狼牙峰防线。
     路线起点固定取 85.5% 时的位置，避免逐帧重算造成起点漂移。 */
  const isWolfFangGarrison=u.name.startsWith("狼牙峰防御群");
- const redeployToWolfFang=!dead&&!isWolfFangGarrison&&u.faction==="amos"&&
-  (u.name.includes("机动装甲")||u.name.includes("中央机动预备队")||
-   u.name.includes("炮兵")||u.name.includes("狼牙峰"));
+ /* 只有野战机动预备队、装甲群和指定炮兵纵队参加狼牙峰行动；
+    指挥部、后勤、医疗、侦察与岸防炮兵全部留在原岗位。 */
+ const isFixedCommandOrSupport=["hq","log","med","recon"].includes(u.branch)||u.name.includes("司令部");
+ const redeployToWolfFang=!dead&&!isWolfFangGarrison&&!isFixedCommandOrSupport&&u.faction==="amos"&&
+  (u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||
+   u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营"));
  if(redeployToWolfFang){
   const unitNumber=Number(String(u.id).replace("U-",""))||1;
-  const stagger=(unitNumber%6)*.22;
-  const routeStart=85.5+stagger;
-  const routeDuration=9.5;
-  const originProgress=smooth(activeProgress(u.moveStart,u.moveEnd,85.5,u));
+  const lane=unitNumber%7;
+  const stagger=(unitNumber%5)*.24;
+  const routeStart=88+stagger;
+  const routeDuration=4.0;
+  const originProgress=smooth(activeProgress(u.moveStart,u.moveEnd,88,u));
   const originX=mix(u.x,u.ex,originProgress);
   const originY=mix(u.y,u.ey,originProgress);
-  const lane=(unitNumber%6);
-  const isArtillery=u.name.includes("炮兵");
-  const isArmor=u.name.includes("机动装甲")||u.branch==="armor";
-  const targetX=isArtillery?600+(lane-2.5)*13:
-   isArmor?645+(lane-2.5)*12:470+lane*76;
-  const targetY=isArtillery?520+(lane%2)*9:
-   isArmor?585+(lane%2)*12:lane%2===0?590:570;
-  const rallyX=590+(lane-2.5)*22;
-  const rallyY=535+(lane%2)*14;
-  const approachX=originX+(rallyX-originX)*.58;
-  const approachY=originY+(rallyY-originY)*.58;
+  /* 全部路线从南侧绕行，经过西南集结点，不穿越 AMOS 南部指挥部坐标。 */
   const route=[
    [originX,originY],
-   [approachX,approachY],
-   [rallyX,rallyY],
-   [targetX,targetY]
+   [mix(originX,430,0.55),mix(originY,565,0.55)],
+   [430+lane*17,620+(lane%2)*18],
+   [555+lane*20,690+(lane%2)*13],
+   [700+lane*18,635+(lane%2)*16]
   ];
   const progress=smooth(clamp((time-routeStart)/routeDuration,0,1));
-  const scaled=progress*3;
-  const segment=Math.min(2,Math.floor(scaled));
-  const segmentProgress=segment===2&&progress>=1?1:smooth(scaled-segment);
+  const scaled=progress*4;
+  const segment=Math.min(3,Math.floor(scaled));
+  const segmentProgress=segment===3&&progress>=1?1:smooth(scaled-segment);
   x=mix(route[segment][0],route[segment+1][0],segmentProgress);
   y=mix(route[segment][1],route[segment+1][1],segmentProgress);
-  if(time<routeStart+3.2)state="脱离原阵地 / 撤出接触线";
-  else if(time<routeStart+6.4)state="沿纵深通道向南机动";
-  else if(time<routeStart+8.2)state="狼牙峰后方集结";
-  else state="进入狼牙峰防御部署";
+  if(time<routeStart+1.0)state="脱离原阵地 / 纵队展开";
+  else if(time<routeStart+2.0)state="沿西南纵深通道行军";
+  else if(time<routeStart+3.0)state="狼牙峰外围集结";
+  else state="进入狼牙峰攻击部署";
  }
+ if(isWolfFangGarrison&&time>=92){
+  const collapseAt=95+(Number(String(u.id).replace("U-",""))%6)*.22;
+  if(time>=collapseAt){dead=true;state="狼牙峰主力被歼灭";}
+  else state="狼牙峰阵地遭包围 / 逐步失守";
+ }
+ /* 狼牙峰之后的后方重整突击群绕行西侧和南侧，向敌军指挥部推进。 */
+ if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")){
+  const lane=Number(String(u.id).replace("U-",""))%4;
+  const routeStart=97.4+lane*.12;
+  const origin=[u.x,u.y];
+  const route=[origin,[470,735],[930,735],[1010,430],[900,210],[720,80]];
+  const p=smooth(clamp((time-routeStart)/2.6,0,1));
+  const scaled=p*5,seg=Math.min(4,Math.floor(scaled));
+  const q=seg===4&&p>=1?1:smooth(scaled-seg);
+  x=mix(route[seg][0],route[seg+1][0],q);
+  y=mix(route[seg][1],route[seg+1][1],q);
+  state=time>=99.6?"突入敌军指挥部外围":"重整后向敌军指挥部机动";
+ }
+ if(u.faction==="mil"&&u.branch==="hq"&&time>=100)state="指挥部被摧毁";
  return {
   x,y,state,dead,
   combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,
@@ -1312,6 +1333,7 @@ function drawPowerInterior(){
 ====================================================== */
 function drawShipyardExterior(){
  const g=group(world,"shipyard-exterior");
+ g.setAttribute("transform","scale(1.5)");
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#101a21"},g);
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.65},g);
  /* 海域与陆地区域 */
@@ -1362,6 +1384,37 @@ function drawShipyardExterior(){
  svg("rect",{x:965,y:575,width:150,height:80,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
  label(g,1040,610,"岸防弹药库",11,"#dce7ed");
 
+ /* 外港舰队：多艘主力舰、护卫舰与支援舰分散在不同泊位和航道。 */
+ const navalShips=[
+  {name:"AMOS 北方编队旗舰",x:110,y:690,tx:165,ty:650,side:"amos",sink:81.2},
+  {name:"AMOS 防空驱逐舰-01",x:275,y:730,tx:330,ty:690,side:"amos",sink:79.4},
+  {name:"AMOS 防空驱逐舰-02",x:445,y:690,tx:500,ty:655,side:"amos",sink:80.1},
+  {name:"AMOS 导弹护卫舰-01",x:615,y:740,tx:660,ty:700,side:"amos",sink:78.8},
+  {name:"AMOS 补给舰",x:800,y:690,tx:850,ty:660,side:"amos",sink:77.7},
+  {name:"AMOS 巡逻舰",x:1000,y:735,tx:1040,ty:700,side:"amos",sink:80.8},
+  {name:"军方巡洋舰编队",x:170,y:790,tx:220,ty:755,side:"mil",sink:79.1},
+  {name:"军方登陆舰-01",x:390,y:790,tx:440,ty:750,side:"mil",sink:78.1},
+  {name:"Origin 导弹舰",x:690,y:790,tx:740,ty:750,side:"origin",sink:80.4},
+  {name:"Origin 两栖攻击舰",x:950,y:790,tx:1000,ty:750,side:"origin",sink:79.7}
+ ];
+ const seaAdvance=tacticalProgress(72,77,t);
+ navalShips.forEach((ship,i)=>{
+  if(t<72)return;
+  const x=mix(ship.x,ship.tx,seaAdvance),y=mix(ship.y,ship.ty,seaAdvance);
+  const destroyed=t>=ship.sink;
+  const col=colors[ship.side];
+  const vessel=svg("g",{transform:`translate(${x} ${y})`},g);
+  svg("path",{d:"M-43 -9 L28 -9 L45 0 L28 9 L-43 9 L-50 0Z",fill:"#263943",stroke:destroyed?"#ff6268":col,"stroke-width":2,opacity:destroyed?.55:1},vessel);
+  svg("rect",{x:-8,y:-15,width:22,height:12,fill:"#455963",stroke:"#a9bdc7","stroke-width":1},vessel);
+  svg("path",{d:"M-28 -2 H-13 M20 -2 H32",stroke:"#d3e0e5","stroke-width":2},vessel);
+  if(destroyed){
+   svg("path",{d:"M-16 -15 L16 15 M16 -15 L-16 15",stroke:"#ff6268","stroke-width":3},vessel);
+   svg("path",{d:"M-5 -28 Q-20 -40 -5 -52 M8 -28 Q23 -42 8 -55",fill:"none",stroke:"#9aaab0","stroke-width":3,opacity:.65},vessel);
+  }
+  label(vessel,0,28,ship.name,8,destroyed?"#ff8989":col);
+ });
+ label(g,600,835,"外港舰队锚地 / 海上机动与交战水域",12,"#83c7e5");
+ 
  /* 岸防炮位、观察哨和交通壕支撑点 */
  [[155,330],[330,345],[505,335],[680,345],[855,340],[1030,330],[255,455],[475,465],[705,465],[930,455]].forEach((p,i)=>{
   svg("circle",{cx:p[0],cy:p[1],r:13,fill:"#354951",stroke:"#c2d1d7","stroke-width":2},g);
@@ -1670,6 +1723,7 @@ function enterScene(next){
  if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior","shipyard-exterior","shipyard-interior"].includes(next))return;
 
  scene=next;
+ $("map").setAttribute("viewBox",scene==="shipyard-exterior"?"0 0 1800 1200":"0 0 1200 800");
  selected=null;
  sceneSelection=null;
  pointer=null;
@@ -1897,11 +1951,12 @@ function render(){
   drawDefenses(t);
   drawObstacles(t);
   drawRoutes(t);
-  drawFacilities(t);
   drawCombat(t);
   drawDamage(t);
   drawUnits(t);
   drawPauseMarker(t);
+  /* 设施标记最后绘制，避免被附近部队图标遮挡，尤其是南部造船厂。 */
+  drawFacilities(t);
  }else if(scene==="depot-exterior"){
   drawDepotExterior();
  }else if(scene==="depot-interior"){
@@ -2026,8 +2081,9 @@ $("map").addEventListener("pointermove",e=>{
  if(!pointer)return;
  const rect=$("map").getBoundingClientRect();
  if(!rect.width||!rect.height)return;
- tx=pointer.tx+(e.clientX-pointer.x)*1200/rect.width;
- ty=pointer.ty+(e.clientY-pointer.y)*800/rect.height;
+ const vb=$("map").viewBox.baseVal;
+ tx=pointer.tx+(e.clientX-pointer.x)*vb.width/rect.width;
+ ty=pointer.ty+(e.clientY-pointer.y)*vb.height/rect.height;
  applyTransform();
 });
 $("map").addEventListener("pointerup",()=>pointer=null);
@@ -2036,8 +2092,9 @@ $("map").addEventListener("lostpointercapture",()=>pointer=null);
 $("map").addEventListener("wheel",e=>{
  e.preventDefault();
  const rect=$("map").getBoundingClientRect();
- const x=(e.clientX-rect.left)*1200/rect.width;
- const y=(e.clientY-rect.top)*800/rect.height;
+ const vb=$("map").viewBox.baseVal;
+ const x=(e.clientX-rect.left)*vb.width/rect.width;
+ const y=(e.clientY-rect.top)*vb.height/rect.height;
  zoom(e.deltaY<0?1.12:.89,x,y);
 },{passive:false});
 
