@@ -26,16 +26,16 @@ The goal is not simply a larger map or more markers. The campaign must show unde
   - **Regional:** show individual sites, primary defensive positions, unit deployments, and supply routes; group sites by defensive region.
   - **Local:** show trenches, fortifications, artillery positions, reserves, supply passages, and local engagements.
 - Keep core facility names visible. Show ordinary site and unit names on demand or at the appropriate zoom level.
-- Add readable label backplates, collision avoidance, leader lines where needed, distinct site tiers, and recognizable branch insignia.
+- Use restrained text contrast/strokes, collision avoidance, leader lines where needed, distinct site tiers, and recognizable branch insignia. Avoid persistent rectangular backing plates on dense defense-site labels; retain them only for genuine UI panels where they improve readability.
 - Keep important engagement markers visually prominent.
 - Use zoom-dependent level of detail with stable thresholds while retaining V5's existing counter-scaling behavior where appropriate.
 - Verify region/site selection, all 52 original defense sites, mobile landscape, desktop, and rendering performance.
 
-**Status:** Implementation and automated browser validation passed on phase-5-map-visual-hierarchy. Real-device phone review and visual-style polish remain pending. At the user's explicit direction, Step 3 development is proceeding in a separate branch without merging Step 2 or changing main. The remaining map-style issues are tracked as a follow-up task after Step 3. See PHASE5_AUDIT.md for the detailed metrics.
+**Status:** Three-level LOD implementation and automated browser validation passed on phase-5-map-visual-hierarchy. The user reviewed the development version on a phone and reported that LOD switching worked, while flagging visual-frame and playback-icon polish. The unnecessary defense-site label frames were removed in the Step 3 branch as a focused follow-up; playback icon-size fluctuation remains a presentation polish item. See PHASE5_AUDIT.md for the detailed metrics.
 
 ### Step 3 — Rebuild the long-campaign timeline
 
-**Status:** In progress on `phase-5-long-campaign-timeline`. Detailed execution and acceptance gates: [PHASE5_STEP3_TIMELINE.md](PHASE5_STEP3_TIMELINE.md).
+**Status:** Complete in `phase-5-long-campaign-timeline`; final mobile/desktop browser regression passed. Detailed implementation and acceptance record: [PHASE5_STEP3_TIMELINE.md](PHASE5_STEP3_TIMELINE.md).
 
 - First settle the canonical time unit and explicitly map existing V5 events into it.
 - Preserve V5's main story and event ordering.
