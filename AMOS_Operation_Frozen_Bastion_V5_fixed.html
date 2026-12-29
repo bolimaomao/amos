@@ -2336,7 +2336,96 @@ function openNewFacility(id){
  const f=facilities.find(x=>x.id===id);if(!f)return;
  enterScene("facility-"+id);selectItem({kind:"facility",data:f});
 }
+/* 北部航空基地：独立的机场攻防推演。单位标记代表战术分队/排级编组，不受战略地图符号数量限制。 */
+function drawAirbaseCommand(parent,interior){
+ const g=parent, attacking=interior?[
+  {name:"北机库破坏分队",f:"mil",start:19.0,end:21.5,from:[580,25],to:[520,255],n:7,loss:22.2},
+  {name:"塔台夺控分队",f:"mil",start:19.2,end:22.4,from:[1010,180],to:[820,340],n:6,loss:23.1},
+  {name:"滑行道爆破分队",f:"origin",start:19.5,end:22.8,from:[1150,390],to:[900,360],n:5,loss:23.4},
+  {name:"南侧机务区渗透分队",f:"mil",start:20.1,end:23.2,from:[600,780],to:[720,510],n:5,loss:23.8}
+ ]:[
+  {name:"第一空降梯队",f:"mil",start:18.0,end:21.0,from:[-30,185],to:[500,270],n:8,loss:22.1},
+  {name:"第二空降梯队",f:"mil",start:18.35,end:21.7,from:[1230,175],to:[850,300],n:7,loss:22.5},
+  {name:"塔台夺控梯队",f:"origin",start:18.7,end:22.2,from:[1230,460],to:[820,370],n:6,loss:23.0},
+  {name:"跑道破坏梯队",f:"mil",start:19.0,end:22.8,from:[-30,590],to:[430,430],n:7,loss:23.3},
+  {name:"南侧机务区牵制梯队",f:"origin",start:19.5,end:23.1,from:[600,830],to:[650,535],n:5,loss:23.6}
+ ];
+ const defenders=interior?[
+  {name:"一号机库守备连",pts:[[180,360],[225,360],[270,360],[315,360],[180,390],[225,390],[270,390],[315,390]],n:8},
+  {name:"二号运输机库守备连",pts:[[455,360],[500,360],[545,360],[590,360],[455,390],[500,390],[545,390],[590,390]],n:8},
+  {name:"塔台与空管警卫排",pts:[[790,380],[825,380],[860,380],[895,380],[825,415],[860,415]],n:6},
+  {name:"机务区警卫排",pts:[[760,570],[805,570],[850,570],[895,570],[940,570],[985,570]],n:6},
+  {name:"燃料消防与警戒分队",pts:[[180,610],[225,610],[270,610],[315,610]],n:4}
+ ]:[
+  {name:"北侧防空警戒营",pts:[[180,205],[225,205],[270,205],[315,205],[360,205],[405,205],[450,205],[495,205],[540,205],[585,205]],n:10},
+  {name:"西跑道防御群",pts:[[145,330],[190,330],[235,330],[280,330],[325,330],[370,330],[415,330],[460,330]],n:8},
+  {name:"东跑道与滑行道防御群",pts:[[610,330],[655,330],[700,330],[745,330],[790,330],[835,330],[880,330],[925,330]],n:8},
+  {name:"机库与机坪守备营",pts:[[250,555],[295,555],[340,555],[385,555],[430,555],[475,555],[520,555],[565,555],[610,555],[655,555]],n:10},
+  {name:"南侧快速反应预备队",pts:[[420,650],[465,650],[510,650],[555,650],[600,650],[645,650],[690,650],[735,650]],n:8},
+  {name:"机场防空炮与雷达警卫",pts:[[120,150],[1060,150],[1080,590],[120,590],[600,135],[600,700]],n:6}
+ ];
+ const drawSquad=(x,y,faction,dead,name,idx)=>{
+  const dx=((idx%4)-1.5)*5,dy=(Math.floor(idx/4)-.5)*7;
+  drawTacticalUnit(g,x+dx,y+dy,faction,dead,name+"-"+(idx+1));
+ };
+ if(!interior){
+  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);
+  svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.55},g);
+  svg("path",{d:"M45 90 L1150 90 L1150 715 L45 715Z",fill:"#26353c",stroke:"#82949a","stroke-width":3},g);
+  label(g,600,55,"NORTHERN AIRBASE · AIRFIELD DEFENSE SECTOR",15,"#e0e9ed");
+  /* 四条独立跑道、滑行道与分散停机坪 */
+  for(let i=0;i<4;i++){
+   const y=135+i*112;
+   svg("rect",{x:105,y,width:720,height:66,fill:"#3b474b",stroke:"#a8b7bb","stroke-width":2},g);
+   svg("line",{x1:120,y1:y+33,x2:810,y2:y+33,stroke:"#d2d7d4","stroke-width":2,"stroke-dasharray":"20 14",opacity:.65},g);
+   label(g,465,y+20,"RUNWAY 0"+(i+1),9,"#e2e9e9");
+   if(t>=16.5+i*.35){const hit=i===0||i===2; if(hit){svg("path",{d:`M130 ${y+8} l660 48 M130 ${y+58} l660 -48`,stroke:"#ff746d","stroke-width":3,opacity:t>=27?.9:.35},g);}}
+  }
+  svg("path",{d:"M825 150 L910 150 L1040 275 L1040 520 L930 610 L835 610",fill:"none",stroke:"#82979e","stroke-width":24,opacity:.5},g);
+  label(g,960,360,"主滑行道",10,"#d8e2e6");
+  const buildings=[["一号大型机库",160,545,180,95],["二号运输机库",370,545,180,95],["航空维修区",590,545,180,95],["塔台 / 空管",900,315,95,105],["燃料隔离区",900,520,160,85],["防空指挥所",130,115,150,65]];
+  buildings.forEach(b=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],fill:"#1c2c34",stroke:"#9aafb8","stroke-width":2},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],10,"#dce7ed");});
+  /* 机库防御圈与分散掩体 */
+  [[110,260],[300,260],[520,260],[760,260],[890,240],[1080,440],[820,650],[350,675],[120,470],[650,470],[1000,650],[600,115]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%4===0?"flak":i%3===0?"bunker":"mg","机场防御阵地-"+(i+1),1.05));
+  [0,1,2].forEach(i=>svg("path",{d:["M80 105 L80 690 L850 690","M80 105 L850 105 L850 690","M140 480 L250 450 L360 480 L470 450 L580 480 L690 450 L800 480"][i],fill:"none",stroke:["#8da5ae","#6e9bb1","#d0b47a"][i],"stroke-width":2,"stroke-dasharray":"8 6",opacity:.65},g));
+ }else{
+  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.6},g);
+  svg("path",{d:"M55 95 L1145 95 L1145 710 L55 710Z",fill:"#26353c",stroke:"#82949a","stroke-width":3},g);
+  label(g,600,60,"NORTHERN AIRBASE · HANGAR / AIR OPERATIONS COMPLEX",15,"#e0e9ed");
+  [[100,150,330,205,"一号大型机库"],[455,150,300,205,"二号运输机库"],[790,150,300,205,"航空维修与备件区"],[100,415,260,180,"地勤保障与装卸区"],[400,415,300,180,"空管与通信机房"],[745,415,345,180,"航空燃料隔离 / 消防区"]].forEach(b=>{svg("rect",{x:b[0],y:b[1],width:b[2],height:b[3],fill:"#1c2c34",stroke:"#9aafb8","stroke-width":2},g);label(g,b[0]+b[2]/2,b[1]+b[3]/2,b[4],11,"#dce7ed");});
+  [[130,130],[430,130],[760,130],[1110,390],[720,650],[360,650],[75,390],[1120,650],[600,650],[600,130]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","机库警戒点-"+(i+1),1.05));
+ }
+ /* 守军规模：外围约50个战术分队，内部约32个分队；随阶段出现损失与调动 */
+ defenders.forEach((u,gi)=>u.pts.forEach((p,i)=>{
+  const casualty=interior?21.0+(gi*.34)+(i%4)*.16:22.0+(gi*.28)+(i%5)*.13;
+  const dead=t>=casualty;
+  drawSquad(p[0],p[1],"amos",dead,u.name+" / 守备分队",i);
+ }));
+ /* 进攻空降兵：五个方向梯队分批投放，先集结再分路袭扰，不会瞬间跨图出现 */
+ attacking.forEach((u,gi)=>{
+  if(t<u.start)return;
+  const k=tacticalProgress(u.start,u.end,t),x=mix(u.from[0],u.to[0],k),y=mix(u.from[1],u.to[1],k);
+  svg("path",{d:`M${u.from[0]} ${u.from[1]} L${u.to[0]} ${u.to[1]}`,stroke:u.f==="mil"?"#ff7278":"#c17aff","stroke-width":2,"stroke-dasharray":"8 7",opacity:.45},g);
+  for(let i=0;i<u.n;i++){
+   const dead=t>=u.loss+(i%4)*.16;
+   drawSquad(x+((i%3)-1)*18,y+(Math.floor(i/3)-1)*17,u.f,dead,u.name,i);
+  }
+  label(g,x,y-32,u.name+" · "+(t<u.end?"机动 / 接敌":"被压制 / 撤离"),9,u.f==="mil"?"#ff858a":"#d2a5ff");
+ });
+ /* 指挥态势窗 */
+ const phases=interior?[[19,20.3,"机库警卫封锁北侧通道"],[20,21.4,"塔台警卫与空降分队交火"],[21.2,22.6,"机务区预备队投入反击"],[22.4,24,"各区肃清残余渗透人员"]]:[[16,17.6,"雷达预警：防空部队升空，地勤疏散飞机"],[17.6,19.2,"舰载机空袭跑道与滑行道，消防队展开"],[18,20.4,"运输机空投五支突击梯队"],[20,22.5,"机场守军封锁塔台、机库与燃料区"],[22,24.5,"快速反应预备队反击，空降分队被分割"],[24.5,27,"清剿残敌、抢修跑道与通信设施"]];
+ const boxH=interior?115:150;svg("rect",{x:18,y:18,width:470,height:boxH,rx:5,fill:"#0a141de8",stroke:"#536d7c","stroke-width":1.5},g);
+ label(g,34,40,interior?"机场内部防御指挥 · 兵力部署":"机场防御指挥部 · 北部空袭应对",12,"#e5edf2","start");
+ phases.forEach((p,i)=>{const y=62+i*17;if(y>boxH+5)return;const active=t>=p[0]&&t<p[1],done=t>=p[1],c=done?"#70d6a7":active?"#ffd18a":"#8195a4";svg("circle",{cx:37,cy:y-3,r:3,fill:c},g);label(g,48,y,p[2],8.5,c,"start");});
+ if(!interior){
+  if(t>=16&&t<=22.5){const a=tacticalProgress(16,18.5,t);svg("path",{d:`M-40 ${100+a*60} Q300 ${20+a*60} 560 ${160+a*40} T1160 ${180+a*50}`,stroke:"#ffb17b","stroke-width":2,"stroke-dasharray":"10 7",fill:"none",opacity:.75},g);label(g,590,115,"敌舰载航空兵进场航路",9,"#ffc08c");}
+  if(t>=18&&t<=21){[0,1,2,3,4].forEach(i=>{const x=210+i*180,y=300+(i%2)*65;svg("path",{d:`M${x} ${y-95} l-10 38 M${x} ${y-95} l10 38 M${x} ${y-95} l0 45`,stroke:"#d5e2e7","stroke-width":1.5,opacity:.65},g);});}
+  if(t>=27){label(g,600,755,"机场仍由 AMOS 控制 · 2 条跑道停用 · 2 条跑道有限运行",12,"#ffb58f");}
+ }else if(t>=27){label(g,600,755,"内部清剿结束 · 机库与地勤区保持控制 · 空管能力降级",12,"#ffb58f");}
+}
+
 function drawNewFacilityTactical(f){
+ if(f.id==="airbase"){drawAirbaseCommand(group(world,"airbase-exterior"),false);return;}
  const g=group(world,"facility-tactical");
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);
  svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.7},g);
@@ -2379,13 +2468,7 @@ function drawNewFacilityTactical(f){
   const a=svg("g",{class:"scene-marker"},g);a.style.cursor="pointer";svg("rect",{x:770,y:485,width:120,height:42,rx:4,fill:"#e9c56c",opacity:.16,stroke:"#e9c56c","stroke-width":2},a);label(a,830,511,"进入机库内部 →",10,"#f1d58d");svg("rect",{x:760,y:478,width:140,height:58,fill:"#fff",opacity:.001},a);a.addEventListener("pointerdown",e=>e.stopPropagation());a.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("airbase-interior");});
  }
 }
-function drawAirbaseInterior(){
- const g=group(world,"airbase-interior");svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.7},g);svg("path",{d:"M70 120 L1120 120 L1120 690 L70 690Z",fill:"#27363d",stroke:"#73848a","stroke-width":3},g);label(g,600,75,"NORTHERN AIRBASE · HANGAR / AIR OPERATIONS COMPLEX",14,"#dce7ed");
- [[120,190,260,170,"一号大型机库"],[420,190,260,170,"二号运输机库"],[740,190,300,170,"航空维修与备件区"],[120,430,220,150,"地勤保障与装卸区"],[390,430,250,150,"空管与通信机房"],[700,430,340,150,"航空燃料隔离 / 消防区"]].forEach(r=>{svg("rect",{x:r[0],y:r[1],width:r[2],height:r[3],fill:"#1c2c34",stroke:"#9aafb8","stroke-width":2},g);label(g,r[0]+r[2]/2,r[1]+r[3]/2,r[4],12,"#dce7ed");});
- [[180,160],[480,160],[820,160],[1080,410],[680,620],[360,620],[90,380],[1100,620]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","机库警戒点-"+(i+1),1.1));
- if(layers.units){[[210,370],[470,380],[760,380],[970,380],[350,610],[850,610]].forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],"amos",t>=120,"机场守备分队-"+(i+1)));if(t>=16){const p=tacticalProgress(16,24,t);[[-20,250],[-20,300],[-20,350],[1220,260],[1220,320],[1220,380]].forEach((q,i)=>{const z=[[150,280],[300,310],[420,340],[1020,270],[900,320],[780,360]][i];drawTacticalUnit(g,mix(q[0],z[0],p),mix(q[1],z[1],p),i%3===2?"origin":"mil",false,"机场突击分队-"+(i+1));});}}
- label(g,600,650,t>=120?"机场内部设施严重受损 · 塔台失效":"机场机库、地勤与空管内部防御 · 共用全局战役时间轴",11,t>=120?"#ff8982":"#b7cbd4");
-}
+function drawAirbaseInterior(){drawAirbaseCommand(group(world,"airbase-interior"),true);}
 
 
 /* ======================================================
