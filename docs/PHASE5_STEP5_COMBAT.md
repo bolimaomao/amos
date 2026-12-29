@@ -76,9 +76,22 @@ The browser workflow adds checks for:
 - identical unit and battlefront snapshots when scrubbing the timeline forward and backward;
 - existing Step 1–4 regression coverage on mobile landscape (905×411) and desktop (1440×900).
 
+## Automated acceptance
+
+Passed on GitHub Actions run [52610218433](https://github.com/bolimaomao/amos/actions/runs/52610218433).
+
+- Mobile landscape 905×411 and desktop 1440×900 both passed.
+- 10 engagements have valid ordered phases; 6 fronts contain repeated control changes.
+- 42 artillery impacts persist as battlefield damage marks.
+- Artillery impact death transitions: 0; early artillery-preparation death count remained 0.
+- Non-monotonic personnel-loss series: 0; non-monotonic permanent combat-power series: 0.
+- 47 units show limited readiness recovery without restoring personnel or permanent combat power.
+- Step 4 movement regression remains green: 152 units, 39 formations, 142 routed units, no speed violations, maximum sampled displacement 16.5 map units per 0.5 internal time units.
+- Forward/reverse battle and unit snapshots match; browser errors: 0.
+
 ## Current status
 
-Implementation is in its first acceptance cycle. Do not merge this branch or change `main` until automated checks pass and the user has reviewed the mobile preview.
+Automated acceptance passed. The user must still review the mobile preview for visual pacing and battlefield readability. Do not merge this branch or change `main` until that review is complete.
 
 ## Remaining work within Step 5
 
