@@ -479,6 +479,41 @@ const campaignOperations=[
 ];
 function campaignPhaseAtDay(day){return campaignPhases.find(p=>day>=p.from&&day<=p.to)||campaignPhases[campaignPhases.length-1];}
 function campaignOperationAtDay(day){return [...campaignOperations].reverse().find(e=>day>=e.day)||campaignOperations[0];}
+/* Phase 5 Step 7: local campaign incidents are deterministic overlays on the established V5 operation chain.
+   Each incident is tied to a campaign window and live theater conditions; it never rewrites the main operation list. */
+const campaignDynamicEvents=[
+ {id:"north-recon-contact",from:7,to:10,peak:8,area:"北部沿岸侦察带",title:"前沿侦察遭遇战",forces:"AMOS 北部侦察分队、敌军先遣巡逻组",cause:"敌军登陆方向尚未完全查明，双方侦察分队在北部海岸警戒带接近。",process:"侦察组短暂交火后分散撤离，观察哨接替跟踪，避免小规模接触演变成无准备的正面会战。",result:"确认敌军一支先遣分队活动方向，北岸警戒范围收缩并加强巡逻。",impact:"北部防区获得局部预警，但不能阻止后续多方向登陆。",condition:(t)=>units.some(u=>u.branch==="recon"&&u.faction==="amos"&&!unitState(u,t).dead)},
+ {id:"west-night-raid",from:24,to:28,peak:26,area:"西部纵深交通节点",title:"夜间小队突袭",forces:"AMOS 西部步兵警戒组、敌军夜袭分队",cause:"外围防线收缩后，西部交通节点暴露在敌军前沿巡逻范围内。",process:"敌军夜间渗透并攻击临时通信点，守军以照明和交叉警戒压制突入小组，随后分段撤离伤员。",result:"通信点受损但未被持续占领，西部防区进入加强警戒状态。",impact:"西部运输效率短时下降，与纵深接防行动相互关联。",condition:(t)=>logisticsSnapshot(t).routeIntegrity.west<100||units.some(u=>u.branch==="inf"&&u.faction==="amos"&&!unitState(u,t).dead)},
+ {id:"central-limited-counterattack",from:39,to:44,peak:42,area:"中央纵深支撑区",title:"中央小规模反击",forces:"AMOS 装甲分队、步兵预备组、炮兵观察组",cause:"外围撤退部队完成初步整编，中央支撑点出现短暂反击窗口。",process:"步兵先行夺回道路交叉口，装甲分队短距离突击，炮兵实施有限压制后掩护部队回撤。",result:"夺回局部通路并延缓敌军推进，没有改变核电站主战场的总体态势。",impact:"为核电站外围防御争取时间，同时消耗有限燃料与弹药。",condition:(t)=>units.some(u=>u.branch==="armor"&&u.faction==="amos"&&!unitState(u,t).dead)},
+ {id:"artillery-position-contest",from:56,to:62,peak:59,area:"中央弹药库西北炮兵阵地",title:"炮兵阵地争夺",forces:"AMOS 炮兵观察与牵引组、敌军反炮兵分队",cause:"弹药库外围防线持续收缩，双方都试图控制可覆盖中央道路的高地射击位置。",process:"炮兵阵地反复转移射击点，观察组修正火力，敌军反炮兵打击迫使部分火炮撤收。",result:"AMOS 保住部分机动火力，但固定阵地与弹药储备进一步损失。",impact:"后续弹药库争夺中的持续炮火能力下降。",condition:(t)=>units.some(u=>u.branch==="art"&&u.faction==="amos"&&!unitState(u,t).dead)&&logisticsSnapshot(t).ammo>0},
+ {id:"east-convoy-ambush",from:62,to:68,peak:65,area:"东部补给道路",title:"补给车队遇袭",forces:"AMOS 东部运输车队、护送步兵、敌军机动袭扰组",cause:"东部道路受损且前线弹药需求上升，车队必须通过受威胁的狭窄运输走廊。",process:"车队遭到伏击后停止前进，护送分队建立临时警戒，工兵清障并等待路线恢复。",result:"部分补给延迟抵达，车队没有穿越封锁路段；恢复通行后才继续运输。",impact:"东部前线短期弹药与燃料效率下降，迫使邻近战线调整火力节奏。",condition:(t)=>logisticsSnapshot(t).routeIntegrity.east<100&&logisticsSnapshot(t).convoyInterdictionCheck.eastDuring===logisticsSnapshot(t).convoyInterdictionCheck.eastBefore},
+ {id:"airfield-strike-wave",from:17,to:22,peak:19,area:"北部机场与跑道区",title:"机场遭到连续空袭",forces:"敌军航空兵、AMOS 防空分队、机场地勤抢修组",cause:"敌军试图压制北部空中支援与通信中继，机场成为持续打击目标。",process:"空袭造成跑道与地面设施损伤，防空分队分散部署，地勤清理跑道并转移可用航空器。",result:"机场仍由 AMOS 控制，但起降能力下降，空中支援必须优先保障关键方向。",impact:"后续航空任务受损机场状态与可用保障能力约束。",condition:(t)=>true},
+ {id:"southern-naval-escort",from:73,to:79,peak:76,area:"南部港外航道",title:"海上运输与护航行动",forces:"AMOS 护航舰艇、运输船、敌军海上袭扰力量",cause:"南部港区战斗持续，海上补给与伤员转运仍需利用残存航道。",process:"护航舰艇在运输船外侧展开警戒，分段通过受威胁航道；舰艇受损后缩短护航半径。",result:"有限物资与人员完成转运，但无法恢复完整海上运输能力。",impact:"港区失守后，海军保障转为小规模撤收和残存舰艇保存。",condition:(t)=>combinedArmsSnapshot(t).some(m=>m.arm==="海军"&&m.status!=="待命")},
+ {id:"reserve-emergency-commitment",from:91,to:99,peak:95,area:"狼牙峰东侧集结地域",title:"预备队紧急投入",forces:"AMOS 重整突击群、装甲预备队、炮兵支援组",cause:"反攻准备进入关键阶段，前沿部队伤亡与疲劳使局部突破需要新鲜力量接替。",process:"预备队先集结，再沿分散路线进入集结地域，完成部署后分批加入反攻，不直接瞬移到接触线。",result:"狼牙峰方向获得新的突击梯队，但投入时间受道路、燃料和补给状况限制。",impact:"反攻推进速度取决于预备队抵达与补给恢复情况。",condition:(t)=>units.some(u=>u.name.startsWith("AMOS 重整突击群")&&unitState(u,t).state!=="待命")},
+ {id:"factory-position-loss",from:49,to:56,peak:53,area:"重型制造工厂外围",title:"关键阵地失守",forces:"AMOS 工厂守备群、工程拆运组、敌军工厂攻击群",cause:"工厂外围支撑点逐步孤立，关键设备撤运与防御任务发生冲突。",process:"守军分层撤离外圈阵地，工程组破坏无法带走的设备，后卫部队掩护最后一批运输车辆。",result:"工厂最终失守，敌军未能完整接收生产设备。",impact:"AMOS 后续重装备维修与补充能力长期下降。",condition:(t)=>facilityControl(facilities.find(f=>f.id==="factory"),t).owner!=="amos"},
+ {id:"wolf-ridge-counter-encirclement",from:151,to:171,peak:161,area:"狼牙峰及两翼道路",title:"反包围与分路撤退",forces:"AMOS 装甲、步兵、炮兵分队；敌军残余纵队",cause:"狼牙峰反攻形成局部优势，但敌军仍控制若干道路节点，单一合围方向存在被反包围风险。",process:"AMOS 分路封锁两翼并保留撤退通道，敌军残部尝试突围；部分分队撤退，部分被分割包围。",result:"包围圈逐段闭合，未将所有敌军强行归并到同一地点。",impact:"战线控制变化与部队撤退状态共同决定后续清剿范围。",condition:(t)=>units.some(u=>u.faction==="mil"&&!unitState(u,t).dead)&&units.some(u=>u.faction==="amos"&&u.branch==="armor"&&!unitState(u,t).dead)},
+ {id:"ruins-last-resistance",from:184,to:201,peak:192,area:"中央工业废墟与港区残骸",title:"残余部队依托废墟继续抵抗",forces:"敌军残余守备分队、AMOS 清剿步兵、工兵与医疗后送组",cause:"主要设施已经失去原有功能，但残余守军仍利用厂房、船坞和地下通道构成零散抵抗点。",process:"AMOS 以小分队逐区搜索，工兵排除障碍与未爆弹药，医疗组后送伤员；清剿行动随抵抗强度逐步推进。",result:"零散抵抗点陆续被控制，战区转入安全接管与长期恢复。",impact:"终局叙事由实际设施损失、幸存兵力和控制权共同决定。",condition:(t)=>["factory","ammo","shipyard"].filter(id=>{const f=facilities.find(x=>x.id===id);return f&&facilityControl(f,t).owner!=="amos";}).length>=2&&units.some(u=>u.faction==="mil"&&!unitState(u,t).dead)}
+];
+function campaignDynamicEventState(day){
+ const legacy=legacyFromCampaignDay(day);
+ return campaignDynamicEvents.filter(e=>day>=e.from&&day<=e.to&&e.condition(legacy)).map(e=>({
+  id:e.id,day,area:e.area,title:e.title,forces:e.forces,cause:e.cause,
+  process:day<e.peak?"接敌与准备":day<e.to-1?"交战与处置":"结果确认",
+  processDetail:e.process,result:e.result,impact:e.impact
+ }));
+}
+function campaignDynamicEventAudit(){
+ const samples=campaignDynamicEvents.map(e=>({id:e.id,title:e.title,from:e.from,to:e.to,
+  samples:[e.from,Math.round((e.from+e.to)/2),e.to].map(day=>({day,active:campaignDynamicEventState(day).some(x=>x.id===e.id)})),
+  complete:!!(e.area&&e.forces&&e.cause&&e.process&&e.result&&e.impact)}));
+ const activeDays=[...new Set(campaignDynamicEvents.flatMap(e=>[e.from,Math.round((e.from+e.to)/2),e.to]))].sort((a,b)=>a-b);
+ const snapshots=activeDays.map(day=>({day,events:campaignDynamicEventState(day)}));
+ return {count:campaignDynamicEvents.length,complete:samples.every(x=>x.complete),
+  activeEventIds:samples.filter(x=>x.samples.some(y=>y.active)).map(x=>x.id),
+  samples,windowsOrdered:campaignDynamicEvents.every(e=>e.from<=e.peak&&e.peak<=e.to),
+  uniqueIds:new Set(campaignDynamicEvents.map(e=>e.id)).size===campaignDynamicEvents.length,
+  snapshots};
+}
 const campaignNavigationDays=[...new Set([
  ...chapters.map(c=>Math.round(campaignDayFromLegacy(c.t))),
  ...campaignOperations.map(e=>e.day)
@@ -487,6 +522,7 @@ const campaignNavigationDays=[...new Set([
 window.__amosCampaignTimeDiagnostics=Object.freeze({
  campaignDayFromLegacy,legacyFromCampaignDay,
  anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases,navigationDays:campaignNavigationDays,
+ dynamicEvents:campaignDynamicEventState,dynamicEventAudit:campaignDynamicEventAudit,
  operationAtDay:campaignOperationAtDay,setLegacyTimeForDiagnostics(value){setTime(value,"diagnostic");},facilityMilestones(){return Object.fromEntries(Object.entries(facilityCampaign).map(([id,c])=>[id,{contact:c.contact?campaignDayFromLegacy(c.contact):null,assault:c.assault?campaignDayFromLegacy(c.assault):null,finish:c.finish?campaignDayFromLegacy(c.finish):null}]))},facilityMilestoneLabels(){return Object.fromEntries(Object.entries(facilityCampaign).map(([id,c])=>[id,{contact:c.contact?fmtDay(c.contact):"—",assault:c.assault?fmtDay(c.assault):"—",finish:c.finish?fmtDay(c.finish):"—"}]))},
  snapshot(day){
   const legacy=legacyFromCampaignDay(day);
@@ -3812,11 +3848,15 @@ function updateUI(){
  if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
  const story=campaignNarrativeAt(t),locationCounts=campaignControlCounts(t);
  const campaignDay=campaignDayFromLegacy(t),phase=campaignPhaseAtDay(campaignDay),operation=campaignOperationAtDay(campaignDay);
+ const localEvents=campaignDynamicEventState(campaignDay);
  $("eventline").textContent="【"+phase.name+"】 "+operation.title+" · "+operation.area+" · "+operation.effect+" ｜ "+chapterSummary+" ｜ "+story+
   " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
   " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
-  (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
- $("eventline").title="行动地域："+operation.area+"\n参与兵力："+operation.forces+"\n前因："+operation.cause+"\n行动："+operation.action+"\n结果："+operation.result+"\n战场影响："+operation.effect+"\n\n"+simultaneousChapters.map(c=>c.title+"："+c.desc).join("\n\n");
+  (inherited.length?" ｜ 战役继承："+inherited.join("；"):"")+
+  (localEvents.length?" ｜ 局部事件："+localEvents.map(e=>e.title+"（"+e.process+"）").join("、"):"");
+ $("eventline").title="行动地域："+operation.area+"\n参与兵力："+operation.forces+"\n前因："+operation.cause+"\n行动："+operation.action+"\n结果："+operation.result+"\n战场影响："+operation.effect+
+  (localEvents.length?"\n\n【局部事件】\n"+localEvents.map(e=>e.title+"｜"+e.area+"\n参战："+e.forces+"\n前因："+e.cause+"\n过程："+e.processDetail+"\n结果："+e.result+"\n后续影响："+e.impact).join("\n\n"):"")+
+  "\n\n"+simultaneousChapters.map(c=>c.title+"："+c.desc).join("\n\n");
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
