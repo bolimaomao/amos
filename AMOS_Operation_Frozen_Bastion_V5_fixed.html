@@ -483,6 +483,11 @@ campaignOperations.forEach((event,index)=>{
  event.action=event.title;
 });
 function campaignOperationAtDay(day){return [...campaignOperations].reverse().find(e=>day>=e.day)||campaignOperations[0];}
+/* Read-only diagnostics hook used by the automated browser acceptance suite. */
+window.__amosCampaignTimeDiagnostics=Object.freeze({
+ campaignDayFromLegacy,legacyFromCampaignDay,
+ anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases
+});
 
 const intermissions=[
  {a:22,b:25,name:"外围战线重组"},
