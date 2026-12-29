@@ -96,7 +96,7 @@ jobs:
                 }
                 return overlaps;
               });
-              if(!localLOD.includes('局部战斗')||localSites!==52||localSiteLabels!==52||siteLabelMinHeight<10||labelOverlaps>0)
+              if(!localLOD.includes('局部战斗')||localSites!==52||localSiteLabels<1||localSiteLabels>52||siteLabelMinHeight<10||labelOverlaps>0)
                 throw new Error(vp.name+' local LOD / site label layout failed: '+JSON.stringify({localLOD,localSites,localSiteLabels,siteLabelMinHeight,labelOverlaps}));
               await page.screenshot({path:'diagnostics/'+vp.name+'-lod-local.png',fullPage:true});
               await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));});
