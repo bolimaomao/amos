@@ -101,7 +101,15 @@ jobs:
                 await page.waitForTimeout(350);
                 const inner=await page.evaluate(()=>{const w=document.querySelector('#world'),b=w.getBBox();return {label:document.querySelector('#maplabel').textContent,children:w.childElementCount,bbox:{x:b.x,y:b.y,width:b.width,height:b.height},command:[...w.querySelectorAll('text')].map(x=>x.textContent).find(x=>x.includes('FACTORY INTERNAL'))||null};});
                 await page.screenshot({path:'diagnostics/'+vp.name+'-factory-interior.png',fullPage:true});
-                factoryTest={outer,inner};
+                /* Phase 2 regression: impacts remain after the bombardment window and at later campaign dates. */
+                await page.locator('#range').evaluate(el=>{el.value='560';el.dispatchEvent(new Event('input',{bubbles:true}));});
+                await page.waitForTimeout(200);
+                const damageAtEnd=await page.locator('#world [data-damage-id]').count();
+                await page.locator('#range').evaluate(el=>{el.value='1200';el.dispatchEvent(new Event('input',{bubbles:true}));});
+                await page.waitForTimeout(200);
+                const damageLater=await page.locator('#world [data-damage-id]').count();
+                if(damageAtEnd<2||damageLater!==damageAtEnd)throw new Error(vp.name+' factory impact damage did not persist: '+JSON.stringify({damageAtEnd,damageLater}));
+                factoryTest={outer,inner,damageAtEnd,damageLater};
                 for(const [name,v] of [['exterior',outer],['interior',inner]]){
                   if(!v.label.includes('HEAVY INDUSTRIAL')||v.children<1||v.bbox.width<500||v.bbox.height<300||!v.command)throw new Error(vp.name+' factory '+name+' map failed to render: '+JSON.stringify(v));
                 }
