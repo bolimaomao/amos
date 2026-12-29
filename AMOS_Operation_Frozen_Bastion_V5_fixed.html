@@ -3254,10 +3254,12 @@ function selectItem(item){
 }
 function updateUI(){
  const ch=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
+ const simultaneousChapters=chapters.filter(c=>Math.abs(c.t-t)<.15);
+ const chapterSummary=simultaneousChapters.length>1?simultaneousChapters.map(c=>c.title+"："+c.name).join("；"):ch.name;
  $("timeLabel").textContent=`${fmtDay(t)} · ${Math.round((campaignDayFromLegacy(t)-1)/209*100)}%`;
  $("range").value=Math.round(campaignDayFromLegacy(t));
  const infoStage=$("infoStage"),infoTime=$("infoTime"),infoLoss=$("infoLoss"),infoCombat=$("infoCombat");
- if(infoStage)infoStage.textContent=ch.title;
+ if(infoStage)infoStage.textContent=simultaneousChapters.length>1?simultaneousChapters.map(c=>c.title).join(" / "):ch.title;
  if(infoTime)infoTime.textContent=fmtDay(t);
  if(infoLoss)infoLoss.textContent=countDead(t);
  if(infoCombat)infoCombat.textContent=countCombat(t);
@@ -3268,11 +3270,11 @@ function updateUI(){
  if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
  const story=campaignNarrativeAt(t),locationCounts=campaignControlCounts(t);
  const campaignDay=campaignDayFromLegacy(t),phase=campaignPhaseAtDay(campaignDay),operation=campaignOperationAtDay(campaignDay);
- $("eventline").textContent="【"+phase.name+"】 "+operation.title+" ｜ "+ch.name+" ｜ "+story+
+ $("eventline").textContent="【"+phase.name+"】 "+operation.title+" ｜ "+chapterSummary+" ｜ "+story+
   " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
   " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
   (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
- $("eventline").title="前因："+operation.cause+"\n行动："+operation.action+"\n结果："+operation.result+"\n\n"+ch.desc;
+ $("eventline").title="前因："+operation.cause+"\n行动："+operation.action+"\n结果："+operation.result+"\n\n"+simultaneousChapters.map(c=>c.title+"："+c.desc).join("\n\n");
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
@@ -3557,7 +3559,8 @@ function setTime(value,source="manual"){
  if(source==="playback")updateBattleAudio(previous,t);
  render();
  const ch=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
- if(Math.abs(t-ch.t)<.15)toast(ch.name);
+ const simultaneous=chapters.filter(c=>Math.abs(c.t-t)<.15);
+ if(simultaneous.length)toast(simultaneous.map(c=>c.title).join(" / "));
 }
 function stopPlayback(){
  playing=false;last=0;playbackAccumulator=0;
