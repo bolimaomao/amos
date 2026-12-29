@@ -90,4 +90,4 @@ Draft review: https://github.com/bolimaomao/amos/pull/3
 - Previous / next navigation must move from D+1 to the first intermediate event (D+4), then return to D+1.
 - D+150 must visibly show its operation title, multi-axis area and concrete campaign effect.
 
-Browser validation for this milestone is running in GitHub Actions run [52595109975](https://github.com/bolimaomao/amos/actions/runs/52595109975). Do not mark this milestone validated until the job completes successfully.
+Browser validation for this milestone passed in GitHub Actions run [52595109975](https://github.com/bolimaomao/amos/actions/runs/52595109975), covering mobile landscape (905×411) and desktop (1440×900), including the existing regression checks plus the new operation completeness, phase coverage, reverse-scrub, D+150 visibility and previous/next navigation assertions.
