@@ -127,8 +127,10 @@ jobs:
               const requiredArms = ['步兵','装甲部队','炮兵','航空兵','海军','铁路炮列车','侦察兵','后勤部队','医疗部队','指挥通信'];
               const participatingArms = logisticsAudit.armsParticipation.filter(x=>x.activeDays.length>0).map(x=>x.arm);
               const requiredBranches = ['inf','armor','art','recon','log','med','hq'];
-              if(logisticsAudit.convoyIds.length<6||logisticsAudit.repairIds.length<4||
+              if(logisticsAudit.convoyIds.length<6||logisticsAudit.repairIds.length<6||
                 !logisticsAudit.disruptedRoutes||!logisticsAudit.repairsComplete||
+                logisticsAudit.convoyInterdictionCheck.eastBefore!==logisticsAudit.convoyInterdictionCheck.eastDuring||
+                logisticsAudit.convoyInterdictionCheck.eastAfter<=logisticsAudit.convoyInterdictionCheck.eastDuring||
                 logisticsAudit.logisticsPenaltyUnits<1||
                 logisticsAudit.branchParticipation.some(x=>!x.count)||
                 requiredArms.some(x=>!participatingArms.includes(x))||
