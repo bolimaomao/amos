@@ -322,6 +322,7 @@ jobs:
               const facilityDetail=await page.locator('#detail').textContent();
               if(!facilityDetail.includes('当前控制方')||!facilityDetail.includes('地下样本库封存保全'))
                 throw new Error(vp.name+' facility fate detail missing: '+facilityDetail);
+              if(errors.length)throw new Error(vp.name+' browser console errors: '+errors.slice(0,12).join(' | '));
 
               results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
                 phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
