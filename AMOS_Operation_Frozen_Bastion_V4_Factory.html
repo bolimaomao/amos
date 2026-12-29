@@ -300,8 +300,8 @@ const chapters=[
  {t:100,title:"包围圈闭合",name:"多方向封锁线合拢，敌军主力失去外线退路",desc:"AMOS 各纵队在狼牙峰外围完成会合，包围圈从外向内收紧。仍有敌军试图突围，外围封锁部队持续追击，不会把所有单位瞬间吸到同一个坐标。",cam:[650,625,1.7]},
  {t:104,title:"投降与突围",name:"被围敌军出现投降、突围和继续抵抗等不同结果",desc:"部分部队放下武器，部分小股部队试图沿山谷和南侧通道突围，另有部队拒绝投降继续抵抗。AMOS 追击群分区清剿，突围者可能被追歼，也有少量人员逃离战场。",cam:[650,625,1.8]},
  {t:108,title:"战场清理",name:"狼牙峰包围圈内抵抗结束，开始清理战场",desc:"主要抵抗力量被歼灭或缴械，少量敌军成功逃散。AMOS 收容俘虏、后送伤员、清点装备并恢复道路，避免在尚未整补时立即投入下一场进攻。",cam:[650,625,1.45]},
- {t:110,title:"战役整补",name:"AMOS 残存部队完成休整与重新编组",desc:"各纵队补充弹药、修复车辆、整编步兵并重新建立通信。狼牙峰方向的战斗结束，新的突击群才获得向敌军远征指挥部推进的命令。",cam:[600,600,1.25]},
- {t:112,title:"向敌军司令部行军",name:"重整后的 AMOS 突击群沿西侧迂回通道出发",desc:"AMOS 不再从狼牙峰直接瞬移到敌军司令部。突击群先沿西南通道向西侧机动，再绕过外围警戒区，从南侧道路接近指挥设施。",cam:[820,360,1.35]},
+ {t:110,title:"战场清理与整补",name:"狼牙峰主战场逐步清理，指挥部方向攻坚已同步展开",desc:"AMOS 收容俘虏、后送伤员并清理道路。另一支突击纵队已在敌军指挥部外围建立阵地，等待主战场清理到位后发起最终攻坚。",cam:[600,600,1.25]},
+ {t:112,title:"敌军指挥部攻坚",name:"狼牙峰战场清理接近尾声，AMOS 开始攻击敌军指挥部",desc:"突击纵队此前已沿内陆道路抵达指挥区外围。此时开始逐步摧毁通信、警戒与指挥设施，但敌军指挥中枢仍未被攻克。",cam:[820,360,1.35]},
  {t:116,title:"指挥区突击",name:"AMOS 先头部队突破外围警戒，后续纵队进入指挥区",desc:"先头分队打开外围通道，后续步兵和支援单位依次进入。敌军指挥部仍位于原来的位置，没有跟随狼牙峰部队移动。",cam:[720,130,1.65]},
  {t:120,title:"敌军指挥部覆灭",name:"AMOS 摧毁敌军远征指挥中枢，战役结束",desc:"经过狼牙峰围歼、战场清理和重新整补，AMOS 最后的突击部队进入敌军指挥设施，摧毁作战指挥厅与通信中枢。南极战役以惨重代价结束。",cam:[720,80,1.9]}
 ];
@@ -549,8 +549,9 @@ function unitState(u,time){
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
  /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
- const wolfEnemy=!dead&&u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&["inf","armor","art","recon"].includes(u.branch);
+ const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>=88)&&["inf","armor","art","recon"].includes(u.branch);
  if(wolfEnemy&&time>=88){
+  dead=false;
   const id=Number(String(u.id).replace("U-",""))||1;
   const start=baseUnitPosition(u,88);
   const route=wolfRetreatRoute(u,start),length=pathLength(route);
@@ -576,7 +577,6 @@ function unitState(u,time){
    else state="被封锁 / 仍在抵抗";
   }
  }
- if(u.name.startsWith("狼牙峰被围部队")&&time>=100&&!dead)state="被围部队失去统一指挥";
  if(enemyHQ&&time>=120){dead=true;state="敌军指挥中枢被摧毁";}
  const fixed=["hq","log","med","recon"].includes(u.branch)||u.name.includes("司令部");
  const pursuer=!dead&&u.faction==="amos"&&!fixed&&(u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营"));
@@ -594,13 +594,13 @@ function unitState(u,time){
  }
  if(u.name.startsWith("狼牙峰防御群")&&time>=96&&!dead)state="占领制高点 / 封锁敌军退路";
  /* 指挥部突击与狼牙峰围歼并行启动：从内陆直接推进，不绕地图边缘；抵达后等待主战场清理，再发起最终攻坚。 */
- if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=96){
+ if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=92){
   const id=Number(String(u.id).replace("U-",""))||1;
-  const start=baseUnitPosition(u,96);
+  const start=baseUnitPosition(u,92);
   const route=[start,[330+(id%4)*9,590],[415+(id%4)*8,520],[500+(id%4)*7,430],[575+(id%4)*6,330],[650+(id%4)*5,225],[710,125],[720,80]];
-  const depart=96+(id%4)*.45,duration=pathLength(route)/42;
+  const depart=92+(id%4)*.45,duration=pathLength(route)/48;
   [x,y]=pathPosition(route,(time-depart)/duration);
-  state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<112?"抵达指挥区外围 / 等待狼牙峰战场清理":time<120?"开始攻坚 / 摧毁通信与指挥设施":"敌军指挥部已攻克";
+  state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<108?"抵达指挥区外围 / 建立攻击阵地":time<120?"开始攻坚 / 逐步拆除通信与指挥设施":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
  return {x,y,state,dead,surrendered,escaped,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead};
@@ -1572,8 +1572,8 @@ function drawEnemyHQExterior(){
  blocks.forEach(b=>{svg("rect",{x:b[0],y:b[1],width:b[2],height:b[3],fill:"#34434a",stroke:"#a1b1b8","stroke-width":2},g);label(g,b[0]+b[2]/2,b[1]+b[3]/2+4,b[4],10,"#dce5e9");});
  svg("path",{d:"M185 185 L1010 185 L1035 250 L1010 600 L185 600Z",fill:"none",stroke:"#d4b36c","stroke-width":3,"stroke-dasharray":"10 6"},g);
  [[180,250],[1010,250],[180,560],[1010,560],[600,180]].forEach(p=>{svg("circle",{cx:p[0],cy:p[1],r:13,fill:"#26343a",stroke:"#e9c56c","stroke-width":2},g);label(g,p[0],p[1]+4,"哨",9,"#e9c56c");});
- if(time>=112){
-  const k=tacticalProgress(112,120,time);
+ if(time>=108){
+  const k=tacticalProgress(108,120,time);
   const routes=[[[70,620],[180,600],[290,570],[380,520]],[[1140,620],[1030,600],[930,560],[850,520]],[[600,820],[600,720],[600,650],[600,590]]];
   routes.forEach(r=>{const f=Math.min(1,k*1.35);const pts=[r[0],...r.slice(1).map((p,j)=>[mix(r[j][0],p[0],f),mix(r[j][1],p[1],f)])];svg("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#48aaff","stroke-width":3,"stroke-dasharray":"8 6",opacity:.35+.65*k},g);});
   [[270,570],[920,560],[600,585],[720,420]].forEach((p,i)=>{const destroyed=time>=119.55+i*.12;if(destroyed)svg("path",{d:`M${p[0]-35} ${p[1]-25} L${p[0]+35} ${p[1]+25} M${p[0]+35} ${p[1]-25} L${p[0]-35} ${p[1]+25}`,stroke:"#ff6268","stroke-width":5},g);else svg("circle",{cx:p[0],cy:p[1],r:12+10*k,fill:"#ff6268",opacity:.12+.18*k},g);});
@@ -1607,8 +1607,8 @@ function drawEnemyHQInterior(){
  rooms.forEach(a=>{svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],fill:"#304149",stroke:"#a2b2ba","stroke-width":2},g);label(g,a[0]+a[2]/2,a[1]+35,a[4],11,"#e0e8ed");label(g,a[0]+a[2]/2,a[1]+58,a[5],9,"#a9bbc4");for(let i=0;i<3;i++)svg("rect",{x:a[0]+18+i*48,y:a[1]+85,width:34,height:25,fill:"#42545c",stroke:"#82969f","stroke-width":1},g);});
  svg("path",{d:"M550 255 H580 M815 255 H845 M550 520 H640 M845 520 H875",stroke:"#e9c56c","stroke-width":7,"stroke-dasharray":"12 6"},g);
  label(g,565,245,"防爆门",8,"#e9c56c");
- if(time>=119.5){
-  const k=tacticalProgress(119.5,120,time);
+ if(time>=108){
+  const k=tacticalProgress(108,120,time);
   [[330,255],[700,245],[970,250],[500,520],[750,520]].forEach((p,i)=>{if(time>=119.72+i*.05)svg("path",{d:`M${p[0]-22} ${p[1]-18} L${p[0]+22} ${p[1]+18} M${p[0]+22} ${p[1]-18} L${p[0]-22} ${p[1]+18}`,stroke:"#ff6268","stroke-width":4},g);else svg("circle",{cx:p[0],cy:p[1],r:8+12*k,fill:"#ff6268",opacity:.15+.2*k},g);});
   label(g,600,680,time>=120?"指挥中枢失效 / 通信网络中断":"AMOS 突击分队进入地下设施",12,"#ff8b82");
  }
