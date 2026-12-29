@@ -311,6 +311,7 @@ function labelCounterTransform(x,y){
  const k=mapLOD()==="local"?1/scale:markerCounterScale();
  return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
 }
+/* In local LOD, text remains screen-readable; icon counter-scaling remains the V5 behavior. */
 function label(parent,x,y,value,size=11,color="#b7c8d5",anchor="middle"){
  const groupNode=svg("g",{x,y,transform:labelCounterTransform(x,y),"data-counter-scaled":"true","data-map-label":"true"},parent);
  groupNode.style.pointerEvents="none";
