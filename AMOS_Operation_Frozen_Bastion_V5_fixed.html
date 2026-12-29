@@ -2118,6 +2118,9 @@ function openShipyard(){
  const shipyard=facilities.find(f=>f.id==="shipyard");
  if(shipyard)selectItem({kind:"facility",data:shipyard});
 }
+function openEnemyHQ(){
+ enterScene("enemy-hq-exterior");
+}
 function openNewFacility(id){
  const f=facilities.find(x=>x.id===id);if(!f)return;
  enterScene("facility-"+id);selectItem({kind:"facility",data:f});
