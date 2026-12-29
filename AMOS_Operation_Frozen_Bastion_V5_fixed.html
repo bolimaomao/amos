@@ -1620,7 +1620,8 @@ function drawPowerExterior(){
   label(g,600,745,"核电站失去外围完整防御 · 反应堆核心进入安全停堆状态",12,"#ffb08e");
  }
 
- drawPowerCommand(g,false);\n /* 反应堆厂房入口：大面积可点击，另有固定工具栏入口按钮 */
+ drawPowerCommand(g,false);
+ /* 反应堆厂房入口：大面积可点击，另有固定工具栏入口按钮 */
  const entrance=svg("g",{class:"scene-marker","data-scene-target":"power-interior"},g);
  entrance.style.cursor="pointer";entrance.style.pointerEvents="all";
  svg("rect",{x:540,y:505,width:120,height:34,rx:4,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},entrance);
@@ -1702,7 +1703,8 @@ function drawPowerInterior(){
   label(g,600,400,"反应堆已安全停堆 · 核心区隔离",20,"#f0d68e");
   label(g,600,435,"主要损失为外围供电与辅助设施，避免将核事故作为默认结局",10,"#c9b994");
  }
- drawPowerCommand(g,true);\n const exit=svg("g",{class:"scene-marker","data-scene-target":"power-exterior"},g);
+ drawPowerCommand(g,true);
+ const exit=svg("g",{class:"scene-marker","data-scene-target":"power-exterior"},g);
  exit.style.cursor="pointer";exit.style.pointerEvents="all";
  svg("rect",{x:540,y:95,width:120,height:34,rx:4,fill:"#48aaff",opacity:.18,stroke:"#48aaff","stroke-width":2},exit);
  label(exit,600,117,"返回核电站外围",10,"#83caff");
