@@ -636,6 +636,35 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
     craters:battlefrontSnapshot(legacyFromCampaignDay(day)).reduce((n,b)=>n+b.impacts,0)}))
   };
  },
+ releaseAudit(){
+  const days=[1,15,30,45,65,90,120,145,180,195,210];
+  const capture=day=>{
+   const legacy=legacyFromCampaignDay(day);
+   return {day,main:campaignOperationAtDay(day).title,units:movementSnapshot(legacy),
+    logistics:logisticsSnapshot(legacy),missions:combinedArmsSnapshot(legacy),
+    battles:battlefrontSnapshot(legacy),incidents:campaignDynamicEventState(day),
+    facilities:campaignControlCounts(legacy)};
+  };
+  const forward=days.map(capture);
+  const reverse=days.slice().reverse().map(capture).reverse();
+  const same=JSON.stringify(forward)===JSON.stringify(reverse);
+  return {
+   campaignStart:campaignDayFromLegacy(0),campaignEnd:campaignDayFromLegacy(120),
+   unitCount:units.length,formationCount:new Set(units.map(u=>u.formationId)).size,
+   facilityCount:facilities.length,operationCount:campaignOperations.length,
+   phaseCount:campaignPhases.length,incidentCount:campaignDynamicEvents.length,
+   engagementCount:sustainedEngagements.length,
+   phaseCoverage:campaignPhases[0].from===1&&campaignPhases[campaignPhases.length-1].to===210&&
+    campaignPhases.every((p,i)=>i===0||campaignPhases[i-1].to+1===p.from),
+   operationsOrdered:campaignOperations.every((o,i)=>i===0||campaignOperations[i-1].day<o.day),
+   incidentsComplete:campaignDynamicEvents.every(e=>e.area&&e.forces&&e.cause&&e.process&&e.result&&e.impact),
+   deterministic:same,sampledDays:days,
+   activeIncidentDays:forward.filter(x=>x.incidents.length).map(x=>x.day),
+   finalState:{day:forward[forward.length-1].day,dead:forward[forward.length-1].main,
+    facilities:forward[forward.length-1].facilities,
+    survivingEnemy:units.filter(u=>u.faction==="mil"&&!unitState(u,legacyFromCampaignDay(210)).dead).length}
+  };
+ },
  formationStrengthSnapshot(time){
   const groups=new Map();
   units.forEach(u=>{const s=unitState(u,time);if(!groups.has(u.formationId))groups.set(u.formationId,{id:u.formationId,total:0,alive:0,dead:0,power:0});
