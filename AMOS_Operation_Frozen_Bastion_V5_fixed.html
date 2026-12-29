@@ -478,6 +478,10 @@ const campaignOperations=[
  {day:210,title:"战役终局与战场接管",result:"南极战役结束，战区进入长期恢复与安全接管阶段。"}
 ];
 function campaignPhaseAtDay(day){return campaignPhases.find(p=>day>=p.from&&day<=p.to)||campaignPhases[campaignPhases.length-1];}
+campaignOperations.forEach((event,index)=>{
+ event.cause=index?campaignOperations[index-1].result:"战役开局：AMOS 已完成基地驻防，敌方舰队进入外围海域。";
+ event.action=event.title;
+});
 function campaignOperationAtDay(day){return [...campaignOperations].reverse().find(e=>day>=e.day)||campaignOperations[0];}
 
 const intermissions=[
@@ -3263,7 +3267,7 @@ function updateUI(){
   " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
   " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
   (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
- $("eventline").title=operation.result+"\n"+ch.desc;
+ $("eventline").title="前因："+operation.cause+"\n行动："+operation.action+"\n结果："+operation.result+"\n\n"+ch.desc;
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
