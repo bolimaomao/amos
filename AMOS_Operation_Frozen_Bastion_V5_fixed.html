@@ -679,7 +679,7 @@ function unitState(u,time){
   state=progress<1?"有序撤退 / 向纵深预备阵地机动":"抵达纵深阵地 / 重新组织防御";
  }
  if(suppressed)state="遭受火力压制 / 暂停推进";
- if(time>u.combatEnd)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
+ if(time>u.combatEnd&&!retreatEligible)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
  const pause=isIntermission(time);
  if(pause&&time>=u.moveStart&&time<u.moveEnd&&time<u.combatStart)state="整补 / 暂停机动";
  if(u.isolatedAt!==null&&u.isolatedAt!==undefined&&time>=u.isolatedAt)state="孤立";
