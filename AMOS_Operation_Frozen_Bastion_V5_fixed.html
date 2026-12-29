@@ -561,6 +561,7 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
     controls:b.controlTimeline.map(c=>c.owner),impactCount:b.impacts.length})),
    repeatedContests:sustainedEngagements.filter(b=>b.controlTimeline.filter((c,i)=>i&&c.owner!==b.controlTimeline[i-1].owner).length>=2).map(b=>b.id),
    nonMonotonicLoss,nonMonotonicPower,
+   readinessRecovery:units.filter(u=>unitReadiness(u,120)>unitCombatPower(u,120)).length,
    artilleryNoInstantDeaths:countDead(17.4)===countDead(14.4),
    earlyArtilleryDeaths:{before:countDead(14.4),after:countDead(17.4)},
    northControl:[17.4,18,21,23.5].map(t=>({time:t,owner:battleControlAt(sustainedEngagements.find(b=>b.id==="north"),t)})),
@@ -1067,6 +1068,22 @@ function unitCombatPower(u,time){
  /* Suppression is represented as a temporary operational state; permanent combat-power loss
     comes from cumulative casualties above and therefore never rebounds when a barrage ends. */
  return Math.round(clamp(power,0,100));
+}
+/* Readiness may recover slightly during a quiet reorganization window; personnel losses and
+   permanent combat power never recover. This separates temporary cohesion/equipment readiness
+   from the unit's irreversible campaign attrition. */
+function unitReadiness(u,time){
+ const power=unitCombatPower(u,time);
+ if(power<=0)return 0;
+ const active=sustainedEngagements.some(b=>time>=b.contact&&time<b.end&&engagementExposure(u,b)>.2);
+ if(active)return power;
+ let recovery=0;
+ sustainedEngagements.forEach(b=>{
+  const exposure=engagementExposure(u,b);
+  if(exposure<=.2||time<=b.end)return;
+  recovery=Math.max(recovery,Math.min(5,(time-b.end)*.42)*exposure);
+ });
+ return Math.round(clamp(power+recovery,0,100));
 }
 function retreatRouteFor(u,start){
  const id=Number(String(u.id).replace("U-",""))||1,lane=(id%7)-3;
@@ -1841,8 +1858,8 @@ function drawUnit(u,time,g){
   if(layers.labels&&selected?.kind==="unit"&&selected.data.id===u.id)label(wreck,x,y+24*markerCounterScale(),u.name+" · 失能",8,"#ff8585");
   return;
  }
- const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
- const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower},g);
+ const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time),readiness=unitReadiness(u,time);
+ const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower,"data-readiness":readiness},g);
  const icon=svg("g",{"data-counter-icon":"unit","data-counter-x":x,"data-counter-y":y},box);
  const k=markerCounterScale(),w=u.branch==="hq"?27:24,h=u.branch==="hq"?27:21,unitColor=s.surrendered?"#d6dce0":col;
  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:u.branch==="hq"?5:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox","stroke-width":u.branch==="hq"?2.4:1.8},icon);
@@ -1861,7 +1878,7 @@ function drawUnit(u,time,g){
  if(s.escaped&&selected?.kind==="unit"&&selected.data.id===u.id)label(box,x+17*k,y-13*k,"已逃离",8,"#e9c56c");
  if(layers.labels&&selected?.kind==="unit"&&selected.data.id===u.id){
   label(box,x+15*k,y-13*k,u.name,8,"#d5e0e8","start");
-  if(personnelLoss>=12)label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"%",7,"#e9c56c","start");
+  if(personnelLoss>=12)label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"% / 整备 "+readiness+"%",7,"#e9c56c","start");
  }
  box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u});render();});
  box.style.cursor="pointer";
