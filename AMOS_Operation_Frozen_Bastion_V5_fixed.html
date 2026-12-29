@@ -505,7 +505,8 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    stageSamples:units.slice(0,Math.min(40,units.length)).map(u=>({id:u.id,reserve:u.reserve,
     before:unitState(u,Math.max(0,u.moveStart-.1)).state,
     assembly:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*unitMovementTiming(u).rallyFraction*.45).state,
-    deployment:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*Math.min(.9,unitMovementTiming(u).rallyFraction+.2)).state})),
+    deployment:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*Math.min(.9,unitMovementTiming(u).rallyFraction+.2)).state,
+    rest:unitState(u,u.combatEnd+.2).state,reorganized:unitState(u,u.combatEnd+2.5).state})),
    plans};
  },
  continuityAudit(){
@@ -685,7 +686,7 @@ function addUnit(faction,branch,name,x,y,ex,ey,moveStart,moveEnd,combatStart,com
   strength:opts.strength??100,
   insertion:opts.insertion??null,
   route:opts.route??null,
-  formationId:opts.formationId??name.replace(/-\\d+$/,""),
+  formationId:opts.formationId??name.replace(/-\d+$/,""),
   reserve:opts.reserve??/(预备队|重整突击群)/.test(name),
   reorganization:opts.reorganization??null
  });
@@ -807,7 +808,7 @@ function unitMovementTiming(u){
  let end=Math.max(u.moveEnd,u.moveStart+minimumDuration);
  /* Extend calendar duration for intermissions and engagements that suspend marching;
     the active movement rate therefore never exceeds the branch's planned rate. */
- for(let i=0;i<8&&activeDuration(u.moveStart,end,u)<minimumDuration;i++)
+ for(let i=0;i<32&&activeDuration(u.moveStart,end,u)<minimumDuration;i++)
   end+=minimumDuration-activeDuration(u.moveStart,end,u)+.01;
  const rallyDistance=route.length>2?Math.hypot(route[1][0]-route[0][0],route[1][1]-route[0][1]):0;
  return {route,distance,rallyDistance,rallyFraction:distance?clamp(rallyDistance/distance,0,1):1,
@@ -980,7 +981,9 @@ function unitState(u,time){
  const pursuer=!dead&&u.faction==="amos"&&!fixed&&(u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营"));
  if(pursuer&&time>=88){
   const id=Number(String(u.id).replace("U-",""))||1;
-  const start=baseUnitPosition(u,88),lane=(id%5)-2;
+  /* Start pursuit from the unit's actual current position (including any prior withdrawal),
+     never snap back to its original pre-retreat route at the counteroffensive threshold. */
+  const start=[x,y],lane=(id%5)-2;
   const target=[650+Math.cos(id*1.71)*145,625+Math.sin(id*1.71)*88];
   let route;
   if(start[0]<430)route=[start,[390+lane*12,480+lane*8],[475+lane*10,540+lane*7],[555+lane*9,585+lane*5],target];
