@@ -59,3 +59,17 @@ Between anchors, mapping is linear and reversible. The duplicate V5 event timest
 - No event or chapter is silently hidden by another event at the same time.
 - Mobile landscape (905×411) and desktop (1440×900) pass browser diagnostics.
 - The user reviews the development preview before merge. `main` remains unchanged until explicit acceptance.
+
+## First implementation milestone
+
+Draft review: https://github.com/bolimaomao/amos/pull/3
+
+- Replaced the incorrect V5 date formula with a piecewise reversible mapping across the six user-approved campaign periods.
+- Timeline control now spans D+1 to D+210; manual scrubbing maps through the adapter, and the progress display uses the new calendar.
+- Playback advances in campaign-day space, then maps back to the legacy simulation clock, so the displayed campaign-day playback rate does not change abruptly at period boundaries.
+- Preserved the original V5 chapter array, including the two independent events at the former shared timestamp.
+- Added six explicit phase ranges and 25 dated intermediate operation records. Each record has a visible operation title and a result; its cause/action/result context is exposed in the event-line tooltip.
+- Added a read-only diagnostics hook for automated tests. It does not control the simulation.
+- Updated the browser workflow to use D+ calendar values and test the 0→D+1 / 120→D+210 mapping, all anchor round-trips, six phase ranges, and 25 operations.
+
+**Important limitation:** the reversible adapter still exists because V5's battle-state rules are authored against its original 0–120 scenario clock. Step 3 is not complete until every relevant old/new event relationship has been reconciled and the new operation records produce observable, deterministic campaign state changes. Steps 4–7 will bind movement, combat, logistics and consequences to this campaign schedule. This milestone must not be represented as a finished 210-day simulation.
