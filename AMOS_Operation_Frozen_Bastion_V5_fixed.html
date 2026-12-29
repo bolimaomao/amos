@@ -119,6 +119,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <label class="layer">行动路线 <input type="checkbox" checked data-layer="routes"></label>
   <label class="layer">战略设施与后勤地标 <input type="checkbox" checked data-layer="facilities"></label>
   <label class="layer">交战区域 <input type="checkbox" checked data-layer="combat"></label>
+  <label class="layer">海空力量 / 铁路炮兵 <input type="checkbox" checked data-layer="assets"></label>
   <label class="layer">历史损失标记 <input type="checkbox" checked data-layer="losses"></label>
   <label class="layer">地名与番号 <input type="checkbox" checked data-layer="labels"></label>
  </div>
@@ -163,7 +164,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
 
  <div class="map-tools">
   <button id="zoomIn">＋</button><button id="zoomOut">－</button>
-  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button><button id="enemyHQAction" style="display:none">进入敌方指挥部</button>
+  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="soundToggle" aria-pressed="false">音效：关</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button><button id="enemyHQAction" style="display:none">进入敌方指挥部</button>
  </div>
  <div id="sceneBreadcrumb" class="scene-breadcrumb" style="display:none"></div>
  <div id="sceneHint" class="scene-hint" style="display:none"></div>
@@ -225,7 +226,7 @@ let sceneSelection=null;
 
 const layers={
  units:true,defenses:true,obstacles:true,territory:true,
- routes:true,facilities:true,combat:true,losses:true,labels:true
+ routes:true,facilities:true,combat:true,assets:true,losses:true,labels:true
 };
 const colors={amos:"#48aaff",mil:"#ff6268",origin:"#c17aff",neutral:"#b5c4d0"};
 const factionName={amos:"AMOS 防卫军",mil:"军方远征军",origin:"Origin 作战部队"};
@@ -1204,6 +1205,25 @@ function drawCombat(time){
 }
 function symbolFor(branch){return ({inf:"×",armor:"◆",art:"✣",recon:"◇",med:"+",log:"=",hq:"★"})[branch]||"•"}
 function branchName(branch){return ({inf:"步兵",armor:"装甲",art:"炮兵",recon:"侦察",med:"医疗",log:"后勤",hq:"指挥"})[branch]||"作战单位"}
+function drawBranchGlyph(parent,x,y,branch,color){
+ const g=svg("g",{"data-branch-glyph":branch,stroke:color,"stroke-width":2.2,"stroke-linecap":"round","stroke-linejoin":"round",fill:"none"},parent);
+ if(branch==="inf"){
+  svg("path",{d:`M${x-5} ${y-5}L${x+5} ${y+5}M${x+5} ${y-5}L${x-5} ${y+5}`},g);
+ }else if(branch==="armor"){
+  svg("path",{d:`M${x} ${y-7}L${x+7} ${y}L${x} ${y+7}L${x-7} ${y}Z`},g);
+  svg("path",{d:`M${x-4} ${y}H${x+4}`},g);
+ }else if(branch==="art"){
+  svg("circle",{cx:x,cy:y,r:4.5},g);svg("path",{d:`M${x} ${y}L${x+8} ${y-7}M${x-5} ${y+5}L${x+5} ${y+5}`},g);
+ }else if(branch==="recon"){
+  svg("path",{d:`M${x-8} ${y}Q${x} ${y-8} ${x+8} ${y}Q${x} ${y+8} ${x-8} ${y}Z`},g);svg("circle",{cx:x,cy:y,r:2},g);
+ }else if(branch==="med"){
+  svg("path",{d:`M${x} ${y-7}V${y+7}M${x-7} ${y}H${x+7}`},g);
+ }else if(branch==="log"){
+  svg("path",{d:`M${x-7} ${y-5}H${x+7}M${x-7} ${y}H${x+7}M${x-7} ${y+5}H${x+7}`},g);
+ }else{
+  svg("path",{d:`M${x} ${y-8}L${x+2.5} ${y-2.5}L${x+8} ${y}L${x+2.5} ${y+2.5}L${x} ${y+8}L${x-2.5} ${y+2.5}L${x-8} ${y}L${x-2.5} ${y-2.5}Z`},g);
+ }
+}
 function drawUnit(u,time,g){
  const s=unitState(u,time),col=colors[u.faction],x=s.x,y=s.y;
  if(s.hidden)return;
@@ -1219,9 +1239,12 @@ function drawUnit(u,time,g){
  const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
  const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower},g);
  const icon=svg("g",{"data-counter-icon":"unit","data-counter-x":x,"data-counter-y":y},box);
- const k=markerCounterScale(),w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
- svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},icon);
- label(box,x,y+4*k,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
+ const k=markerCounterScale(),w=u.branch==="hq"?27:24,h=u.branch==="hq"?27:21,unitColor=s.surrendered?"#d6dce0":col;
+ svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:u.branch==="hq"?5:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox","stroke-width":u.branch==="hq"?2.4:1.8},icon);
+ svg("path",{d:`M${x-w/2+2} ${y-h/2-3}H${x+w/2-2}`,stroke:unitColor,"stroke-width":2.5},icon);
+ if(s.surrendered)label(box,x,y+4*k,"⚑",13,unitColor);
+ else if(s.escaped)label(box,x,y+4*k,"↗",13,unitColor);
+ else drawBranchGlyph(icon,x,y,u.branch,unitColor);
  if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},icon);
  if(s.suppressed){
   svg("circle",{cx:x,cy:y,r:23,fill:"none",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"2 3"},icon);
@@ -3008,6 +3031,7 @@ function render(){
   safeMapLayer("交战区域",()=>drawCombat(t));
   safeMapLayer("海上登陆编队",()=>drawLandingFleet(t));
    safeMapLayer("联合火力支援",()=>drawCombinedSupport(t));
+  safeMapLayer("海空力量与铁路炮兵",()=>drawOperationalAssets(t));
   safeMapLayer("战场损毁",()=>drawDamage(t));
   safeMapLayer("战略设施控制权",()=>drawFacilityControl(t));
   safeMapLayer("作战单位",()=>drawUnits(t));
