@@ -3581,7 +3581,7 @@ function animate(now){
  if(playbackAccumulator>=1/30){
   const elapsed=playbackAccumulator;playbackAccumulator=0;
   const selectedSpeed=Number($("speed").value),viewRate=scenePlaybackRate();
-  setTime(t+elapsed*selectedSpeed*.85*viewRate,"playback");
+  setTime(legacyFromCampaignDay(campaignDayFromLegacy(t)+elapsed*selectedSpeed*.85*viewRate),"playback");
  }
  if(t>=120){stopPlayback();return}
  raf=requestAnimationFrame(animate);
