@@ -1230,6 +1230,7 @@ function drawFacilities(time){
   svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},icon);
   svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},icon);
   if(core||selectedFacility||(layers.labels&&mapLOD()==="local"))label(marker,f.x,f.y+4,f.mark||"?",core?15:8.5,col);
+  /* Non-core facility abbreviations are deferred to the local tactical view. */
   if(showName)label(marker,f.x,f.y-(size+8)*k,f.name,core?10:8.5,"#e0eaf0");
   if(selectedFacility||(core&&mapLOD()==="local"&&layers.labels))label(marker,f.x,f.y+(size+12)*k,state,core?8.5:7.2,col);
   const hit=svg("circle",{cx:f.x,cy:f.y,r:core?50:38,fill:"#ffffff",opacity:0.001,stroke:"none"},marker);
