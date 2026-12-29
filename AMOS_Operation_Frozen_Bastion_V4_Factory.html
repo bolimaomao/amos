@@ -711,6 +711,24 @@ function drawFacilities(time){
   });
  });
 }
+function drawFleetReturn(time){
+ if(time<86||time>91)return;
+ const g=group(world,"fleet-return");
+ const p=tacticalProgress(86,90,time);
+ const fleet=[
+  {name:"AMOS 北方编队旗舰",from:[1080,760],to:[970,265]},
+  {name:"AMOS 巡逻舰",from:[1140,720],to:[1030,300]},
+  {name:"AMOS 护卫舰残部",from:[1010,790],to:[920,325]}
+ ];
+ fleet.forEach((ship,i)=>{
+  const x=mix(ship.from[0],ship.to[0],p),y=mix(ship.from[1],ship.to[1],p);
+  const vessel=svg("g",{transform:`translate(${x} ${y})`},g);
+  svg("path",{d:"M-24 -6 L17 -6 L27 0 L17 6 L-24 6 L-30 0Z",fill:"#263943",stroke:colors.amos,"stroke-width":2},vessel);
+  svg("rect",{x:-5,y:-10,width:12,height:7,fill:"#536873",stroke:"#b8cbd4","stroke-width":1},vessel);
+  label(vessel,0,20,ship.name,8,"#75c8ff");
+ });
+ label(g,980,210,"残存舰队返场 / 海上联络恢复",11,"#78c9f4");
+}
 function drawCombat(time){
  if(!layers.combat)return;
  const g=group(world,"combat");
@@ -1386,12 +1404,12 @@ function drawShipyardExterior(){
 
  /* 外港舰队：多艘主力舰、护卫舰与支援舰分散在不同泊位和航道。 */
  const navalShips=[
-  {name:"AMOS 北方编队旗舰",x:110,y:690,tx:165,ty:650,side:"amos",sink:81.2},
+  {name:"AMOS 北方编队旗舰",x:110,y:690,tx:165,ty:650,rx:-45,ry:700,side:"amos",sink:100},
   {name:"AMOS 防空驱逐舰-01",x:275,y:730,tx:330,ty:690,side:"amos",sink:79.4},
   {name:"AMOS 防空驱逐舰-02",x:445,y:690,tx:500,ty:655,side:"amos",sink:80.1},
   {name:"AMOS 导弹护卫舰-01",x:615,y:740,tx:660,ty:700,side:"amos",sink:78.8},
   {name:"AMOS 补给舰",x:800,y:690,tx:850,ty:660,side:"amos",sink:77.7},
-  {name:"AMOS 巡逻舰",x:1000,y:735,tx:1040,ty:700,side:"amos",sink:80.8},
+  {name:"AMOS 巡逻舰",x:1000,y:735,tx:1040,ty:700,rx:1160,ry:730,side:"amos",sink:100},
   {name:"军方巡洋舰编队",x:170,y:790,tx:220,ty:755,side:"mil",sink:79.1},
   {name:"军方登陆舰-01",x:390,y:790,tx:440,ty:750,side:"mil",sink:78.1},
   {name:"Origin 导弹舰",x:690,y:790,tx:740,ty:750,side:"origin",sink:80.4},
@@ -1400,8 +1418,9 @@ function drawShipyardExterior(){
  const seaAdvance=tacticalProgress(72,77,t);
  navalShips.forEach((ship,i)=>{
   if(t<72)return;
-  const x=mix(ship.x,ship.tx,seaAdvance),y=mix(ship.y,ship.ty,seaAdvance);
+  let x=mix(ship.x,ship.tx,seaAdvance),y=mix(ship.y,ship.ty,seaAdvance);
   const destroyed=t>=ship.sink;
+  if(t>=86&&!destroyed){const returning=tacticalProgress(86,90,t);x=mix(ship.tx,ship.rx??ship.tx,returning);y=mix(ship.ty,ship.ry??ship.ty,returning);}
   const col=colors[ship.side];
   const vessel=svg("g",{transform:`translate(${x} ${y})`},g);
   svg("path",{d:"M-43 -9 L28 -9 L45 0 L28 9 L-43 9 L-50 0Z",fill:"#263943",stroke:destroyed?"#ff6268":col,"stroke-width":2,opacity:destroyed?.55:1},vessel);
@@ -2053,6 +2072,7 @@ function render(){
   drawCombat(t);
   drawDamage(t);
   drawUnits(t);
+  drawFleetReturn(t);
   drawPauseMarker(t);
   /* 设施标记最后绘制，避免被附近部队图标遮挡，尤其是南部造船厂。 */
   drawFacilities(t);
