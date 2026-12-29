@@ -215,6 +215,28 @@ jobs:
               if(!finalNarrative.includes('最终结局')||!finalNarrative.includes('AMOS控制'))
                 throw new Error(vp.name+' campaign final narrative missing: '+finalNarrative);
 
+              /* Phase 4: differentiated branch glyphs, aircraft, warships and rail artillery. */
+              await setT(20);
+              const branchGlyphs=await page.locator('#world [data-branch-glyph]').count();
+              const aircraftCount=await page.locator('#world [data-asset-type="fighter"],#world [data-asset-type="bomber"],#world [data-asset-type="transport"]').count();
+              if(branchGlyphs<20||aircraftCount<2)
+                throw new Error(vp.name+' Phase 4 unit/aircraft symbols missing: '+JSON.stringify({branchGlyphs,aircraftCount}));
+              await setT(43);
+              const railgunEarly=await page.locator('#world [data-asset-type="rail-artillery"]').count();
+              if(railgunEarly!==1)throw new Error(vp.name+' early rail artillery train missing');
+              await setT(74);
+              const navalCount=await page.locator('#world [data-asset-type="destroyer"],#world [data-asset-type="patrol"],#world [data-asset-type="landing-ship"],#world [data-asset-type="support-ship"]').count();
+              if(navalCount!==4)throw new Error(vp.name+' naval task force missing: '+navalCount);
+              await setT(94);
+              const railgunLate=await page.locator('#world [data-asset-type="rail-artillery"]').count();
+              if(railgunLate!==1)throw new Error(vp.name+' counteroffensive rail artillery train missing');
+              await page.locator('#soundToggle').click({force:true});
+              const soundOn=await page.locator('#soundToggle').getAttribute('aria-pressed');
+              await page.locator('#soundToggle').click({force:true});
+              const soundOff=await page.locator('#soundToggle').getAttribute('aria-pressed');
+              if(soundOn!=='true'||soundOff!=='false')throw new Error(vp.name+' sound toggle failed');
+              await setT(120);
+
               await page.locator('#resetView').click({force:true});
               const labelBefore=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
               const iconBefore=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
