@@ -581,6 +581,11 @@ function activeDuration(start,end,u){
   const a=Math.max(start,u.combatStart),b=Math.min(end,u.combatEnd);
   if(b>a)blocked.push([a,b]);
  }
+ if(u){
+  const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
+  const a=Math.max(start,suppressionStart),b=Math.min(end,suppressionEnd);
+  if(b>a)blocked.push([a,b]);
+ }
  blocked.sort((a,b)=>a[0]-b[0]);
  let blockedTotal=0,lastEnd=start;
  for(const p of blocked){
