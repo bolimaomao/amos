@@ -479,10 +479,14 @@ const campaignOperations=[
 ];
 function campaignPhaseAtDay(day){return campaignPhases.find(p=>day>=p.from&&day<=p.to)||campaignPhases[campaignPhases.length-1];}
 function campaignOperationAtDay(day){return [...campaignOperations].reverse().find(e=>day>=e.day)||campaignOperations[0];}
+const campaignNavigationDays=[...new Set([
+ ...chapters.map(c=>Math.round(campaignDayFromLegacy(c.t))),
+ ...campaignOperations.map(e=>e.day)
+])].sort((a,b)=>a-b);
 /* Read-only diagnostics hook used by the automated browser acceptance suite. */
 window.__amosCampaignTimeDiagnostics=Object.freeze({
  campaignDayFromLegacy,legacyFromCampaignDay,
- anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases,
+ anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases,navigationDays:campaignNavigationDays,
  operationAtDay:campaignOperationAtDay,
  snapshot(day){
   const legacy=legacyFromCampaignDay(day);
@@ -3627,13 +3631,15 @@ $("soundToggle").addEventListener("click",async()=>{
 $("range").addEventListener("input",e=>{stopPlayback();setTime(legacyFromCampaignDay(Number(e.target.value)))});
 $("prev").addEventListener("click",()=>{
  stopPlayback();
- const c=[...chapters].reverse().find(c=>c.t<t-.5);
- setTime(c?c.t:0);
+ const day=campaignDayFromLegacy(t);
+ const target=[...campaignNavigationDays].reverse().find(d=>d<day-.5);
+ setTime(target===undefined?0:legacyFromCampaignDay(target));
 });
 $("next").addEventListener("click",()=>{
  stopPlayback();
- const c=chapters.find(c=>c.t>t+.5);
- setTime(c?c.t:120);
+ const day=campaignDayFromLegacy(t);
+ const target=campaignNavigationDays.find(d=>d>day+.5);
+ setTime(target===undefined?120:legacyFromCampaignDay(target));
 });
 $("end").addEventListener("click",()=>{stopPlayback();setTime(120)});
 
