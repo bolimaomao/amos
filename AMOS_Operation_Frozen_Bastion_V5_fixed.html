@@ -1179,14 +1179,21 @@ function drawDepotExterior(){
  svg("rect",{x:520,y:550,width:150,height:45,fill:"#263942",stroke:"#819ba7","stroke-width":2},g);
  label(g,595,578,"地下备用通道",10,"#b5c6d0");
 
- const assaultProgress=tacticalProgress(56,60.5,t);
- if(t>=56){
-  const lineOpacity=.18+.82*assaultProgress;
-  svg("path",{d:"M110 390 L240 390 L330 420 L420 420 L500 430",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:lineOpacity},g);
-  label(g,230,370,"军方突击方向",11,"#ff8588");
-  svg("path",{d:"M1080 260 L990 290 L920 330 L850 370",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:lineOpacity},g);
-  label(g,1000,245,"Origin 侧翼渗透方向",10,"#d59aff");
- }
+ /* 弹药库不是左右翼同时冲锋：先压制、再破障、再从不同入口分阶段突入。 */
+ const depotPhases=[
+  {name:"第一阶段：北侧炮火压制",start:56,end:57.4,color:"#ff9a68",d:"M500 15 L520 115 L560 185",tx:560,ty:185},
+  {name:"第二阶段：西南警戒区突破",start:57.1,end:59.2,color:"#ff6268",d:"M-25 650 L90 625 L190 585 L300 560 L390 505",tx:390,ty:505},
+  {name:"第三阶段：北侧通信阵地争夺",start:57.8,end:60,color:"#e9c56c",d:"M520 -25 L520 70 L535 145 L555 220",tx:555,ty:220},
+  {name:"第四阶段：地下备用通道渗透",start:58.5,end:61,color:"#c17aff",d:"M600 825 L600 750 L610 680 L620 610 L640 570",tx:640,ty:570},
+  {name:"第五阶段：东侧装卸区装甲突击",start:59.1,end:62,color:"#ff8588",d:"M1225 430 L1130 430 L1030 420 L930 405 L825 390",tx:825,ty:390}
+ ];
+ depotPhases.forEach((p,i)=>{
+  if(t<p.start)return;
+  const k=tacticalProgress(p.start,p.end,t);
+  svg("path",{d:p.d,fill:"none",stroke:p.color,"stroke-width":i===0?3:4,"stroke-dasharray":"9 6",opacity:.25+.75*k},g);
+  const pts=p.d.match(/-?\d+(?:\.\d+)?/g);
+  label(g,p.tx,p.ty-18,p.name,9,p.color);
+ });
  if(t>=58.2){
   const ringProgress=tacticalProgress(58.2,60.5,t);
   svg("ellipse",{cx:600,cy:410,rx:190+65*ringProgress,ry:150+55*ringProgress,fill:"#ff4d4d",opacity:.012+.033*ringProgress,stroke:"#ff7272","stroke-width":2,"stroke-dasharray":"7 6", "stroke-opacity":.2+.65*ringProgress},g);
@@ -1200,18 +1207,22 @@ function drawDepotExterior(){
    const dead=t>=Math.min(63,casualtyAt);
    drawTacticalUnit(g,p[0],p[1],"amos",dead,"守备分队-"+String(i+1).padStart(2,"0"));
   });
-  if(t>=56){
-   const assaultFrom=[[-28,390],[-28,410],[-28,430],[-28,450],[-28,470],[-28,490],[1228,220],[1228,245],[1228,270]];
-   const assaultTo=[[100,390],[160,390],[220,400],[300,410],[360,420],[420,420],[980,285],[1040,265],[900,350]];
-   assaultTo.forEach((p,i)=>{
-    const k=assaultProgress;
-    const x=mix(assaultFrom[i][0],p[0],k);
-    const y=mix(assaultFrom[i][1],p[1],k);
-    const casualtyAt=i<6?61.75+(i%3)*.24:62.25+(i%2)*.2;
-    const dead=t>=Math.min(63,casualtyAt);
-    drawTacticalUnit(g,x,y,i<6?"mil":"origin",dead,(i<6?"军方突击分队-":"Origin 突击分队-")+(i+1));
+  const depotGroups=[
+   {name:"西南破障突击组",side:"mil",start:57.1,end:59.5,from:[[-25,650],[-25,625],[-25,600],[-25,575]],to:[[150,610],[220,585],[300,560],[385,515]]},
+   {name:"北侧通信压制组",side:"mil",start:57.8,end:60.1,from:[[480,-25],[520,-25],[560,-25]],to:[[485,175],[545,185],[610,205]]},
+   {name:"地下通道渗透组",side:"origin",start:58.5,end:61.2,from:[[545,825],[600,825],[655,825]],to:[[520,610],[610,590],[700,610]]},
+   {name:"东侧装卸区突击组",side:"origin",start:59.1,end:62.2,from:[[1225,390],[1225,430],[1225,470],[1225,510]],to:[[825,350],[825,405],[850,455],[790,495]]}
+  ];
+  depotGroups.forEach((unitGroup,gi)=>{
+   if(t<unitGroup.start)return;
+   const k=tacticalProgress(unitGroup.start,unitGroup.end,t);
+   unitGroup.to.forEach((p,i)=>{
+    const from=unitGroup.from[i];
+    const x=mix(from[0],p[0],k),y=mix(from[1],p[1],k);
+    const casualtyAt=unitGroup.end+.35+(i%3)*.22;
+    drawTacticalUnit(g,x,y,unitGroup.side,t>=Math.min(63,casualtyAt),unitGroup.name+"-"+(i+1));
    });
-  }
+  });
  }
 
  const blastProgress=tacticalProgress(62.15,63,t);
@@ -2041,18 +2052,20 @@ function drawDepotInterior(){
    const dead=t>=Math.min(63,casualtyAt);
    drawTacticalUnit(g,p[0],p[1],"amos",dead,"内部守备-"+String(i+1).padStart(2,"0"));
   });
-  if(t>=59){
-   const from=[[600,690],[570,690],[630,690],[540,680],[660,680],[600,710],[500,690],[700,690]];
-   const targets=[[110,410],[175,410],[250,410],[450,410],[520,410],[680,410],[860,410],[1010,410]];
-   const advance=tacticalProgress(59,62.35,t);
-   targets.forEach((p,i)=>{
-    const x=mix(from[i][0],p[0],advance);
-    const y=mix(from[i][1],p[1],advance);
-    const casualtyAt=62.35+(i%4)*.13;
-    const dead=t>=Math.min(63,casualtyAt);
-    drawTacticalUnit(g,x,y,i<6?"mil":"origin",dead,"突入分队-"+String(i+1).padStart(2,"0"));
+  const interiorWaves=[
+   {name:"北侧装卸门突入",side:"mil",start:59,end:61.1,from:[[600,70],[560,70],[640,70]],to:[[590,285],[520,350],[680,350]]},
+   {name:"西侧分拣区破口",side:"mil",start:59.6,end:61.6,from:[[40,410],[40,450],[40,490]],to:[[260,410],[300,460],[340,485]]},
+   {name:"南侧备用通道渗透",side:"origin",start:60.2,end:62.1,from:[[600,760],[550,760],[650,760]],to:[[590,600],[510,575],[690,575]]},
+   {name:"东侧控制区推进",side:"origin",start:60.7,end:62.35,from:[[1160,410],[1160,450],[1160,490]],to:[[930,410],[900,470],[850,500]]}
+  ];
+  interiorWaves.forEach((wave,wi)=>{
+   if(t<wave.start)return;
+   const k=tacticalProgress(wave.start,wave.end,t);
+   wave.to.forEach((p,i)=>{
+    const from=wave.from[i],x=mix(from[0],p[0],k),y=mix(from[1],p[1],k);
+    drawTacticalUnit(g,x,y,wave.side,t>=Math.min(63,wave.end+.25+i*.12),wave.name+"-"+(i+1));
    });
-  }
+  });
  }
 
  /* 返回入口：扩大命中范围，并阻止地图拖动 */
@@ -2436,6 +2449,44 @@ function safeMapLayer(name,draw){
   msg.textContent="地图图层绘制失败："+name+"（其他图层继续显示）";
  }
 }
+/* 局部战术地图的炮击/空袭落点：落点、弹坑、冲击环与烟柱直接绘制在设施内部视图。 */
+function drawLocalFireEffects(){
+ const profiles={
+  "depot-exterior":{from:56,to:62,events:[[56.25,430,275,"炮击：西侧警戒阵地"],[56.75,780,245,"炮击：北侧碉堡"],[57.35,570,220,"炮击：通信阵地"],[58.15,330,470,"炮击：西南交通壕"],[58.85,850,370,"炮击：东侧装卸区"],[59.55,600,490,"炮击：主入口外沿"],[60.25,700,535,"迫击炮：第二道防线"]]},
+  "depot-interior":{from:59,to:63,events:[[59.25,590,285,"穿顶弹：北侧装卸区"],[59.85,300,420,"爆炸：西侧分拣区"],[60.45,930,430,"爆炸：东侧控制区"],[61.05,600,590,"爆炸：备用通道口"],[61.75,590,410,"内部冲击：中央运输廊"]]},
+  "facility-airbase":{from:16,to:27,events:[[16.3,465,185,"炸弹落点：一号跑道端部"],[17.1,820,220,"炸弹落点：滑行道"],[18.2,820,440,"爆炸：塔台外围"],[20.1,350,555,"爆炸：机库外侧"],[22.4,910,430,"迫击炮：燃料隔离区"]]},
+  "airbase-interior":{from:16,to:27,events:[[18.1,500,260,"爆炸：运输机库屋顶"],[19.2,820,270,"爆炸：维修区外墙"],[21.1,500,500,"爆炸：通信机房外围"]]},
+  "factory-exterior":{from:45,to:53,events:[[45.4,300,340,"炮击：西侧厂区防线"],[46.2,780,260,"炮击：北侧支撑点"],[47.1,600,520,"炮击：车间外围"],[49.2,880,410,"炮击：装卸区"]]},
+  "factory-interior":{from:47,to:55,events:[[48.1,500,390,"爆炸：总装车间"],[49.4,700,430,"爆炸：机加车间"]]},
+  "power-exterior":{from:40,to:50,events:[[40.3,300,350,"炮击：西侧警戒阵地"],[41.2,780,280,"炮击：冷却设施外围"],[43.1,610,430,"炮击：汽轮机大厅外墙"]]},
+  "power-interior":{from:42,to:51,events:[[43.2,590,360,"爆炸：设备大厅外侧"],[45.1,820,480,"爆炸：控制设备间外围"]]},
+  "shipyard-exterior":{from:72,to:82,events:[[72.4,340,350,"舰炮落点：西侧岸防"],[73.2,660,420,"舰炮落点：船台外围"],[74.1,850,380,"炮击：东侧码头"],[76.2,470,180,"爆炸：一号干船坞"],[78.1,770,180,"爆炸：二号船台"]]},
+  "shipyard-interior":{from:75,to:83,events:[[75.4,340,300,"爆炸：船体维修区"],[77.1,700,420,"爆炸：总装大厅"],[79.2,900,560,"爆炸：动力车间"]]}
+ };
+ const profile=profiles[scene];
+ if(!profile||t<profile.from||t>profile.to)return;
+ const g=group(world,"local-fire-effects");
+ profile.events.forEach((ev,i)=>{
+  const [at,x,y,caption]=ev;
+  if(t<at)return;
+  /* 已落地的弹坑持续保留，爆炸闪光只在短窗口内出现。 */
+  svg("ellipse",{cx:x,cy:y+7,rx:13+(i%3)*3,ry:6+(i%2)*2,fill:"#090d10",stroke:"#927b68","stroke-width":1,opacity:.78},g);
+  svg("path",{d:`M${x-9} ${y+4} l-7 -13 M${x+7} ${y+4} l9 -16 M${x} ${y+2} l1 -20`,stroke:"#9ba2a1","stroke-width":2,opacity:.6},g);
+  const age=t-at;
+  if(age<.42){
+   const k=1-age/.42;
+   svg("circle",{cx:x,cy:y,r:12+42*(1-k),fill:"#ff754d",opacity:.08+.28*k,stroke:"#ffb078","stroke-width":2, "stroke-opacity":k},g);
+   svg("path",{d:`M${x-5} ${y+8} L${x-18} ${y-24} M${x+4} ${y+8} L${x+20} ${y-20} M${x} ${y+5} L${x+2} ${y-32}`,stroke:"#ffd08a","stroke-width":2.5,opacity:k},g);
+  }
+  if(age<1.4){
+   const k=1-age/1.4;
+   svg("circle",{cx:x-10,cy:y-12, r:10+16*(1-k),fill:"#9ba4a4",opacity:.10+.12*k},g);
+   svg("circle",{cx:x+9,cy:y-17,r:8+14*(1-k),fill:"#78878b",opacity:.10+.12*k},g);
+  }
+  label(g,x,y-31,caption,8,"#ffbd93");
+ });
+}
+
 function render(){
  world.replaceChildren();
 
@@ -2480,6 +2531,7 @@ function render(){
   safeMapLayer("敌军指挥部内部",()=>{drawEnemyHQInterior();drawSceneFortifications(group(world,'scene-defense-overlay'),'enemy-hq-interior');});
  }
 
+ if(scene!=="strategic")safeMapLayer("局部炮击与爆炸效果",drawLocalFireEffects);
  try{updateUI();updateBreadcrumb();}
  catch(error){console.error("AMOS map UI update failed:",error);}
 }
