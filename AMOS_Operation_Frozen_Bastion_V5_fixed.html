@@ -278,8 +278,11 @@ function focus(x,y,z){
    战役章节
 ====================================================== */
 const chapters=[
- {t:0,title:"战前部署",name:"AMOS 外围防线进入战备状态",desc:"南极沿岸防区范围巨大，AMOS 无法以有限兵力构筑连续防线。各部队分散部署于雷达站、前沿据点、港口和内陆通道。",cam:[600,400,1]},
- {t:5,title:"敌军集结",name:"军方与 Origin 远征力量接近南极",desc:"敌方舰队分批进入外围海域。军方与 Origin 保持独立指挥体系，双方仅在作战目标上进行协调。",cam:[600,390,1]},
+ {t:0,title:"战前驻防",name:"AMOS 已完成基地驻防，敌军地面部队尚未登陆",desc:"战役开始时，AMOS 的常备部队、岸防阵地、纵深工事和战略设施均已进入部署状态。敌方地面部队尚未出现在基地陆地上。",cam:[600,400,1]},
+ {t:2.5,title:"敌方舰队出现",name:"敌方远征舰队进入南极外围海域",desc:"军方与 Origin 的海上运输编队分批出现，舰艇仍在海上航渡，尚未形成陆上战线。双方保持独立指挥体系。",cam:[600,390,1]},
+ {t:5,title:"登陆艇出动",name:"运输舰开始放出登陆艇，多个方向准备登陆",desc:"登陆艇从运输舰队分批驶向北部与东部沿岸。AMOS 岸防观察哨发现海上目标，地面守军仍保持原有阵地。",cam:[600,390,1]},
+ {t:8,title:"首批部队上岸",name:"敌军先头步兵分批登陆并建立滩头集结点",desc:"首批登陆艇靠岸，步兵和轻型装备分批卸载。敌军尚未形成完整进攻部署，滩头部队正在集结并等待后续梯队。",cam:[260,250,1.25]},
+ {t:12,title:"登陆梯队扩张",name:"后续步兵与车辆陆续上岸，多个滩头开始连成推进方向",desc:"运输舰继续输送人员与车辆，先登陆部队向内陆侦察并建立临时集结区。AMOS 各方向守军开始报告接触。",cam:[420,300,1.25]},
  {t:10,title:"沿岸登陆",name:"敌军多方向登陆，外围警戒线遭到冲击",desc:"多个沿岸防区同时接敌。AMOS 前沿哨所向后方报告接触，部分通信节点开始中断。",cam:[260,250,1.35]},
  {t:16,title:"外围突破",name:"敌军集中兵力攻击薄弱防区",desc:"分散防区之间存在空隙。敌军利用兵力优势突破局部阵地，AMOS 无法及时填补所有缺口。",cam:[360,320,1.45]},
  {t:22,title:"防线崩溃",name:"外围主防线出现连续缺口",desc:"第一道和第二道防线多个支撑点失去联系。部分守军坚守，部分单位开始向纵深撤退。",cam:[440,350,1.2]},
@@ -627,6 +630,17 @@ function unitState(u,time){
   state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<108?"抵达指挥区外围 / 建立攻击阵地":time<120?"开始攻坚 / 逐步拆除通信与指挥设施":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
+ if(u.faction!=="amos"){
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const landAt=Math.max(3,u.moveStart-2.4+(id%3)*.22),landEnd=landAt+1.55;
+  if(time<landAt)return {x:u.x,y:u.y,state:"海上运输 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
+  if(time<landEnd){
+   const from=u.x>900?[1245,clamp(u.y,80,700)]:[clamp(u.x,70,1120),-55];
+   const p=smooth((time-landAt)/(landEnd-landAt));
+   x=mix(from[0],u.x,p);y=mix(from[1],u.y,p);
+   return {x,y,state:"登陆艇靠岸 / 部队与装备卸载",dead:false,surrendered:false,escaped:false,combat:false,moving:false,landing:true};
+  }
+ }
  return {x,y,state,dead,surrendered,escaped,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead};
 }
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
@@ -780,6 +794,27 @@ function drawFacilities(time){
   });
  });
 }
+function drawLandingFleet(time){
+ if(time<2.2||time>42)return;
+ const g=group(world,"landing-fleet"),p=clamp((time-2.2)/34,0,1);
+ [{x:120+90*p,y:28+18*p,f:"mil",n:"军方运输编队"},{x:430+65*p,y:8+24*p,f:"mil",n:"军方第二运输梯队"},{x:1110-35*p,y:120+55*p,f:"origin",n:"Origin 海上运输群"}].forEach(s=>{
+  const v=svg("g",{transform:`translate(${s.x} ${s.y})`},g);
+  svg("path",{d:"M-44 -9 L31 -9 L48 0 L31 9 L-44 9 L-52 0Z",fill:"#263d4a",stroke:colors[s.f],"stroke-width":2},v);
+  svg("rect",{x:-13,y:-17,width:28,height:9,fill:"#526b78",stroke:"#b7c8d0","stroke-width":1},v);
+  label(v,0,27,s.n,8,colors[s.f]);
+ });
+ for(let i=0;i<9;i++){
+  const start=4.5+i*3.3,progress=clamp((time-start)/3.8,0,1);
+  if(time<start||time>start+4.5)continue;
+  const east=i>=6,from=east?[1190,165+i*24]:[95+i*76,12],to=east?[1070-i*13,220+i*30]:[110+i*78,112+i*20];
+  const x=mix(from[0],to[0],smooth(progress)),y=mix(from[1],to[1],smooth(progress));
+  const v=svg("g",{transform:`translate(${x} ${y})`},g),col=i%3===2?colors.origin:colors.mil;
+  svg("path",{d:"M-14 -5 L12 -5 L18 0 L12 5 L-14 5 L-19 0Z",fill:"#263b47",stroke:col,"stroke-width":1.6},v);
+  svg("rect",{x:-4,y:-8,width:8,height:5,fill:"#8799a1"},v);
+ }
+ const note=time<8?"远征舰队进入外围海域 · AMOS 陆地防线保持原部署":time<16?"首批登陆艇正在靠岸 · 人员与车辆分批卸载":time<30?"后续登陆梯队持续上岸 · 敌军逐步形成滩头集结区":"登陆运输梯队已建立多个岸上集结点";
+ label(g,590,55,note,10,"#e4c77b");
+}
 function drawFleetReturn(time){
  if(time<86||time>91)return;
  const g=group(world,"fleet-return");
@@ -840,7 +875,8 @@ function symbolFor(branch){return ({inf:"×",armor:"◆",art:"✣",recon:"◇",m
 function branchName(branch){return ({inf:"步兵",armor:"装甲",art:"炮兵",recon:"侦察",med:"医疗",log:"后勤",hq:"指挥"})[branch]||"作战单位"}
 function drawUnit(u,time,g){
  const s=unitState(u,time),col=colors[u.faction],x=s.x,y=s.y;
- if(s.dead){
+ if(s.hidden)return;
+  if(s.dead){
   if(!layers.losses)return;
   svg("path",{d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},g);
   svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},g);
@@ -2141,6 +2177,7 @@ function render(){
   drawObstacles(t);
   drawRoutes(t);
   drawCombat(t);
+  drawLandingFleet(t);
   drawDamage(t);
   drawUnits(t);
   drawFleetReturn(t);
