@@ -498,14 +498,48 @@ function unitState(u,time){
   if(time>=98)state="失去组织 / 被围";
  }
  if(time>=94&&u.name.startsWith("狼牙峰被围部队")&&!dead)state="被包围";
- if(time>=86&&!dead&&u.faction==="amos"&&
+ /* 狼牙峰阶段：不再把增援单位直接平移到目标坐标。
+    先从原阵地脱离，再经后方集结区，最后分批进入狼牙峰防线。
+    路线起点固定取 85.5% 时的位置，避免逐帧重算造成起点漂移。 */
+ const isWolfFangGarrison=u.name.startsWith("狼牙峰防御群");
+ const redeployToWolfFang=!dead&&!isWolfFangGarrison&&u.faction==="amos"&&
   (u.name.includes("机动装甲")||u.name.includes("中央机动预备队")||
-   u.name.includes("炮兵支援")||u.name.includes("狼牙峰"))){
-  const k=smooth(clamp((time-86)/9,0,1));
-  x=mix(x,u.name.includes("炮兵")?610:650,k);
-  y=mix(y,u.name.includes("炮兵")?535:590,k);
-  if(time>=90)state="反攻 / 向狼牙峰集结";
-  if(time>=94)state="合围阵地";
+   u.name.includes("炮兵")||u.name.includes("狼牙峰"));
+ if(redeployToWolfFang){
+  const unitNumber=Number(String(u.id).replace("U-",""))||1;
+  const stagger=(unitNumber%6)*.22;
+  const routeStart=85.5+stagger;
+  const routeDuration=9.5;
+  const originProgress=smooth(activeProgress(u.moveStart,u.moveEnd,85.5,u));
+  const originX=mix(u.x,u.ex,originProgress);
+  const originY=mix(u.y,u.ey,originProgress);
+  const lane=(unitNumber%6);
+  const isArtillery=u.name.includes("炮兵");
+  const isArmor=u.name.includes("机动装甲")||u.branch==="armor";
+  const targetX=isArtillery?600+(lane-2.5)*13:
+   isArmor?645+(lane-2.5)*12:470+lane*76;
+  const targetY=isArtillery?520+(lane%2)*9:
+   isArmor?585+(lane%2)*12:lane%2===0?590:570;
+  const rallyX=590+(lane-2.5)*22;
+  const rallyY=535+(lane%2)*14;
+  const approachX=originX+(rallyX-originX)*.58;
+  const approachY=originY+(rallyY-originY)*.58;
+  const route=[
+   [originX,originY],
+   [approachX,approachY],
+   [rallyX,rallyY],
+   [targetX,targetY]
+  ];
+  const progress=smooth(clamp((time-routeStart)/routeDuration,0,1));
+  const scaled=progress*3;
+  const segment=Math.min(2,Math.floor(scaled));
+  const segmentProgress=segment===2&&progress>=1?1:smooth(scaled-segment);
+  x=mix(route[segment][0],route[segment+1][0],segmentProgress);
+  y=mix(route[segment][1],route[segment+1][1],segmentProgress);
+  if(time<routeStart+3.2)state="脱离原阵地 / 撤出接触线";
+  else if(time<routeStart+6.4)state="沿纵深通道向南机动";
+  else if(time<routeStart+8.2)state="狼牙峰后方集结";
+  else state="进入狼牙峰防御部署";
  }
  return {
   x,y,state,dead,
