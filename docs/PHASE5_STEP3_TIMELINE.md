@@ -1,6 +1,6 @@
 # AMOS Phase 5 — Step 3: Long-campaign timeline rebuild
 
-Status: **In progress**  
+Status: **Complete in the Phase 5 development branch**  
 Development branch: `phase-5-long-campaign-timeline`  
 Base: `phase-5-map-visual-hierarchy` (no changes to `main`)
 
@@ -48,7 +48,7 @@ Between anchors, mapping is linear and reversible. The anchors are selected to p
 - Do not move facility outcomes merely to make the calendar fit.
 - The ammunition-depot explosion, shipyard loss, Wolf Ridge encirclement and enemy-HQ finale retain their causal relationships.
 - Existing 52 sites, 18 facilities, unit identities, routes and scene data remain intact.
-- The Step 2 visual-style concerns (unnecessary label boxes in depot/bunker interiors and playback icon-size fluctuation) are a separate follow-up task after Step 3, as requested by the user.
+- The defense-site label backing-frame issue was handled as a focused visual follow-up in this branch: label text now uses its dark text stroke without the extra rectangular plate, preserving all actual fortification geometry and map markers. Playback-time icon-size fluctuation remains a separate visual polish item for the next presentation pass; it does not alter the campaign-day model or Step 3 timeline acceptance.
 
 ## Acceptance gates
 
@@ -111,8 +111,12 @@ The harness now uses a dedicated diagnostic setter to evaluate exact legacy-cloc
 - Reviewed the final campaign window records: D+184 final defensive belt contact, D+192 command/communications node contest, D+200 enemy relief attempt, D+207 final assault and resistance breakdown, and D+210 campaign conclusion and battlefield handover. These records are in chronological order and occupy the D+181–D+210 final phase. The final D+210 state retains the existing V5 strategic facility outcomes and campaign-ending narrative.
 - The 25 operation records now provide continuous, visible operational context across all six windows. They are timeline/narrative records, not a replacement for the underlying V5 deterministic combat engine. Deeper causal changes to movement, casualties, supply and combined-arms behavior remain assigned to Steps 4–7; the legacy clock adapter is also a migration bridge until those later state-system steps progressively remove its dependencies.
 
-### Remaining acceptance
-- User review of the late-campaign segment through D+210 on the development preview.
-- Do not merge to `main` until the user explicitly accepts the Step 3 preview.
+### Final acceptance and closure
+- The user explicitly directed that the frame cleanup be completed and Step 3 then closed.
+- The focused frame-cleanup change removes only defense-site label backing plates; the bunker, command-post, artillery, control-ring, site and facility geometry remains intact.
+- Browser diagnostics assert that defense-site labels contain no backing-frame rectangles and remain readable, collision-free and within the viewport.
+- The focused visual-cleanup run [52600046464](https://github.com/bolimaomao/amos/actions/runs/52600046464) passed on mobile landscape (905×411) and desktop (1440×900). The complete suite was rerun after the cleanup was merged into the Step 3 branch.
+- Step 3 is complete as the long-campaign timeline and narrative scheduling milestone. It does not claim that movement, casualty causality, logistics or combined-arms systems are fully simulated; those remain explicitly assigned to Steps 4–7.
+- Playback-time icon-size fluctuation is recorded as a separate presentation polish item and must not be confused with the campaign timeline acceptance.
 
 The separate visual follow-up remains queued after Step 3: remove unnecessary rectangular frames/backing plates from the ammunition-depot and underground-command-bunker local maps (including frames incorrectly visible at strategic and regional zoom when those local maps are open), then fix playback-time icon-size fluctuation. This visual work must preserve the map's clean strategic overview and should be handled as its own focused change rather than mixed into the timeline rebuild.
