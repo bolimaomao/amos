@@ -161,7 +161,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
 
  <div class="map-tools">
   <button id="zoomIn">＋</button><button id="zoomOut">－</button>
-  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button>
+  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button>
  </div>
  <div id="sceneBreadcrumb" class="scene-breadcrumb" style="display:none"></div>
  <div id="sceneHint" class="scene-hint" style="display:none"></div>
@@ -338,7 +338,7 @@ function activeProgress(start,end,time,u){
 const facilities=[
  {id:"ammo",name:"中央弹药库",x:570,y:210,type:"弹药库",desc:"南极核心弹药储存与分发设施。设有外围警戒区、独立防御阵地、主入口、地下储存区和大型仓储厂房。点击进入独立的弹药库战术地图。"},
  {id:"factory",name:"AMOS 重型制造工厂",x:840,y:530,type:"军工厂",desc:"拥有装配车间、关键机床、仓储区和地下工程通道。撤退阶段主动破坏关键生产设备。"},
- {id:"shipyard",name:"南部造船厂",x:970,y:240,type:"造船厂",desc:"包含船坞、维修区、港口设施和岸防阵地。弹药库战役结束后成为最后一个主要战略设施战场。"},
+ {id:"shipyard",name:"南部造船厂",x:970,y:240,type:"造船厂",desc:"AMOS 南部海军工业基地，包含大型干船坞、舰艇总装船台、维修船坞、港池、燃料码头、岸防炮位和地下船舶维修区。弹药库战役结束后成为最后一个主要战略设施战场。"},
  {id:"power",name:"中央核电站",x:770,y:380,type:"核电设施",desc:"南极核心能源设施，包含外围警戒区、反应堆厂房、汽轮机大厅、冷却系统、开关站与控制中心。核电站受损后，中央工业区和通信网络将进入能源降级状态。"}
 ];
 
@@ -555,7 +555,8 @@ function facilityState(f,time){
  if(f.id==="factory"&&time>=47)return "关键设备已自毁 / 工厂失守";
  if(f.id==="factory"&&time>=45.8)return "厂区交战 / 设备自毁准备";
  if(f.id==="factory"&&time>=45)return "外围遭到攻击 / 守军抵抗";
- if(f.id==="shipyard"&&time>=82)return "失守 / 严重毁坏";
+ if(f.id==="shipyard"&&time>=82)return "造船厂失守 / 船坞与港区严重毁坏";
+ if(f.id==="shipyard"&&time>=72)return "港区遭到攻击 / 船厂进入战时运转";
  if(f.id==="power"&&time>=43)return "外围防线失守 / 能源系统受损";
  if(f.id==="power"&&time>=40)return "核电站遭到攻击 / 进入战备";
  return "运行 / 防御中";
@@ -679,6 +680,10 @@ function drawFacilities(time){
    }
    if(f.id==="power"){
     openPowerPlant();
+    return;
+   }
+   if(f.id==="shipyard"){
+    openShipyard();
     return;
    }
    selectItem({kind:"facility",data:f});
@@ -1301,6 +1306,214 @@ function drawPowerInterior(){
  exit.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("power-exterior")});
 }
 
+
+/* ======================================================
+   南部造船厂：港区外围、岸防与船坞内部
+====================================================== */
+function drawShipyardExterior(){
+ const g=group(world,"shipyard-exterior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#101a21"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.65},g);
+ /* 海域与陆地区域 */
+ svg("path",{d:"M0 0 H1200 V800 H0Z",fill:"#163449",opacity:.7},g);
+ svg("path",{d:"M0 0 H1200 V245 L1120 260 1040 225 950 250 860 225 760 255 650 230 540 260 420 235 300 260 180 230 0 255Z",fill:"#344149",stroke:"#71838b","stroke-width":3},g);
+ svg("path",{d:"M0 255 L180 230 300 260 420 235 540 260 650 230 760 255 860 225 950 250 1040 225 1120 260 1200 245",fill:"none",stroke:"#9aadb3","stroke-width":4},g);
+ label(g,600,65,"AMOS SOUTHERN NAVAL SHIPYARD · PORT DEFENSE ZONE",15,"#dce7ed");
+ label(g,600,740,"南部外港 / 近岸航道",12,"#7fc3e5");
+
+ /* 纵深岸防：外港警戒、海岸主阵地、船坞核心防区 */
+ const rings=[
+  {d:"M75 280 L210 270 330 295 450 275 590 300 735 275 875 295 1030 270 1140 300",c:"#8eaab7",w:2,txt:"外港警戒与海岸观察线"},
+  {d:"M105 355 L235 330 365 360 495 335 630 365 770 335 910 360 1050 330 1130 360",c:"#67afd0",w:3,txt:"海岸主防线与岸防火力带"},
+  {d:"M170 465 L300 430 430 455 560 425 700 455 840 425 980 455 1080 430",c:"#9ac9d8",w:3,txt:"船坞外围纵深防线"}
+ ];
+ rings.forEach((r,i)=>{
+  svg("path",{d:r.d,fill:"none",stroke:r.c,"stroke-width":r.w,"stroke-dasharray":i===0?"9 7":"none",opacity:.9},g);
+  label(g,600,305+i*43,r.txt,10,r.c);
+ });
+ const trenches=[
+  "M150 355 L250 385 L340 365 L430 400 L520 375",
+  "M470 335 L510 410 L600 430 L680 395",
+  "M700 360 L770 410 L860 385 L950 420",
+  "M250 465 L350 500 L470 475 L560 510",
+  "M640 475 L740 510 L850 480 L970 510",
+  "M500 540 L600 565 L720 540"
+ ];
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#9aafa5","stroke-width":9,opacity:.18},g));
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#a7b9ad","stroke-width":2,"stroke-dasharray":"6 4",opacity:.8},g));
+
+ /* 船坞、舾装码头、维修区、燃料区和仓储 */
+ svg("rect",{x:210,y:90,width:260,height:135,fill:"#1c3d52",stroke:"#8fb2c2","stroke-width":3},g);
+ svg("path",{d:"M235 105 V205 M445 105 V205 M235 205 H445",stroke:"#789ba9","stroke-width":3},g);
+ label(g,340,145,"一号干船坞",15,"#dce7ed");
+ label(g,340,170,"大型舰艇维修 / 坞修",9,"#9fb8c4");
+ svg("rect",{x:520,y:80,width:285,height:145,fill:"#1b3b4f",stroke:"#8fb2c2","stroke-width":3},g);
+ svg("path",{d:"M545 100 V205 M780 100 V205 M545 205 H780",stroke:"#789ba9","stroke-width":3},g);
+ label(g,662,145,"二号总装船台",15,"#dce7ed");
+ label(g,662,170,"舰艇建造与舾装",9,"#9fb8c4");
+ svg("rect",{x:850,y:90,width:230,height:135,fill:"#203b49",stroke:"#829da9","stroke-width":2},g);
+ label(g,965,145,"维修与备件库",13,"#dce7ed");
+ svg("rect",{x:120,y:565,width:190,height:90,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,215,605,"燃料与补给码头",12,"#dce7ed");
+ svg("rect",{x:380,y:575,width:190,height:80,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,475,610,"港务调度中心",12,"#dce7ed");
+ svg("rect",{x:680,y:575,width:190,height:80,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,775,610,"船舶动力车间",12,"#dce7ed");
+ svg("rect",{x:965,y:575,width:150,height:80,fill:"#293b43",stroke:"#a2b4bc","stroke-width":2},g);
+ label(g,1040,610,"岸防弹药库",11,"#dce7ed");
+
+ /* 岸防炮位、观察哨和交通壕支撑点 */
+ [[155,330],[330,345],[505,335],[680,345],[855,340],[1030,330],[255,455],[475,465],[705,465],[930,455]].forEach((p,i)=>{
+  svg("circle",{cx:p[0],cy:p[1],r:13,fill:"#354951",stroke:"#c2d1d7","stroke-width":2},g);
+  svg("path",{d:`M${p[0]-8} ${p[1]} H${p[0]+8} M${p[0]} ${p[1]-8} V${p[1]+8}`,stroke:"#d4e0e4","stroke-width":2},g);
+  label(g,p[0],p[1]+25,"岸防-"+String(i+1).padStart(2,"0"),8,"#b4c5cc");
+ });
+
+ /* 敌军海上压迫与陆上多轴突击：港口入口牵制、东翼登陆、内陆侧翼穿插 */
+ const advance=tacticalProgress(72,76,t);
+ if(t>=72){
+  const alpha=.2+.8*advance;
+  svg("path",{d:"M600 -35 L600 40 L620 95 L640 155",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,670,35,"海上炮击与舰载火力方向",10,"#ff8588");
+  svg("path",{d:"M1215 300 L1135 330 L1060 380 L1000 435 L920 465",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,1050,285,"Origin 东翼登陆 / 迂回",10,"#d59aff");
+  svg("path",{d:"M-20 520 L85 520 L175 500 L265 490 L355 480",fill:"none",stroke:"#ff9b64","stroke-width":4,"stroke-dasharray":"8 6",opacity:alpha},g);
+  label(g,140,545,"军方西侧港区突击",10,"#ffb184");
+ }
+ const enc=tacticalProgress(76,80,t);
+ if(t>=76){
+  svg("path",{d:"M330 390 C430 335 780 335 900 395 C1010 450 980 550 850 565 C690 585 470 570 355 520 C290 485 275 430 330 390Z",fill:"#ff5555",opacity:.018+.04*enc,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"8 6"},g);
+  label(g,625,545,"港区防御群遭到侧翼包围",11,"#ff9999");
+ }
+ if(layers.units){
+  const defenders=[[155,330],[330,345],[505,335],[680,345],[855,340],[1030,330],[255,455],[475,465],[705,465],[930,455],[215,610],[775,610]];
+  defenders.forEach((p,i)=>{
+   const dead=t>=Math.min(82,78.1+(i%6)*.35);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"造船厂岸防-"+String(i+1).padStart(2,"0"));
+  });
+  if(t>=72){
+   const from=[[-30,480],[-30,510],[-30,540],[1230,285],[1230,315],[1230,345],[590,-30],[630,-30],[670,-30]];
+   const to=[[80,480],[145,485],[220,485],[1160,315],[1100,355],[1040,400],[590,80],[630,110],[670,145]];
+   to.forEach((p,i)=>{
+    const k=tacticalProgress(72,76,t),x=mix(from[i][0],p[0],k),y=mix(from[i][1],p[1],k);
+    const dead=t>=Math.min(82,78.3+(i%5)*.32);
+    drawTacticalUnit(g,x,y,i<3?"mil":i<6?"origin":"mil",dead,(i<3?"军方突击群-":i<6?"Origin 登陆群-":"海上突击群-")+(i+1));
+   });
+  }
+  if(t>=76){
+   const k=tacticalProgress(76,79,t);
+   [[170,640],[235,650],[300,660],[365,665]].forEach((p,i)=>{
+    const x=mix(p[0],430+i*55,k),y=mix(p[1],535+i*8,k);
+    drawTacticalUnit(g,x,y,"amos",false,"南部预备队-"+(i+1));
+   });
+  }
+ }
+ if(t>=78){
+  const damage=tacticalProgress(78,82,t);
+  [[210,90,260,135],[520,80,285,145],[850,90,230,135]].forEach(a=>{
+   svg("path",{d:`M${a[0]} ${a[1]} L${a[0]+a[2]} ${a[1]+a[3]}`,stroke:"#ff8b70","stroke-width":2+3*damage,opacity:.18+.5*damage},g);
+  });
+  label(g,600,690,"船坞、维修设施与港区供能系统持续受损",12,"#ffad86");
+ }
+ if(t>=82){
+  svg("path",{d:"M205 80 L470 225 M470 80 L205 225 M515 70 L805 230 M805 70 L515 230",stroke:"#ff6969","stroke-width":5,opacity:.65},g);
+  label(g,600,715,"南部造船厂失守 · 船坞与港区失去完整运作能力",14,"#ff8b82");
+ }
+
+ const entrance=svg("g",{class:"scene-marker","data-scene-target":"shipyard-interior"},g);
+ entrance.style.cursor="pointer";entrance.style.pointerEvents="all";
+ svg("rect",{x:585,y:205,width:150,height:30,rx:4,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},entrance);
+ label(entrance,660,225,"进入总装船台内部 →",10,"#f0d68e");
+ svg("rect",{x:565,y:190,width:190,height:60,fill:"#fff",opacity:.001,stroke:"none"},entrance);
+ entrance.addEventListener("pointerdown",e=>e.stopPropagation());
+ entrance.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("shipyard-interior")});
+}
+
+/* ======================================================
+   南部造船厂：总装船台与维修船坞内部
+====================================================== */
+function drawShipyardInterior(){
+ const g=group(world,"shipyard-interior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#101820"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#floorGrid)"},g);
+ svg("rect",{x:55,y:75,width:1090,height:650,fill:"#202d35",stroke:"#9aadb8","stroke-width":5},g);
+ svg("rect",{x:75,y:95,width:1050,height:610,fill:"#17242d",stroke:"#506773","stroke-width":2},g);
+ label(g,600,55,"AMOS SOUTHERN SHIPYARD · DRY DOCK & ASSEMBLY HALL",15,"#dce7ed");
+
+ /* 船坞主体、龙门吊轨道、船体工位和横向物流区 */
+ svg("rect",{x:100,y:145,width:1000,height:365,fill:"#173548",stroke:"#8eabb8","stroke-width":4},g);
+ svg("rect",{x:130,y:175,width:940,height:305,fill:"#102b3d",stroke:"#648a9b","stroke-width":2},g);
+ svg("path",{d:"M145 190 H1055 M145 465 H1055",stroke:"#91aab4","stroke-width":5},g);
+ label(g,600,125,"一号干船坞 / 主舰体装配区",14,"#dce7ed");
+ /* 船体轮廓 */
+ svg("path",{d:"M245 270 L330 225 L870 225 L955 270 L900 360 L300 360Z",fill:"#3b505a",stroke:"#c0d0d7","stroke-width":3},g);
+ svg("path",{d:"M330 270 H870 M420 225 V360 M560 225 V360 M700 225 V360 M820 225 V360",stroke:"#809aa5","stroke-width":2,"stroke-dasharray":"7 5"},g);
+ svg("rect",{x:520,y:245,width:160,height:55,fill:"#273d47",stroke:"#b4c4cb","stroke-width":2},g);
+ label(g,600,278,"在建舰体 / 舰艇维修位",12,"#e2edf2");
+ label(g,600,385,"干船坞检修平台与舾装工作区",10,"#a8bec8");
+
+ /* 周边功能分区 */
+ const rooms=[
+  [105,535,220,145,"A 区 · 船体分段加工","切割 / 焊接 / 结构件"],
+  [350,535,220,145,"B 区 · 轮机维修车间","动力模块 / 轴系"],
+  [595,535,220,145,"C 区 · 电气与导航舾装","配电 / 控制 / 通信"],
+  [840,535,255,145,"D 区 · 备件与港务仓库","零件 / 工具 / 维修物资"]
+ ];
+ rooms.forEach((a,i)=>{
+  svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],fill:"#293b43",stroke:"#91a8b4","stroke-width":2},g);
+  label(g,a[0]+a[2]/2,a[1]+40,a[4],11,"#dce7ed");
+  label(g,a[0]+a[2]/2,a[1]+65,a[5],9,"#9fb4c0");
+  for(let j=0;j<3;j++){
+   svg("rect",{x:a[0]+18+j*58,y:a[1]+85,width:42,height:35,fill:"#394e58",stroke:"#8198a2","stroke-width":1},g);
+  }
+ });
+ /* 吊车、运输轨道、防火分区和维修通道 */
+ svg("path",{d:"M180 155 V500 M1020 155 V500 M180 155 H1020",stroke:"#e9c56c","stroke-width":4,opacity:.7},g);
+ svg("path",{d:"M600 155 V510 M130 420 H1070",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"12 7",opacity:.55},g);
+ label(g,600,445,"中央吊装与横向转运通道",10,"#e9c56c");
+ [[350,175],[850,175],[350,480],[850,480]].forEach((p,i)=>{
+  svg("rect",{x:p[0]-8,y:p[1]-16,width:16,height:32,fill:"#0d151c",stroke:"#b4c6cf","stroke-width":2},g);
+  label(g,p[0],p[1]-22,"防火门-"+(i+1),8,"#9db1bd");
+ });
+ svg("rect",{x:440,y:690,width:320,height:25,fill:"#273b45",stroke:"#e9c56c","stroke-width":2},g);
+ label(g,600,708,"地下设备通道 / 船坞检修人员疏散路线",9,"#f0d68e");
+
+ if(layers.units){
+  const defenders=[[180,405],[330,405],[470,405],[730,405],[870,405],[1020,405],[210,520],[460,520],[740,520],[990,520]];
+  defenders.forEach((p,i)=>{
+   const dead=t>=Math.min(82,78.2+(i%5)*.35);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"船坞守备-"+String(i+1).padStart(2,"0"));
+  });
+  if(t>=74){
+   const from=[[600,720],[550,720],[650,720],[500,710],[700,710],[450,700],[750,700],[400,690]];
+   const to=[[180,440],[330,440],[470,440],[730,440],[870,440],[1020,440],[460,610],[740,610]];
+   const k=tacticalProgress(74,78.5,t);
+   to.forEach((p,i)=>{
+    const x=mix(from[i][0],p[0],k),y=mix(from[i][1],p[1],k);
+    const dead=t>=Math.min(82,79+(i%4)*.3);
+    drawTacticalUnit(g,x,y,i<5?"mil":"origin",dead,"船坞突入分队-"+(i+1));
+   });
+  }
+ }
+ if(t>=78){
+  const damage=tacticalProgress(78,82,t);
+  svg("path",{d:"M110 150 L1090 505 M1090 150 L110 505",stroke:"#ff8069","stroke-width":2+3*damage,opacity:.12+.45*damage},g);
+  label(g,600,495,"舰体维修、舾装与动力设备逐步停摆",11,"#ffad86");
+ }
+ if(t>=82){
+  svg("rect",{x:75,y:95,width:1050,height:610,fill:"#ff4d3e",opacity:.05,stroke:"#ff8b69","stroke-width":3},g);
+  label(g,600,400,"造船厂失守 · 船坞停止运作",20,"#ffb08e");
+  label(g,600,435,"舰体与设备损失作为战役后果保留",10,"#ffc3a7");
+ }
+ const exit=svg("g",{class:"scene-marker","data-scene-target":"shipyard-exterior"},g);
+ exit.style.cursor="pointer";exit.style.pointerEvents="all";
+ svg("rect",{x:535,y:95,width:130,height:34,rx:4,fill:"#48aaff",opacity:.18,stroke:"#48aaff","stroke-width":2},exit);
+ label(exit,600,117,"返回造船厂外围",10,"#83caff");
+ svg("rect",{x:520,y:85,width:160,height:55,fill:"#fff",opacity:.001,stroke:"none"},exit);
+ exit.addEventListener("pointerdown",e=>e.stopPropagation());
+ exit.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("shipyard-exterior")});
+}
+
 /* ======================================================
    弹药库厂房内部独立地图
 ====================================================== */
@@ -1454,7 +1667,7 @@ function resetDetailOverview(){
   <div class="stat"><span>战略设施</span><b>4 处</b></div>`;
 }
 function enterScene(next){
- if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior"].includes(next))return;
+ if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior","shipyard-exterior","shipyard-interior"].includes(next))return;
 
  scene=next;
  selected=null;
@@ -1488,6 +1701,18 @@ function enterScene(next){
   $("sceneHint").style.display="block";
   $("sceneHint").textContent="中央核电站外围：多层警戒、交通壕、冷却塔、反应堆厂房、汽轮机大厅与开关站。点击反应堆厂房入口进入内部。";
   toast("已切换至中央核电站外围战术地图");
+ }else if(scene==="shipyard-exterior"){
+  $("maplabel").textContent="AMOS SOUTHERN NAVAL SHIPYARD · OUTER TACTICAL MAP";
+  $("sceneBreadcrumb").style.display="flex";
+  $("sceneHint").style.display="block";
+  $("sceneHint").textContent="南部造船厂外围：海岸警戒、岸防火力带、船坞、总装船台、燃料码头和港区纵深阵地。点击总装船台入口进入内部。";
+  toast("已切换至南部造船厂外围战术地图");
+ }else if(scene==="shipyard-interior"){
+  $("maplabel").textContent="AMOS SOUTHERN SHIPYARD · DRY DOCK INTERNAL MAP";
+  $("sceneBreadcrumb").style.display="flex";
+  $("sceneHint").style.display="block";
+  $("sceneHint").textContent="船坞内部：大型舰体、吊装轨道、船体加工、轮机维修、电气舾装、备件仓库和地下检修通道。";
+  toast("已进入造船厂船坞内部地图");
  }else if(scene==="power-interior"){
   $("maplabel").textContent="CENTRAL NUCLEAR POWER STATION · INTERNAL FACILITY MAP";
   $("sceneBreadcrumb").style.display="flex";
@@ -1512,9 +1737,10 @@ function enterScene(next){
  render();
 }
 function updateBreadcrumb(){
- const factoryAction=$("factoryInteriorAction"),powerAction=$("powerInteriorAction");
+ const factoryAction=$("factoryInteriorAction"),powerAction=$("powerInteriorAction"),shipyardAction=$("shipyardInteriorAction");
  if(factoryAction)factoryAction.style.display=scene==="factory-exterior"?"inline-block":"none";
  if(powerAction)powerAction.style.display=scene==="power-exterior"?"inline-block":"none";
+ if(shipyardAction)shipyardAction.style.display=scene==="shipyard-exterior"?"inline-block":"none";
  const b=$("sceneBreadcrumb");
  if(scene==="strategic"){b.style.display="none";return}
  b.innerHTML="";
@@ -1531,7 +1757,13 @@ function updateBreadcrumb(){
  };
  add("南极战略地图",()=>enterScene("strategic"),false);
  b.appendChild(document.createTextNode(" / "));
- if(scene==="power-exterior"||scene==="power-interior"){
+ if(scene==="shipyard-exterior"||scene==="shipyard-interior"){
+  add("南部造船厂外围",()=>enterScene("shipyard-exterior"),scene==="shipyard-exterior");
+  if(scene==="shipyard-interior"){
+   b.appendChild(document.createTextNode(" / "));
+   add("总装船台内部",()=>{},true);
+  }
+ }else if(scene==="power-exterior"||scene==="power-interior"){
   add("中央核电站外围",()=>enterScene("power-exterior"),scene==="power-exterior");
   if(scene==="power-interior"){
    b.appendChild(document.createTextNode(" / "));
@@ -1565,6 +1797,11 @@ function openPowerPlant(){
  enterScene("power-exterior");
  const power=facilities.find(f=>f.id==="power");
  if(power)selectItem({kind:"facility",data:power});
+}
+function openShipyard(){
+ enterScene("shipyard-exterior");
+ const shipyard=facilities.find(f=>f.id==="shipyard");
+ if(shipyard)selectItem({kind:"facility",data:shipyard});
 }
 
 /* ======================================================
@@ -1611,6 +1848,13 @@ function selectItem(item){
    button.textContent="进入中央核电站战术地图 →";
    d.appendChild(button);
    button.addEventListener("click",openPowerPlant);
+  }else if(f.id==="shipyard"){
+   const button=document.createElement("button");
+   button.className="detail-action";
+   button.id="openShipyardButton";
+   button.textContent="进入南部造船厂战术地图 →";
+   d.appendChild(button);
+   button.addEventListener("click",openShipyard);
   }
  }else if(item.kind==="tactical"){
   const u=item.data;
@@ -1670,6 +1914,10 @@ function render(){
   drawPowerExterior();
  }else if(scene==="power-interior"){
   drawPowerInterior();
+ }else if(scene==="shipyard-exterior"){
+  drawShipyardExterior();
+ }else if(scene==="shipyard-interior"){
+  drawShipyardInterior();
  }
 
  updateUI();
@@ -1752,6 +2000,7 @@ $("zoomOut").addEventListener("click",()=>zoom(.83));
 $("resetView").addEventListener("click",resetCamera);
 $("factoryInteriorAction").addEventListener("click",()=>enterScene("factory-interior"));
 $("powerInteriorAction").addEventListener("click",()=>enterScene("power-interior"));
+$("shipyardInteriorAction").addEventListener("click",()=>enterScene("shipyard-interior"));
 $("focusBattle").addEventListener("click",()=>{
  if(scene!=="strategic")return;
  const c=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
