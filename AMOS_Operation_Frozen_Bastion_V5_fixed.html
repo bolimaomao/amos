@@ -3152,7 +3152,13 @@ function playBattleCue(kind){
   osc.type=profile[4];osc.frequency.setValueAtTime(profile[0],now);osc.frequency.exponentialRampToValueAtTime(profile[1],now+profile[2]);
   filter.type="lowpass";filter.frequency.setValueAtTime(kind==="air"?850:420,now);
   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(profile[3],now+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+profile[2]);
-  osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+profile[2]+.03);
+  osc.connect(filter);
+  if(kind!=="air"){
+   const duration=profile[2],buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate),samples=buffer.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(1-i/samples.length);
+   const noise=ctx.createBufferSource();noise.buffer=buffer;noise.connect(filter);noise.start(now);noise.stop(now+duration);
+  }
+  filter.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+profile[2]+.03);
  }catch(e){}
 }
 function updateBattleAudio(oldTime,newTime){
@@ -3222,6 +3228,7 @@ $("soundToggle").addEventListener("click",async()=>{
    catch(e){soundEnabled=false;toast("音效初始化失败");}
   }
  }
+ if(!soundEnabled&&battleAudio&&battleAudio.state==="running"){try{await battleAudio.suspend();}catch(e){}}
  $("soundToggle").textContent="音效："+(soundEnabled?"开":"关");
  $("soundToggle").setAttribute("aria-pressed",String(soundEnabled));
  if(soundEnabled)toast("战场音效已开启 · 播放战役时触发");
