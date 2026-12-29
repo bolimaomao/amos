@@ -265,6 +265,7 @@ function defenseSiteTier(p){
 }
 /* Phase 5 Step 2: LOD changes presentation density only; source coordinates and campaign state remain untouched. */
 /* All map labels must use a finite numeric font size; malformed legacy calls are caught by browser diagnostics. */
+/* Local LOD keeps unit names on demand while retaining all unit glyphs and status markers. */
 function mapLOD(){return scene==="strategic"?currentMapLOD:"local";}
 function updateLODUI(){
  const node=$("lodBadge");if(!node)return;
