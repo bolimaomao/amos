@@ -64,7 +64,8 @@ jobs:
               const strategicLOD=await page.locator('#lodBadge').textContent();
               const strategicClusters=await page.locator('#world [data-region-cluster]').count();
               const strategicUnitClusters=await page.locator('#world [data-unit-cluster]').count();
-              const strategicTextLabels=await page.locator('#world [data-map-label]').count();
+              const strategicTextLabels=await page.locator('#world [data-map-label]').evaluateAll(nodes=>
+                nodes.filter(n=>{const t=n.querySelector('text')?.textContent.trim()||'';return t.length>0&&!/^\\d+$/.test(t);}).length);
               const aggregatedSites=await page.locator('#world [data-region-cluster]').evaluateAll(nodes=>
                 nodes.reduce((sum,n)=>sum+Number(n.getAttribute('data-region-site-count')||0),0));
               if(!strategicLOD.includes('战略态势')||strategicClusters<1||strategicUnitClusters<1||aggregatedSites!==52||
