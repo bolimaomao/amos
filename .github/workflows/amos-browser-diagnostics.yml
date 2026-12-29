@@ -74,6 +74,13 @@ jobs:
               if(!longCampaignLine.includes('多方向反攻展开')||!longCampaignLine.includes('西翼 / 中央 / 东南')||
                 !longCampaignLine.includes('三条进攻轴线同时进入作战'))
                 throw new Error(vp.name+' D+150 operation area/effect not visible: '+longCampaignLine);
+              await page.locator('#range').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.locator('#next').click();
+              const nextEventTime=await page.locator('#timeLabel').textContent();
+              await page.locator('#prev').click();
+              const previousEventTime=await page.locator('#timeLabel').textContent();
+              if(!nextEventTime.includes('D+004')||!previousEventTime.includes('D+001'))
+                throw new Error(vp.name+' previous/next did not navigate intermediate operational events: '+JSON.stringify({nextEventTime,previousEventTime}));
               await page.locator('#range').evaluate(el=>{el.value='30';el.dispatchEvent(new Event('input',{bubbles:true}));});
               await page.waitForTimeout(80);
               const simultaneousEvents={line:await page.locator('#eventline').textContent(),stage:await page.locator('#infoStage').textContent()};
