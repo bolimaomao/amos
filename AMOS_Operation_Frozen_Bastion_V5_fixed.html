@@ -307,8 +307,14 @@ function counterTransform(x,y){
  const k=markerCounterScale();
  return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
 }
+function mapViewportScale(){
+ const map=$("map"),rect=map.getBoundingClientRect(),vb=map.viewBox.baseVal;
+ const value=Math.min(rect.width/vb.width,rect.height/vb.height);
+ return Number.isFinite(value)&&value>0?value:1;
+}
 function labelCounterTransform(x,y){
- const k=mapLOD()==="local"?1/scale:markerCounterScale();
+ const viewportScale=mapViewportScale();
+ const k=(mapLOD()==="local"?1/scale:markerCounterScale())/viewportScale;
  return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
 }
 /* In local LOD, text remains screen-readable; icon counter-scaling remains the V5 behavior. */
@@ -960,8 +966,8 @@ function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
  }
  if(layers.labels&&(mapLOD()==="local"||selected?.kind==="defense"&&selected.data.n===siteName)){
   const k=markerCounterScale(),pos=labelPos||{x,y:y+(type==="heavy"?30:25)*z*k,anchor:"middle"};
-  if(labelPos&&Math.abs(labelPos.x-x)>4/scale)
-   svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5/scale,stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
+  if(labelPos&&Math.abs(labelPos.x-x)>4/(scale*mapViewportScale()))
+   svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5/(scale*mapViewportScale()),stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
   const siteLabel=label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle");
   if(siteLabel.parentElement)siteLabel.parentElement.setAttribute("data-defense-site-label",siteName||name);
  }
@@ -1082,7 +1088,7 @@ function defenseLabelPositions(){
  const placed=[],result=new Map();
  const ordered=[...defenseSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
  ordered.forEach(p=>{
-  const inv=1/scale,width=Math.max(44,p.n.length*8+10)*inv,height=16*inv,pad=4*inv;
+  const inv=1/(scale*mapViewportScale()),width=Math.max(44,p.n.length*8+10)*inv,height=16*inv,pad=4*inv;
   const candidates=[
    {x:p.x,y:p.y-27*inv,anchor:"middle"},
    {x:p.x,y:p.y+34*inv,anchor:"middle"},
