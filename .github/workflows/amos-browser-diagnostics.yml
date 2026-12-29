@@ -402,9 +402,12 @@ jobs:
               const facilityDetail=await page.locator('#detail').textContent();
               if(!facilityDetail.includes('当前控制方')||!facilityDetail.includes('地下样本库封存保全'))
                 throw new Error(vp.name+' facility fate detail missing: '+facilityDetail);
-              await page.locator('#world [data-facility-id="ammo"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              /* Selecting a non-core facility opens its own tactical scene. For milestone
+                 detail assertions, select the facility records directly so the test does
+                 not incorrectly expect strategic-map markers to remain in that scene. */
+              await page.evaluate(()=>selectItem({kind:'facility',data:facilities.find(f=>f.id==='ammo')}));
               const ammoMilestoneDetail=await page.locator('#detail').textContent();
-              await page.locator('#world [data-facility-id="shipyard"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              await page.evaluate(()=>selectItem({kind:'facility',data:facilities.find(f=>f.id==='shipyard')}));
               const shipyardMilestoneDetail=await page.locator('#detail').textContent();
               if(!ammoMilestoneDetail.includes('D+065')||!shipyardMilestoneDetail.includes('D+105'))
                 throw new Error(vp.name+' facility campaign milestone labels were not converted to D+ dates: '+JSON.stringify({ammoMilestoneDetail,shipyardMilestoneDetail}));
