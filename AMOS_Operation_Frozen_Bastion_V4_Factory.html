@@ -682,7 +682,7 @@ function drawFacilities(time){
   label(marker,f.x,f.y+42,state,9,col);
 
   /* 扩大透明命中区域，确保手机和桌面端都能点中 */
-  const hit=svg("circle",{cx:f.x,cy:f.y,r:34,fill:"#ffffff",opacity:0.001,stroke:"none"},marker);
+  const hit=svg("circle",{cx:f.x,cy:f.y,r:50,fill:"#ffffff",opacity:0.001,stroke:"none"},marker);
   hit.style.pointerEvents="all";
 
   marker.addEventListener("pointerdown",e=>{
