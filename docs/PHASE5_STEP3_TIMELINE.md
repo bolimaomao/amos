@@ -94,3 +94,10 @@ Draft review: https://github.com/bolimaomao/amos/pull/3
 - D+150 must visibly show its operation title, multi-axis area and concrete campaign effect.
 
 Browser validation for this milestone passed in GitHub Actions run [52595109975](https://github.com/bolimaomao/amos/actions/runs/52595109975), covering mobile landscape (905×411) and desktop (1440×900), including the existing regression checks plus the new operation completeness, phase coverage, reverse-scrub, D+150 visibility and previous/next navigation assertions. The subsequent anchor-alignment assertions are being added in the next run.
+
+
+## Regression harness adjustment
+
+The first run after re-anchoring the campaign calendar, [52595534620](https://github.com/bolimaomao/amos/actions/runs/52595534620), exposed a test-harness precision issue: the legacy V5 regression helper rounded fractional campaign dates to whole days, which shifted exact sub-day V5 retreat thresholds. The production timeline is intentionally day-based; the regression suite must still be able to inspect the original fractional V5 state thresholds precisely.
+
+The harness now uses a dedicated diagnostic setter to evaluate exact legacy-clock values without rounding. This does not change user-facing playback or scrubbing. The same run also confirmed that the earlier operational timeline and browser tests had progressed past the new date/operation assertions before reaching the legacy retreat check. A fresh browser run is still required to verify the adjusted harness and exact facility milestone labels.
