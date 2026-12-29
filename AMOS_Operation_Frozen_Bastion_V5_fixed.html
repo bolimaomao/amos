@@ -650,6 +650,11 @@ function facilityState(f,time){
  if(f.id==="maintenance")return "未被发现 / 未交战 / 未受损";
  if(f.id==="fuel"&&time>=5)return "开局遭到轰炸 / 燃料储备受损";
  if(f.id==="radar"&&time>=5)return "遭受攻击 / 位于敌方总部邻近区域";
+ if(f.id==="airbase"&&time>=24&&time<120)return "机场严重受损 / 空中支援能力明显下降（受袭节点暂定）";
+ if(f.id==="airbase"&&time>=16&&time<24)return "机场遭受攻击 / 空中支援暂停（受袭节点暂定）";
+ if(f.id==="icebreaker"&&time>=82)return "被敌军占领";
+ if((f.id==="water"||f.id==="rescue")&&time>=100)return "狼牙峰附近集结阶段遭破坏";
+ if((f.id==="food"||f.id==="residential")&&time>=88)return "敌军撤退狼牙峰时遭破坏";
  if(time>=120){
   const outcomes={
    airbase:"严重受损 / 四条跑道中两条被毁 / 塔台摧毁 / 空中支援能力大幅下降",
@@ -2153,7 +2158,7 @@ function drawNewFacilityTactical(f){
  [[180,300],[420,210],[700,210],[970,300],[1010,510],[800,620],[500,610],[250,520],[600,430],[900,420]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","防御支撑点-"+(i+1),1));
  if(layers.units&&f.id!=="maintenance"){
   [[230,260],[370,250],[520,250],[690,255],[870,265],[980,420],[800,560],[560,610]].forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],"amos",false,"设施守备分队-"+(i+1)));
-  if(f.id==="airbase"&&t>=16){const p=tacticalProgress(16,24,t);[[-20,250],[-20,320],[-20,390],[1220,270],[1220,340],[1220,410]].forEach((q,i)=>{const z=[[150,280],[300,310],[420,340],[1020,270],[900,320],[780,360]][i];drawTacticalUnit(g,mix(q[0],z[0],p),mix(q[1],z[1],p),i%3===2?"origin":"mil",t>=24+i*.2,"机场突击分队-"+(i+1));});label(g,600,700,t<24?"机场遭受攻击 · AMOS 守军抵抗 / 空中支援暂停":"机场严重受损 · 空中支援能力大幅下降",12,"#ff9a8f");}
+  if(f.id==="airbase"&&t>=16){const p=tacticalProgress(16,24,t);[[-20,250],[-20,320],[-20,390],[1220,270],[1220,340],[1220,410]].forEach((q,i)=>{const z=[[150,280],[300,310],[420,340],[1020,270],[900,320],[780,360]][i];drawTacticalUnit(g,mix(q[0],z[0],p),mix(q[1],z[1],p),i%3===2?"origin":"mil",false,"机场突击分队-"+(i+1));});label(g,600,700,t<24?"机场遭受攻击 · AMOS 守军抵抗 / 空中支援暂停":"机场严重受损 · 空中支援能力大幅下降",12,"#ff9a8f");}
  }
  if(f.id==="maintenance")label(g,600,700,"未被发现 · 未交战 · 设施保持完整",11,"#a9bec8");
  if(f.id==="airbase"){
@@ -2164,7 +2169,7 @@ function drawAirbaseInterior(){
  const g=group(world,"airbase-interior");svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.7},g);svg("path",{d:"M70 120 L1120 120 L1120 690 L70 690Z",fill:"#27363d",stroke:"#73848a","stroke-width":3},g);label(g,600,75,"NORTHERN AIRBASE · HANGAR / AIR OPERATIONS COMPLEX",14,"#dce7ed");
  [[120,190,260,170,"一号大型机库"],[420,190,260,170,"二号运输机库"],[740,190,300,170,"航空维修与备件区"],[120,430,220,150,"地勤保障与装卸区"],[390,430,250,150,"空管与通信机房"],[700,430,340,150,"航空燃料隔离 / 消防区"]].forEach(r=>{svg("rect",{x:r[0],y:r[1],width:r[2],height:r[3],fill:"#1c2c34",stroke:"#9aafb8","stroke-width":2},g);label(g,r[0]+r[2]/2,r[1]+r[3]/2,r[4],12,"#dce7ed");});
  [[180,160],[480,160],[820,160],[1080,410],[680,620],[360,620],[90,380],[1100,620]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","机库警戒点-"+(i+1),1.1));
- if(layers.units){[[210,370],[470,380],[760,380],[970,380],[350,610],[850,610]].forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],"amos",t>=120,"机场守备分队-"+(i+1)));if(t>=16){const p=tacticalProgress(16,24,t);[[-20,250],[-20,300],[-20,350],[1220,260],[1220,320],[1220,380]].forEach((q,i)=>{const z=[[150,280],[300,310],[420,340],[1020,270],[900,320],[780,360]][i];drawTacticalUnit(g,mix(q[0],z[0],p),mix(q[1],z[1],p),i%3===2?"origin":"mil",t>=24+i*.3,"机场突击分队-"+(i+1));});}}
+ if(layers.units){[[210,370],[470,380],[760,380],[970,380],[350,610],[850,610]].forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],"amos",t>=120,"机场守备分队-"+(i+1)));if(t>=16){const p=tacticalProgress(16,24,t);[[-20,250],[-20,300],[-20,350],[1220,260],[1220,320],[1220,380]].forEach((q,i)=>{const z=[[150,280],[300,310],[420,340],[1020,270],[900,320],[780,360]][i];drawTacticalUnit(g,mix(q[0],z[0],p),mix(q[1],z[1],p),i%3===2?"origin":"mil",false,"机场突击分队-"+(i+1));});}}
  label(g,600,650,t>=120?"机场内部设施严重受损 · 塔台失效":"机场机库、地勤与空管内部防御 · 共用全局战役时间轴",11,t>=120?"#ff8982":"#b7cbd4");
 }
 
