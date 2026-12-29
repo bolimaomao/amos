@@ -62,6 +62,7 @@ jobs:
                 nodes.reduce((sum,n)=>sum+Number(n.getAttribute('data-region-site-count')||0),0));
               if(!strategicLOD.includes('战略态势')||strategicClusters<1||strategicUnitClusters<1||aggregatedSites!==52)
                 throw new Error(vp.name+' strategic LOD aggregation failed: '+JSON.stringify({strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites}));
+              await page.screenshot({path:'diagnostics/'+vp.name+'-lod-strategic.png',fullPage:true});
               await page.locator('#world [data-region-cluster]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
               await page.waitForTimeout(180);
               const regionalLOD=await page.locator('#lodBadge').textContent();
@@ -69,6 +70,7 @@ jobs:
               const regionDetail=await page.locator('#detail').textContent();
               if(!regionalLOD.includes('区域防御')||regionalSites!==52||!regionDetail.includes('区域防御编组'))
                 throw new Error(vp.name+' regional LOD or region selection failed: '+JSON.stringify({regionalLOD,regionalSites,regionDetail}));
+              await page.screenshot({path:'diagnostics/'+vp.name+'-lod-regional.png',fullPage:true});
               await page.locator('#world [data-defense-site]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
               const siteDetail=await page.locator('#detail').textContent();
               if(!siteDetail.includes('所属防区')||!siteDetail.includes('示意坐标'))
@@ -88,6 +90,7 @@ jobs:
               });
               if(!localLOD.includes('局部战斗')||localSites!==52||localSiteLabels<1||labelOverlaps>0)
                 throw new Error(vp.name+' local LOD / site label layout failed: '+JSON.stringify({localLOD,localSites,localSiteLabels,labelOverlaps}));
+              await page.screenshot({path:'diagnostics/'+vp.name+'-lod-local.png',fullPage:true});
               await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));});
               const labelsOff=await page.locator('#world [data-defense-site-label]').count();
               await page.locator('#leftPanel input[data-layer="labels"]').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
@@ -327,7 +330,9 @@ jobs:
               results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
                 phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
                   northOwnerEarly,northOwnerLate,owners,inheritedPower},
-                phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},errors});
+                phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},
+              phase5:{strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites,regionalLOD,regionalSites,
+                localLOD,localSites,localSiteLabels,labelOverlaps,labelsOff},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
