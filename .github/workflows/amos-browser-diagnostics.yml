@@ -88,9 +88,9 @@ jobs:
               const localSiteLabels=await page.locator('#world [data-defense-site-label]').count();
               const siteLabelMinHeight=await page.locator('#world [data-defense-site-label]').evaluateAll(nodes=>
                 nodes.length?Math.min(...nodes.map(n=>n.getBoundingClientRect().height)):0);
-              const mapBox=await page.locator('#map').boundingBox();
-              const siteLabelsClipped=await page.locator('#world [data-defense-site-label]').evaluateAll((nodes,r)=>
-                nodes.filter(n=>{const b=n.getBoundingClientRect();return b.left<r.x||b.right>r.x+r.width||b.top<r.y||b.bottom>r.y+r.height;}).length,mapBox);
+              const localMapRect=await page.locator('#map').boundingBox();
+              const siteLabelsClipped=await page.locator('#world [data-defense-site-label]').evaluateAll((nodes,mapRect)=>
+                nodes.filter(n=>{const b=n.getBoundingClientRect();return b.left<mapRect.x||b.right>mapRect.x+mapRect.width||b.top<mapRect.y||b.bottom>mapRect.y+mapRect.height;}).length,localMapRect);
               const labelOverlaps=await page.locator('#world [data-defense-site-label]').evaluateAll(nodes=>{
                 const boxes=nodes.map(n=>n.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);let overlaps=0;
                 for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
