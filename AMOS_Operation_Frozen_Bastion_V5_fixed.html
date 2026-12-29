@@ -851,7 +851,7 @@ function drawTerrain(){
 
 function drawFortificationSymbol(g,x,y,type,name,z){
  z=z||1;
- const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y},icon);
+ const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y},g);
  const heavy=["bunker","heavy","cp"].includes(type),artillery=["art","coast","mortar","flak"].includes(type);
  const stroke=type==="at"||type==="cp"||type==="coast"||type==="art"||type==="flak"?"#e9c56c":"#9bc4d6";
  const fill=heavy?"#253944":"#172b38";
