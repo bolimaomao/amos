@@ -56,6 +56,7 @@ jobs:
               /* Phase 5 Step 4: measured march routes, staged assembly/deployment, reserve handling and continuity. */
               const movementAudit = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.movementAudit());
               const movementContinuity = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.continuityAudit());
+              const congestion = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.congestionAudit());
               const movementStages = new Set(movementAudit.stageSamples.flatMap(x=>[x.before,x.assembly,x.deployment,x.rest,x.reorganized]));
               if(movementAudit.unitCount<150||movementAudit.formationCount<20||movementAudit.reserveCount<5||
                 movementAudit.movingCount<80||movementAudit.speedViolations.length>0||
@@ -63,11 +64,12 @@ jobs:
                 ![...movementStages].some(x=>x.includes('展开部署'))||
                 ![...movementStages].some(x=>x.includes('战后休整'))||
                 ![...movementStages].some(x=>x.includes('重新编组'))||
-                movementContinuity.sampledUnits<10||movementContinuity.maxJump>18)
-                throw new Error(vp.name+' phased movement / march speed / continuity failed: '+JSON.stringify({
+                movementContinuity.sampledUnits<10||movementContinuity.maxJump>18||
+                congestion.some(x=>x.visible<20||x.occupiedCells<8||x.maxCellOccupancy>12))
+                throw new Error(vp.name+' phased movement / march speed / continuity / congestion failed: '+JSON.stringify({
                   unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
                   movingCount:movementAudit.movingCount,speedViolations:movementAudit.speedViolations.slice(0,5),
-                  stages:[...movementStages],continuity:movementContinuity
+                  stages:[...movementStages],continuity:movementContinuity,congestion
                 }));
               const reserveLifecycle = await page.evaluate(() => {
                 const d=window.__amosCampaignTimeDiagnostics.movementAudit();
