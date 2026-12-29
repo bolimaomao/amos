@@ -25,13 +25,13 @@ To preserve V5's deterministic state rules while they are migrated in later step
 |---:|---:|---|
 | 0 | D+1 | Opening deployment |
 | 22 | D+30 | Landing / outer-line collapse |
-| 50 | D+65 | Defense in depth / facility battles |
-| 68 | D+105 | Attrition front begins |
-| 88 | D+145 | Counteroffensive preparation |
+| 63 | D+65 | Ammunition-depot explosion; first strategic-facility contest period closes |
+| 82 | D+105 | Shipyard loss; long attrition / facility contest period closes |
+| 88 | D+145 | Wolf Ridge counteroffensive setup / AMOS preparation phase closes |
 | 104 | D+180 | General counteroffensive |
 | 120 | D+210 | Final decisive battle / campaign end |
 
-Between anchors, mapping is linear and reversible. The duplicate V5 event timestamp at t=22 remains a simultaneous pair of separately listed events; it must not be silently overwritten. Existing facility outcome thresholds are not shifted independently from the scenario clock.
+Between anchors, mapping is linear and reversible. The anchors are selected to preserve the key facility chronology: the power-plant and factory battles remain in the D+31–65 facility contest period, the ammunition-depot disaster lands at D+65, and the shipyard loss lands at D+105. The Wolf Ridge operation begins at the D+145 transition into the general counteroffensive. The duplicate V5 event timestamp at t=22 remains a simultaneous pair of separately listed events; it must not be silently overwritten. Existing facility outcome thresholds remain on their original legacy clock but are displayed as correctly converted D+ dates.
 
 ## Step 3 engineering sequence
 
@@ -79,7 +79,9 @@ Draft review: https://github.com/bolimaomao/amos/pull/3
 ## Second implementation milestone — operational record depth
 
 - Replaced generated placeholder causes/actions with 25 individually authored records. Each now has a distinct campaign day, operational area, participating formations, causal trigger, concrete action, result and stated battlefield consequence.
-- The current timeline strip now surfaces the operation's area and consequence directly, so mobile users are not dependent on desktop hover tooltips to understand what is happening. The full cause / forces / action / result / effect record remains available in the event-line detail tooltip.
+- The current timeline strip now surfaces the operation's area and consequence directly, so mobile users are not dependent on desktop hover tooltips to understand what is happening.
+- Recalibrated the reversible time anchors around V5's actual facility outcome thresholds: ammunition depot destruction maps to D+65 and shipyard loss maps to D+105. This keeps the six user-defined phases consistent with the existing story rather than allowing major facility battles to spill into the wrong period.
+- Corrected facility-detail milestone labels to display converted D+ dates rather than raw legacy-clock values. The full cause / forces / action / result / effect record remains available in the event-line detail tooltip.
 - Previous / next navigation now traverses the combined set of V5 headline chapter dates and intermediate operation dates, deduplicating shared dates. It no longer skips all 25 intermediate operations.
 - Expanded the read-only test diagnostics with campaign-state snapshots at seven representative dates.
 
@@ -88,6 +90,7 @@ Draft review: https://github.com/bolimaomao/amos/pull/3
 - The six phase windows must be contiguous and cover D+1 through D+210.
 - Campaign-state snapshots at D+1, 30, 65, 105, 145, 180 and 210 must be identical when sampled in forward and reverse order.
 - Previous / next navigation must move from D+1 to the first intermediate event (D+4), then return to D+1.
+- Time-anchor regression must assert the exact strategic milestones, including ammo depot finish at D+65 and shipyard finish at D+105.
 - D+150 must visibly show its operation title, multi-axis area and concrete campaign effect.
 
-Browser validation for this milestone passed in GitHub Actions run [52595109975](https://github.com/bolimaomao/amos/actions/runs/52595109975), covering mobile landscape (905×411) and desktop (1440×900), including the existing regression checks plus the new operation completeness, phase coverage, reverse-scrub, D+150 visibility and previous/next navigation assertions.
+Browser validation for this milestone passed in GitHub Actions run [52595109975](https://github.com/bolimaomao/amos/actions/runs/52595109975), covering mobile landscape (905×411) and desktop (1440×900), including the existing regression checks plus the new operation completeness, phase coverage, reverse-scrub, D+150 visibility and previous/next navigation assertions. The subsequent anchor-alignment assertions are being added in the next run.
