@@ -538,7 +538,7 @@ jobs:
                 releaseAudit.operationCount!==25||releaseAudit.phaseCount!==6||releaseAudit.incidentCount<10||
                 releaseAudit.engagementCount<9||!releaseAudit.phaseCoverage||!releaseAudit.operationsOrdered||
                 !releaseAudit.incidentsComplete||!releaseAudit.deterministic||
-                releaseAudit.activeIncidentDays.length<5||releaseAudit.finalState.day!==210||
+                releaseAudit.activeIncidentIds.length<8||releaseAudit.finalState.day!==210||
                 releaseElapsed>2500)
                 throw new Error(vp.name+' release-level cross-system audit failed: '+JSON.stringify({releaseAudit,releaseElapsed}));
               const scrubDays=[1,30,65,105,145,180,210,90,15,195,45,120,210,1];
