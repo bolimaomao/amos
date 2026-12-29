@@ -117,7 +117,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <label class="layer">工程障碍 <input type="checkbox" checked data-layer="obstacles"></label>
   <label class="layer">控制区域 <input type="checkbox" checked data-layer="territory"></label>
   <label class="layer">行动路线 <input type="checkbox" checked data-layer="routes"></label>
-  <label class="layer">战略设施 <input type="checkbox" checked data-layer="facilities"></label>
+  <label class="layer">战略设施与后勤地标 <input type="checkbox" checked data-layer="facilities"></label>
   <label class="layer">交战区域 <input type="checkbox" checked data-layer="combat"></label>
   <label class="layer">历史损失标记 <input type="checkbox" checked data-layer="losses"></label>
   <label class="layer">地名与番号 <input type="checkbox" checked data-layer="labels"></label>
@@ -127,7 +127,9 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <div class="legend"><i class="dot" style="background:var(--blue)"></i> AMOS 防卫军</div>
   <div class="legend"><i class="dot" style="background:var(--red)"></i> 军方远征军</div>
   <div class="legend"><i class="dot" style="background:var(--purple)"></i> Origin 作战部队</div>
-  <div class="legend"><i class="dot" style="background:#b5c4d0"></i> 未识别 / 中立</div>\n  <div class="legend"><i class="dot" style="background:#9bc4d6"></i> 永备掩体 / 观察所 / 火力支撑点</div>\n  <div class="legend"><i class="dot" style="background:#e9c56c"></i> 反装甲阵地 / 岸防炮位 / 指挥节点</div>
+  <div class="legend"><i class="dot" style="background:#b5c4d0"></i> 未识别 / 中立 / 待定战略地标</div>
+  <div class="legend"><i class="dot" style="background:#9bc4d6"></i> 永备掩体 / 观察所 / 火力支撑点</div>
+  <div class="legend"><i class="dot" style="background:#e9c56c"></i> 反装甲阵地 / 岸防炮位 / 指挥节点</div>
  </div>
  <div class="section">
   <div class="section-title">地图说明</div>
@@ -181,7 +183,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <div class="stat"><span>时间进度</span><b id="infoTime">D+00</b></div>
   <div class="stat"><span>已失能单位</span><b id="infoLoss">0</b></div>
   <div class="stat"><span>交战单位</span><b id="infoCombat">0</b></div>
-  <div class="stat"><span>战略设施</span><b>4 处</b></div>
+  <div class="stat"><span>战略设施与保障地标</span><b>18 处</b></div>
  </div>
 </aside>
 </div>
@@ -348,10 +350,24 @@ function activeProgress(start,end,time,u){
    战略设施、阵地、障碍和路线
 ====================================================== */
 const facilities=[
- {id:"ammo",name:"中央弹药库",x:570,y:210,type:"弹药库",desc:"南极核心弹药储存与分发设施。设有外围警戒区、独立防御阵地、主入口、地下储存区和大型仓储厂房。点击进入独立的弹药库战术地图。"},
- {id:"factory",name:"AMOS 重型制造工厂",x:840,y:530,type:"军工厂",desc:"拥有装配车间、关键机床、仓储区和地下工程通道。撤退阶段主动破坏关键生产设备。"},
- {id:"shipyard",name:"南部造船厂",x:970,y:240,type:"造船厂",desc:"AMOS 南部海军工业基地，包含大型干船坞、舰艇总装船台、维修船坞、港池、燃料码头、岸防炮位和地下船舶维修区。弹药库战役结束后成为最后一个主要战略设施战场。"},
- {id:"power",name:"中央核电站",x:770,y:380,type:"核电设施",desc:"南极核心能源设施，包含外围警戒区、反应堆厂房、汽轮机大厅、冷却系统、开关站与控制中心。核电站受损后，中央工业区和通信网络将进入能源降级状态。"}
+ {id:"ammo",name:"中央弹药库",x:570,y:210,type:"弹药库",desc:"南极核心弹药储存与分发设施。设有外围警戒区、独立防御阵地、主入口、地下储存区和大型仓储厂房。点击进入独立的弹药库战术地图。",level:"一级",mark:"A"},
+ {id:"factory",name:"AMOS 重型制造工厂",x:840,y:530,type:"军工厂",desc:"拥有装配车间、关键机床、仓储区和地下工程通道。撤退阶段主动破坏关键生产设备。",level:"一级",mark:"F"},
+ {id:"shipyard",name:"南部造船厂",x:970,y:240,type:"造船厂",desc:"AMOS 南部海军工业基地，包含大型干船坞、舰艇总装船台、维修船坞、港池、燃料码头、岸防炮位和地下船舶维修区。弹药库战役结束后成为最后一个主要战略设施战场。",level:"一级",mark:"⚓"},
+ {id:"power",name:"中央核电站",x:770,y:380,type:"核电设施",desc:"南极核心能源设施，包含外围警戒区、反应堆厂房、汽轮机大厅、冷却系统、开关站与控制中心。核电站受损后，中央工业区和通信网络将进入能源降级状态。",level:"一级",mark:"P"},
+ {id:"airbase",name:"北部航空基地",x:315,y:465,type:"航空与运输",level:"二级",mark:"AIR",status:"待编入战役",desc:"综合航空枢纽，包含主跑道、滑行道、机库、运输机坪、航空燃料区、地勤维修区和空管设施。后续可承载侦察、运输、救援与空中支援系统；当前不预设所属阵营和战役结局。"},
+ {id:"fuel",name:"东部燃料储备基地",x:1065,y:470,type:"能源与储备",level:"二级",mark:"F",status:"待编入战役",desc:"集中储存柴油、航空燃料和舰船燃料，并设有分装、管线与安全隔离区。可作为航空、海军、地面运输和基地能源保障的共同后勤节点。"},
+ {id:"logistics",name:"南部综合物流港区",x:1080,y:330,type:"交通与后勤",level:"二级",mark:"LOG",status:"待编入战役",desc:"连接港口装卸、集装箱堆场、车辆调度、仓储和陆上运输通道的综合物流枢纽。未来可与海上运输、登陆增援和基地补给系统衔接。"},
+ {id:"radar",name:"北部通信与雷达中心",x:505,y:92,type:"指挥与通信",level:"二级",mark:"R",status:"待编入战役",desc:"包含远程雷达、无线电中继、卫星通信和战区通信机房。为侦察情报、海空交通管理和跨区域指挥提供基础设施。"},
+ {id:"medical",name:"西南综合医疗中心",x:300,y:640,type:"医疗与救援",level:"三级",mark:"MED",status:"待编入战役",desc:"大型医疗与伤员后送枢纽，包含急救、手术、住院、医疗物资储备和隔离区域。其具体战时功能与命运暂不写入时间轴。"},
+ {id:"water",name:"南部淡水处理中心",x:690,y:700,type:"生活保障",level:"三级",mark:"W",status:"待编入战役",desc:"通过海水淡化、净水处理和储水设施向基地供应淡水，并连接主要供水管网。"},
+ {id:"maintenance",name:"东南装备维修中心",x:910,y:620,type:"工业与保障",level:"二级",mark:"MRO",status:"待编入战役",desc:"负责车辆、工程机械、地面装备和通用设备的检修、零件更换与恢复保障。"},
+ {id:"research",name:"西部极地科研中心",x:170,y:500,type:"科研与环境",level:"三级",mark:"SCI",status:"待编入战役",desc:"承担气象、冰层、地质、环境监测和极地工程研究，设有观测站、实验室与数据中心。"},
+ {id:"residential",name:"中央地下居住区",x:535,y:680,type:"生活保障",level:"三级",mark:"HAB",status:"待编入战役",desc:"大型居住与生活保障区域，包含地下生活空间、公共设施、避难区和日常物资储备。"},
+ {id:"food",name:"西南食品加工与冷藏库",x:410,y:680,type:"生活保障",level:"三级",mark:"FOOD",status:"待编入战役",desc:"负责食品加工、冷链储存和基地日常食品分配，设有冷藏仓库、加工车间和运输装卸区。"},
+ {id:"heating",name:"中央集中供热站",x:650,y:470,type:"能源与生活保障",level:"三级",mark:"HEAT",status:"待编入战役",desc:"向居住区、医疗区和工业建筑提供集中供热，包含锅炉、热交换和管网控制设施。"},
+ {id:"rescue",name:"南部消防与工程救援站",x:870,y:680,type:"救援与工程",level:"三级",mark:"SAR",status:"待编入战役",desc:"负责火灾处置、事故救援、道路抢修、工程机械调度和大型设施应急处置。"},
+ {id:"icebreaker",name:"外港破冰船保障站",x:1060,y:560,type:"海事与港务",level:"三级",mark:"ICE",status:"待编入战役",desc:"为破冰船、港务拖船和近岸保障船只提供停泊、补给、维护与调度条件。"},
+ {id:"materials",name:"中央材料加工与工程储备场",x:735,y:535,type:"工业与工程",level:"三级",mark:"MAT",status:"待编入战役",desc:"储备钢材、结构件、工程建材和常用维修材料，并提供基础切割、加工与工程设备集结能力。"}
 ];
 
 const defenses=[
@@ -624,6 +640,7 @@ function facilityState(f,time){
  if(f.id==="shipyard"&&time>=72)return "港区遭到攻击 / 船厂进入战时运转";
  if(f.id==="power"&&time>=43)return "外围防线失守 / 能源系统受损";
  if(f.id==="power"&&time>=40)return "核电站遭到攻击 / 进入战备";
+ if(f.status)return f.status+" / 归属与结局待定";
  return "运行 / 防御中";
 }
 
@@ -740,47 +757,25 @@ function drawFacilities(time){
  if(!layers.facilities)return;
  const g=group(world,"facilities");
  facilities.forEach(f=>{
-  const state=facilityState(f,time);
-  const destroyed=state.includes("毁灭")||state.includes("失守");
-  const col=destroyed?"#ff6868":f.id==="power"&&time>=40?"#e9c56c":"#6ec4ff";
-
+  const state=facilityState(f,time),destroyed=state.includes("毁灭")||state.includes("失守");
+  const core=["ammo","factory","shipyard","power"].includes(f.id),size=core?25:19;
+  const col=destroyed?"#ff6868":f.id==="power"&&time>=40?"#e9c56c":f.status?"#b5c4d0":"#6ec4ff";
   const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
-  marker.style.cursor="pointer";
-  marker.style.pointerEvents="all";
-
-  svg("circle",{cx:f.x,cy:f.y,r:25,fill:"none",stroke:col,"stroke-width":1.5,"stroke-dasharray":"4 4"},marker);
-  svg("rect",{x:f.x-13,y:f.y-13,width:26,height:26,rx:3,fill:"#152432",stroke:col,"stroke-width":2},marker);
-  label(marker,f.x,f.y+5,f.id==="ammo"?"A":f.id==="factory"?"F":f.id==="shipyard"?"⚓":"P",16,col);
-  label(marker,f.x,f.y-34,f.name,11,"#e0eaf0");
-  label(marker,f.x,f.y+42,state,9,col);
-
-  /* 扩大透明命中区域，确保手机和桌面端都能点中 */
-  const hit=svg("circle",{cx:f.x,cy:f.y,r:50,fill:"#ffffff",opacity:0.001,stroke:"none"},marker);
+  marker.style.cursor="pointer";marker.style.pointerEvents="all";
+  svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},marker);
+  svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},marker);
+  label(marker,f.x,f.y+4,f.mark||"?",core?15:8.5,col);
+  label(marker,f.x,f.y-size-8,f.name,core?10:8.5,"#e0eaf0");
+  if(core||layers.labels)label(marker,f.x,f.y+size+12,state,core?8.5:7.2,col);
+  const hit=svg("circle",{cx:f.x,cy:f.y,r:core?50:38,fill:"#ffffff",opacity:0.001,stroke:"none"},marker);
   hit.style.pointerEvents="all";
-
-  marker.addEventListener("pointerdown",e=>{
-   e.stopPropagation();
-  });
+  marker.addEventListener("pointerdown",e=>e.stopPropagation());
   marker.addEventListener("click",e=>{
-   e.preventDefault();
-   e.stopPropagation();
-
-   if(f.id==="ammo"){
-    openDepot();
-    return;
-   }
-   if(f.id==="factory"){
-    openFactory();
-    return;
-   }
-   if(f.id==="power"){
-    openPowerPlant();
-    return;
-   }
-   if(f.id==="shipyard"){
-    openShipyard();
-    return;
-   }
+   e.preventDefault();e.stopPropagation();
+   if(f.id==="ammo"){openDepot();return}
+   if(f.id==="factory"){openFactory();return}
+   if(f.id==="power"){openPowerPlant();return}
+   if(f.id==="shipyard"){openShipyard();return}
    selectItem({kind:"facility",data:f});
   });
  });
@@ -2075,6 +2070,7 @@ function selectItem(item){
   d.innerHTML=`
    <div class="big">${f.name}</div><div class="tag">${f.type}</div>
    <div class="stat"><span>设施编号</span><b>${f.id.toUpperCase()}</b></div>
+   <div class="stat"><span>设施等级</span><b>${f.level||"一级"}</b></div>
    <div class="stat"><span>当前状态</span><b>${facilityState(f,t)}</b></div>
    <div class="stat"><span>示意坐标</span><b>${f.x}, ${f.y}</b></div>
    <hr style="border:0;border-top:1px solid #263747"><p>${f.desc}</p>
