@@ -907,9 +907,9 @@ function drawTerrain(){
  [[170,390,"北部沿岸防区"],[390,330,"西部外围防区"],[600,350,"中央纵深地带"],[900,360,"东部登陆区域"],[600,120,"北部冰原通道"],[680,600,"狼牙峰方向"],[1010,115,"东部沿岸"],[270,560,"南部核心区"]].forEach(a=>label(g,a[0],a[1],a[2],11,"#849aaa"));
 }
 
-function drawFortificationSymbol(g,x,y,type,name,z){
+function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
  z=z||1;
- const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y},g);
+ const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y,"data-defense-site":siteName||null},g);
  const heavy=["bunker","heavy","cp"].includes(type),artillery=["art","coast","mortar","flak"].includes(type);
  const stroke=type==="at"||type==="cp"||type==="coast"||type==="art"||type==="flak"?"#e9c56c":"#9bc4d6";
  const fill=heavy?"#253944":"#172b38";
@@ -940,7 +940,11 @@ function drawFortificationSymbol(g,x,y,type,name,z){
   svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},icon);
   label(g,x,y+4*z,"C",9*z,stroke);
  }
- if(layers.labels){const k=markerCounterScale();label(g,x,y+(type==="heavy"?30:25)*z*k,name,8*z,"#b5cbd5","middle");}
+ if(layers.labels&&(mapLOD()==="local"||selected?.kind==="defense"&&selected.data.n===siteName)){
+  const k=markerCounterScale(),pos=labelPos||{x,y:y+(type==="heavy"?30:25)*z*k,anchor:"middle"};
+  label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle");
+ }
+ return icon;
 }
 function drawSceneFortifications(g,key){
  if(!layers.defenses)return;
@@ -967,11 +971,56 @@ function defenseSiteControl(p,time){
  if(p.y>=500)return time<88?"amos":time<96?"contested":"amos";
  return "amos";
 }
+function regionSiteGroups(){
+ return mapRegions.map(region=>({...region,sites:defenseSites.filter(p=>regionForPoint(p)===region.id)})).filter(region=>region.sites.length);
+}
+function regionOwnership(sites,time){
+ const counts={amos:0,contested:0,mil:0};
+ sites.forEach(p=>counts[defenseSiteControl(p,time)]++);
+ const dominant=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+ return {counts,dominant,mixed:Object.values(counts).filter(v=>v>0).length>1};
+}
+function regionDetailData(region,time){
+ const sites=region.sites;
+ const unitList=units.filter(u=>{
+  const state=unitState(u,time);
+  return !state.hidden&&regionForPoint(state)===region.id;
+ });
+ const ownership=regionOwnership(sites,time);
+ return {id:region.id,name:region.name,sites,units:unitList,counts:ownership.counts};
+}
+function openRegion(region,time){
+ focus(region.center[0],region.center[1],1.48);
+ selectItem({kind:"region",data:regionDetailData(region,time)});
+}
+function drawDefenseRegionClusters(time,parent){
+ regionSiteGroups().forEach(region=>{
+  const stats=regionOwnership(region.sites,time),center=region.center;
+  const node=svg("g",{"data-region-cluster":region.id,"data-region-site-count":region.sites.length,"data-region-name":region.name},parent);
+  node.style.cursor="pointer";node.style.pointerEvents="all";
+  svg("circle",{cx:center[0],cy:center[1],r:19,fill:"#102230",stroke:stats.mixed?"#e9c56c":stats.dominant==="mil"?"#ff6268":"#48aaff","stroke-width":2.2},node);
+  label(node,center[0],center[1]+4,String(region.sites.length),12,"#f0f5f8");
+  label(node,center[0],center[1]+34,region.short+" "+region.sites.length+"处",8.5,"#c7d7e1");
+  node.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openRegion(region,time);});
+ });
+}
 function drawFrontControl(time){
  if(!layers.territory)return;
  const g=group(world,"frontline-control");
  const color={amos:"#48aaff",mil:"#ff6268",contested:"#e9c56c"};
- defenseSites.forEach((p,i)=>{
+ if(mapLOD()==="strategic"){
+  regionSiteGroups().forEach(region=>{
+   const stats=regionOwnership(region.sites,time),c=region.center;
+   const node=svg("g",{"data-region-control":region.id,"data-region-site-count":region.sites.length},g);
+   svg("circle",{cx:c[0],cy:c[1],r:25,fill:"none",stroke:stats.mixed?color.contested:color[stats.dominant],"stroke-width":3,"stroke-dasharray":stats.mixed?"4 3":"none",opacity:.95},node);
+  });
+  defenseSites.forEach(p=>{
+   const node=svg("g",{"data-control-site":p.n,"data-control-owner":defenseSiteControl(p,time)},g);
+   node.style.display="none";
+  });
+  return;
+ }
+ defenseSites.forEach(p=>{
   const owner=defenseSiteControl(p,time);
   const node=svg("g",{"data-control-site":p.n,"data-control-owner":owner},g);
   const icon=svg("g",{"data-counter-icon":"frontline","data-counter-x":p.x,"data-counter-y":p.y},node);
@@ -988,14 +1037,48 @@ function drawDefenses(time){
   svg("polyline",{points:d.pts,fill:"none",stroke:d.kind==="警戒线"?"#c7b27c":"#83b6ca","stroke-width":d.kind==="设施防线"?3.5:2.8,"stroke-dasharray":d.kind==="警戒线"?"7 6":"none","stroke-linecap":"round","stroke-linejoin":"round",opacity:fade},g);
   const points=d.pts.split(" ").map(p=>p.split(",").map(Number));
   points.forEach((p,i)=>{if(i%2===0)svg("rect",{x:p[0]-3,y:p[1]-3,width:6,height:6,fill:"#9bc7df",opacity:fade},g)});
-  if(layers.labels)label(g,points[0][0]+8,points[0][1]-9,d.name,9,"#8fb3c8","start");
+  if(layers.labels&&mapLOD()==="local")label(g,points[0][0]+8,points[0][1]-9,d.name,9,"#8fb3c8","start");
  });
- defenseSites.forEach(p=>drawFortificationSymbol(g,p.x,p.y,p.k,p.n,1));
- trenches.forEach((a,i)=>{
+ if(mapLOD()==="strategic"){
+  drawDefenseRegionClusters(time,g);
+ }else{
+  const labelPositions=mapLOD()==="local"?defenseLabelPositions():new Map();
+  defenseSites.forEach(p=>{
+   const marker=drawFortificationSymbol(g,p.x,p.y,p.k,p.n,1,p.n,labelPositions.get(p.n));
+   marker.style.cursor="pointer";marker.style.pointerEvents="all";
+   marker.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();selectItem({kind:"defense",data:p});});
+   if(selected?.kind==="defense"&&selected.data.n===p.n)
+    svg("circle",{cx:p.x,cy:p.y,r:20,fill:"none",stroke:"#f3d47b","stroke-width":2.5,"stroke-dasharray":"4 3"},g);
+  });
+ }
+ if(mapLOD()==="local")trenches.forEach((a,i)=>{
   if(time>22&&i<4)return;
   svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],rx:3,fill:"#263a3d",stroke:"#a5b6ae","stroke-width":2,opacity:.78},g);
   svg("line",{x1:a[0]+5,y1:a[1]+a[3]*.5,x2:a[0]+a[2]-5,y2:a[1]+a[3]*.5,stroke:"#c1cec4","stroke-width":1.2,"stroke-dasharray":"5 4",opacity:.65},g);
  });
+}
+function defenseLabelPositions(){
+ const placed=[],result=new Map();
+ const ordered=[...defenseSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
+ ordered.forEach(p=>{
+  const width=Math.max(44,p.n.length*8+10),height=16;
+  const candidates=[
+   {x:p.x,y:p.y-27,anchor:"middle"},
+   {x:p.x,y:p.y+34,anchor:"middle"},
+   {x:p.x+30,y:p.y+4,anchor:"start"},
+   {x:p.x-30,y:p.y+4,anchor:"end"},
+   {x:p.x+24,y:p.y-23,anchor:"start"},
+   {x:p.x-24,y:p.y-23,anchor:"end"}
+  ];
+  for(const c of candidates){
+   const left=c.anchor==="start"?c.x-3:c.anchor==="end"?c.x-width+3:c.x-width/2;
+   const rect={left,right:left+width,top:c.y-height,bottom:c.y+3};
+   if(placed.every(q=>rect.right+4<q.left||rect.left-4>q.right||rect.bottom+3<q.top||rect.top-3>q.bottom)){
+    placed.push(rect);result.set(p.n,c);break;
+   }
+  }
+ });
+ return result;
 }
 function drawObstacles(time){
  if(!layers.obstacles)return;
