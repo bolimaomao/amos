@@ -86,6 +86,19 @@ The browser workflow now checks:
 - identical logistics stocks, route states, convoy progress, mission states, unit positions and casualties after forward/reverse timeline scrubbing;
 - all previous Step 1–5 regression checks on mobile landscape 905×411 and desktop 1440×900.
 
+## Automated acceptance
+
+Passed on GitHub Actions run [52613676456](https://github.com/bolimaomao/amos/actions/runs/52613676456).
+
+- Mobile landscape 905×411 and desktop 1440×900 both passed; browser errors: 0.
+- Six supply convoys and six engineering/maintenance operations are present.
+- East ammunition convoy pauses at the interdicted route (progress 0.238 before and during the block) and resumes after reopening (0.333).
+- Route disruption and repair completion are both confirmed.
+- Current supply effectiveness varies across formations (sampled range 0.711–0.971); 61 AMOS formations receive cumulative logistics-related attrition.
+- All seven unit branches and ten operational arms have scheduled participation.
+- Railway artillery lifecycle checks cover transfer, deployment, sustained fire and withdrawal for both operations.
+- Step 5 regression remains green: personnel and permanent combat-power non-monotonic counts are both 0; artillery impact deaths are 0; time reversal remains deterministic.
+
 ## Current status
 
-First implementation is committed on `phase-5-step6-logistics-coordination`. Automated acceptance is pending. Do not merge this branch or change `main` until the full regression passes and the user reviews the preview.
+Automated acceptance passed. The user must still review the mobile preview for readability, convoy movement and the railway-artillery lifecycle. Do not merge this branch or change `main` until that review is complete.
