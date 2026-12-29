@@ -85,6 +85,11 @@ jobs:
                   errors:await page.locator('#world [data-render-error]').evaluateAll(es=>es.map(e=>e.getAttribute('data-render-error')))};
                 await page.screenshot({path:'diagnostics/'+vp.name+'-radar-local.png',fullPage:true});
               }
+              if(errors.length) throw new Error(vp.name+' browser errors: '+errors.join(' | '));
+              if(!initial.worldChildren) throw new Error(vp.name+' initial map did not render');
+              if(!drag||drag.before===drag.after) throw new Error(vp.name+' strategic map drag did not move');
+              if(!localFacility||!localFacility.label.includes('LOCAL TACTICAL MAP')) throw new Error(vp.name+' facility tactical map did not open');
+              if(localFacility.before===localFacility.after) throw new Error(vp.name+' facility map drag did not move');
               results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,localFacility,errors});
               await page.close();
             }
