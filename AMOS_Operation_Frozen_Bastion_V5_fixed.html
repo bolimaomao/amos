@@ -132,6 +132,9 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <div class="legend"><i class="dot" style="background:#b5c4d0"></i> 基地设施 / 保障节点</div>
   <div class="legend"><i class="dot" style="background:#9bc4d6"></i> 永备掩体 / 观察所 / 火力支撑点</div>
   <div class="legend"><i class="dot" style="background:#e9c56c"></i> 反装甲阵地 / 岸防炮位 / 指挥节点</div>
+  <div class="legend">主要阵地：重型堡、炮兵 / 岸防炮位、指挥与反装甲节点。</div>
+  <div class="legend">普通支撑点：永备掩体、机枪火力点；临时阵地：观察哨与警戒点。</div>
+  <div class="legend">战略设施：核心设施以较大军标和常驻名称显示，其他保障地标按缩放层级显示名称。</div>
  </div>
  <div class="section">
   <div class="section-title">地图说明</div>
@@ -181,7 +184,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
  <h3>战场情报 / INTELLIGENCE</h3>
  <div id="detail">
   <div class="big">战役态势总览</div>
-  <p>选择地图上的单位、阵地或战略设施以查看详细信息。</p>
+  <p>选择地图上的区域聚合、据点、部队或战略设施以查看详细信息。</p>
   <div class="tag">AMOS</div><div class="tag">MILITARY SYMBOLS</div>
   <hr style="border:0;border-top:1px solid #263747;margin:12px 0">
   <div class="stat"><span>当前战役阶段</span><b id="infoStage">外围防线部署</b></div>
@@ -2719,7 +2722,7 @@ function drawTacticalUnit(parent,x,y,faction,dead,name){
 function resetDetailOverview(){
  $("detail").innerHTML=`
   <div class="big">战役态势总览</div>
-  <p>选择地图上的单位、阵地或战略设施以查看详细信息。</p>
+  <p>选择地图上的区域聚合、据点、部队或战略设施以查看详细信息。</p>
   <div class="tag">AMOS</div><div class="tag">MILITARY SYMBOLS</div>
   <hr style="border:0;border-top:1px solid #263747;margin:12px 0">
   <div class="stat"><span>当前战役阶段</span><b id="infoStage">外围防线部署</b></div>
