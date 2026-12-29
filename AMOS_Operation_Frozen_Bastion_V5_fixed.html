@@ -263,6 +263,7 @@ function defenseSiteTier(p){
  if(["bunker","mg"].includes(p.k))return "普通支撑点";
  return "临时观察 / 警戒阵地";
 }
+/* Phase 5 Step 2: LOD changes presentation density only; source coordinates and campaign state remain untouched. */
 function mapLOD(){return scene==="strategic"?currentMapLOD:"local";}
 function updateLODUI(){
  const node=$("lodBadge");if(!node)return;
