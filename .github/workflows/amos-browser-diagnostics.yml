@@ -84,6 +84,8 @@ jobs:
                   if(!v.label.includes('NUCLEAR')||v.children<1||v.bbox.width<500||v.bbox.height<300||v.errors.length)throw new Error(vp.name+' nuclear '+name+' map failed to render: '+JSON.stringify(v));
                 }
               }else throw new Error(vp.name+' nuclear station marker missing');
+              await page.locator('#sceneBreadcrumb button').first().click({force:true});
+              await page.waitForTimeout(200);
               await page.locator('#map').click({position:{x:8,y:8},force:true});
               await page.locator('#resetView').click({force:true});
               const radar=page.locator('#world [data-facility-id="radar"]');
