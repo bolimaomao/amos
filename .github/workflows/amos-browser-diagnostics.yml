@@ -265,7 +265,7 @@ jobs:
               /* Return to the strategic map for deterministic Phase 2 state-engine regressions. */
               await page.locator('#sceneBreadcrumb button').first().click({force:true});
               await page.waitForTimeout(180);
-              const setT=async value=>{await page.locator('#range').evaluate((el,v)=>{el.value=String(Math.round(window.__amosCampaignTimeDiagnostics.campaignDayFromLegacy(v)));el.dispatchEvent(new Event('input',{bubbles:true}));},value);await page.waitForTimeout(100);};
+              const setT=async value=>{await page.evaluate(v=>window.__amosCampaignTimeDiagnostics.setLegacyTimeForDiagnostics(v),value);await page.waitForTimeout(100);};
               /* Unit-state regressions inspect individual units; move to local LOD first. */
               for(let i=0;i<5;i++)await page.locator('#zoomIn').click({force:true});
               await setT(11.1);
