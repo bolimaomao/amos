@@ -266,6 +266,15 @@ function resetCamera(){
 }
 function applyTransform(){
  world.setAttribute("transform",`translate(${tx} ${ty}) scale(${scale})`);
+ /* 拖动/缩放时同步更新反向缩放标记，避免必须重绘或拖动后才改变字号。 */
+ world.querySelectorAll("[data-counter-scaled]").forEach(node=>{
+  const x=Number(node.getAttribute("x")),y=Number(node.getAttribute("y"));
+  node.setAttribute("transform",counterTransform(x,y));
+ });
+ world.querySelectorAll("[data-counter-icon]").forEach(node=>{
+  const x=Number(node.getAttribute("data-counter-x")),y=Number(node.getAttribute("data-counter-y"));
+  node.setAttribute("transform",counterTransform(x,y));
+ });
 }
 function zoom(f,cx,cy){
  const vb=$("map").viewBox.baseVal;
@@ -989,7 +998,7 @@ function drawFacilityControl(time){
  facilities.forEach(f=>{
   const c=facilityControl(f,time);
   const mark=svg("g",{"data-control-facility":f.id,"data-control-owner":c.owner},g);
-  const icon=svg("g",{transform:counterTransform(f.x,f.y),"data-counter-icon":"control"},mark);
+  const icon=svg("g",{"data-counter-icon":"control","data-counter-x":f.x,"data-counter-y":f.y},mark);
   svg("circle",{cx:f.x,cy:f.y,r:34,fill:stroke[c.owner],opacity:c.owner==="destroyed"?.035:.07,stroke:stroke[c.owner],"stroke-width":2,"stroke-dasharray":c.owner==="contested"?"4 4":"none"},icon);
   label(mark,f.x,f.y+43,c.label,7.5,stroke[c.owner]);
  });
@@ -1024,7 +1033,7 @@ function drawFacilities(time){
   const col=destroyed||state.includes("被敌军占领")?"#ff6868":damaged?"#e9c56c":"#62d6a1";
   const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
   marker.style.cursor="pointer";marker.style.pointerEvents="all";
-  const icon=svg("g",{transform:counterTransform(f.x,f.y),"data-counter-icon":"facility"},marker);
+  const icon=svg("g",{"data-counter-icon":"facility","data-counter-x":f.x,"data-counter-y":f.y},marker);
   svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},icon);
   svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},icon);
   label(marker,f.x,f.y+4,f.mark||"?",core?15:8.5,col);
@@ -1205,7 +1214,7 @@ function drawUnit(u,time,g){
  }
  const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
  const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower},g);
- const icon=svg("g",{transform:counterTransform(x,y),"data-counter-icon":"unit"},box);
+ const icon=svg("g",{"data-counter-icon":"unit","data-counter-x":x,"data-counter-y":y},box);
  const w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},icon);
  label(box,x,y+4,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
