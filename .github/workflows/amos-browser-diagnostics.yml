@@ -436,8 +436,11 @@ jobs:
                 phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
                   northOwnerEarly,northOwnerLate,owners,inheritedPower},
                 phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},
-              phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
-                localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
+                phase4:{movement:{unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
+                  movingCount:movementAudit.movingCount,speedViolations:movementAudit.speedViolations,stages:[...movementStages]},
+                  continuity:movementContinuity,congestion},
+                phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
+                  localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
