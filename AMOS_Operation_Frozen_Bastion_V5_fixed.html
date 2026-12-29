@@ -1452,6 +1452,7 @@ function drawUnit(u,time,g){
  box.style.cursor="pointer";
 }
 /* Strategic formation clusters are selectable and expand into the regional deployment view. */
+/* Strategic numeric badges remain visible while nonessential text labels are suppressed on narrow screens. */
 function drawStrategicUnitClusters(time,parent){
  const buckets=new Map();
  units.forEach(u=>{
