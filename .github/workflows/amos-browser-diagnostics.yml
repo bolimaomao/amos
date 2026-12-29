@@ -45,12 +45,12 @@ jobs:
               const timeModel = await page.evaluate(() => ({
                 min:Number(document.querySelector('#range').min),max:Number(document.querySelector('#range').max),
                 start:window.__amosCampaignTimeDiagnostics.campaignDayFromLegacy(0),end:window.__amosCampaignTimeDiagnostics.campaignDayFromLegacy(120),
-                anchors:window.__amosCampaignTimeDiagnostics.anchors.map(a=>({day:a.day,roundTrip:window.__amosCampaignTimeDiagnostics.legacyFromCampaignDay(a.day)})),
+                anchors:window.__amosCampaignTimeDiagnostics.anchors.map(a=>({day:a.day,legacy:a.legacy,roundTrip:window.__amosCampaignTimeDiagnostics.legacyFromCampaignDay(a.day)})),
                 operations:window.__amosCampaignTimeDiagnostics.operations.length,phases:window.__amosCampaignTimeDiagnostics.phases.map(p=>[p.from,p.to])
               }));
               if(timeModel.min!==1||timeModel.max!==210||Math.abs(timeModel.start-1)>1e-8||
                 Math.abs(timeModel.end-210)>1e-8||timeModel.operations!==25||
-                timeModel.anchors.some(a=>Math.abs(a.roundTrip-window.__amosCampaignTimeDiagnostics.anchors.find(x=>x.day===a.day).legacy)>1e-7)||
+                timeModel.anchors.some(a=>Math.abs(a.roundTrip-a.legacy)>1e-7)||
                 timeModel.phases.length!==6)
                 throw new Error(vp.name+' D+210 campaign clock / reversible mapping failed: '+JSON.stringify(timeModel));
               const initial = await page.evaluate(() => {
@@ -229,7 +229,7 @@ jobs:
               /* Return to the strategic map for deterministic Phase 2 state-engine regressions. */
               await page.locator('#sceneBreadcrumb button').first().click({force:true});
               await page.waitForTimeout(180);
-              const setT=async value=>{await page.locator('#range').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},Math.round(window.__amosCampaignTimeDiagnostics.campaignDayFromLegacy(value)));await page.waitForTimeout(100);};
+              const setT=async value=>{await page.locator('#range').evaluate((el,v)=>{el.value=String(Math.round(window.__amosCampaignTimeDiagnostics.campaignDayFromLegacy(v)));el.dispatchEvent(new Event('input',{bubbles:true}));},value);await page.waitForTimeout(100);};
               /* Unit-state regressions inspect individual units; move to local LOD first. */
               for(let i=0;i<5;i++)await page.locator('#zoomIn').click({force:true});
               await setT(11.1);
