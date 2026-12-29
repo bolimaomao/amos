@@ -640,7 +640,8 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   const days=[1,15,30,45,65,90,120,145,180,195,210];
   const capture=day=>{
    const legacy=legacyFromCampaignDay(day);
-   return {day,main:campaignOperationAtDay(day).title,units:movementSnapshot(legacy),
+   return {day,main:campaignOperationAtDay(day).title,
+    units:units.map(u=>{const st=unitState(u,legacy);return {id:u.id,x:Number(st.x.toFixed(4)),y:Number(st.y.toFixed(4)),state:st.state,dead:st.dead,suppressed:st.suppressed,personnelLoss:unitPersonnelLoss(u,legacy),combatPower:unitCombatPower(u,legacy),supply:unitSupplyState(u,legacy),effectiveness:operationalSupplyEffectiveness(u,legacy)};}),
     logistics:logisticsSnapshot(legacy),missions:combinedArmsSnapshot(legacy),
     battles:battlefrontSnapshot(legacy),incidents:campaignDynamicEventState(day),
     facilities:campaignControlCounts(legacy)};
@@ -660,9 +661,9 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    incidentsComplete:campaignDynamicEvents.every(e=>e.area&&e.forces&&e.cause&&e.process&&e.result&&e.impact),
    deterministic:same,sampledDays:days,
    activeIncidentDays:forward.filter(x=>x.incidents.length).map(x=>x.day),
-   finalState:{day:forward[forward.length-1].day,dead:forward[forward.length-1].main,
+   finalState:{day:forward[forward.length-1].day,dead:countDead(legacyFromCampaignDay(120)),
     facilities:forward[forward.length-1].facilities,
-    survivingEnemy:units.filter(u=>u.faction==="mil"&&!unitState(u,legacyFromCampaignDay(210)).dead).length}
+    survivingEnemy:units.filter(u=>u.faction==="mil"&&!unitState(u,legacyFromCampaignDay(120)).dead).length}
   };
  },
  formationStrengthSnapshot(time){
