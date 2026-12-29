@@ -221,6 +221,7 @@ const fmtDay=v=>"D+"+String(Math.floor(v*38)).padStart(2,"0");
 
 let t=0,playing=false,last=0,raf=0,scale=1,tx=0,ty=0,selected=null;
 let toastTimer=null,pointer=null;
+let battleAudio=null,soundEnabled=false;
 let scene="strategic";
 let sceneSelection=null;
 
@@ -3130,8 +3131,27 @@ function render(){
 /* ======================================================
    时间轴
 ====================================================== */
-function setTime(value){
+function playBattleCue(kind){
+ if(!soundEnabled||!battleAudio)return;
+ try{
+  const ctx=battleAudio,now=ctx.currentTime;
+  const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+  const profile=kind==="air"?[240,95,.28,.018,"triangle"]:kind==="naval"?[150,65,.34,.025,"sawtooth"]:kind==="impact"?[105,42,.42,.055,"sine"]:[78,31,.62,.07,"sawtooth"];
+  osc.type=profile[4];osc.frequency.setValueAtTime(profile[0],now);osc.frequency.exponentialRampToValueAtTime(profile[1],now+profile[2]);
+  filter.type="lowpass";filter.frequency.setValueAtTime(kind==="air"?850:420,now);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(profile[3],now+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+profile[2]);
+  osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+profile[2]+.03);
+ }catch(e){}
+}
+function updateBattleAudio(oldTime,newTime){
+ if(!soundEnabled||newTime<=oldTime)return;
+ const cues=[[16,"air"],[18,"impact"],[22,"impact"],[31,"impact"],[40,"artillery"],[45,"artillery"],[47,"impact"],[56,"artillery"],[59,"artillery"],[63,"impact"],[72,"naval"],[76,"naval"],[82,"impact"],[92,"artillery"],[98,"artillery"],[108,"impact"]];
+ for(const cue of cues)if(oldTime<cue[0]&&newTime>=cue[0])playBattleCue(cue[1]);
+}
+function setTime(value,source="manual"){
+ const previous=t;
  t=clamp(value,0,120);
+ if(source==="playback")updateBattleAudio(previous,t);
  render();
  const ch=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
  if(Math.abs(t-ch.t)<.15)toast(ch.name);
@@ -3155,7 +3175,7 @@ function animate(now){
  last=now;
  const selectedSpeed=Number($("speed").value);
  const viewRate=scenePlaybackRate();
- setTime(t+dt*selectedSpeed*.85*viewRate);
+ setTime(t+dt*selectedSpeed*.85*viewRate,"playback");
  if(t>=120){stopPlayback();return}
  raf=requestAnimationFrame(animate);
 }
@@ -3176,6 +3196,20 @@ chapters.forEach(c=>{
  $("chapterbar").appendChild(button);
 });
 $("play").addEventListener("click",playToggle);
+$("soundToggle").addEventListener("click",async()=>{
+ soundEnabled=!soundEnabled;
+ if(soundEnabled){
+  const AudioCtor=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtor){soundEnabled=false;toast("当前浏览器不支持战场音效");}
+  else{
+   try{if(!battleAudio)battleAudio=new AudioCtor();if(battleAudio.state==="suspended")await battleAudio.resume();}
+   catch(e){soundEnabled=false;toast("音效初始化失败");}
+  }
+ }
+ $("soundToggle").textContent="音效："+(soundEnabled?"开":"关");
+ $("soundToggle").setAttribute("aria-pressed",String(soundEnabled));
+ if(soundEnabled)toast("战场音效已开启 · 播放战役时触发");
+});
 $("range").addEventListener("input",e=>{stopPlayback();setTime(Number(e.target.value)/10)});
 $("prev").addEventListener("click",()=>{
  stopPlayback();
