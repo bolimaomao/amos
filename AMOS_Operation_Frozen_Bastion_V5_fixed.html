@@ -493,6 +493,16 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   return {day,legacy,operation:campaignOperationAtDay(day).title,
    dead:countDead(legacy),combat:countCombat(legacy),
    facilities:campaignControlCounts(legacy)};
+ },
+ movementAudit(){
+  const plans=units.map(u=>({id:u.id,name:u.name,formationId:u.formationId,reserve:u.reserve,
+   plan:unitMovementTiming(u),phase:[1,Math.max(1,campaignDayFromLegacy(u.moveStart)),
+    campaignDayFromLegacy(unitMovementTiming(u).end)]}));
+  return {unitCount:units.length,formationCount:new Set(units.map(u=>u.formationId)).size,
+   reserveCount:units.filter(u=>u.reserve).length,
+   movingCount:plans.filter(x=>x.plan.distance>1).length,
+   speedViolations:plans.filter(x=>x.plan.averageSpeed>x.plan.nominalSpeed+.15).map(x=>({id:x.id,actual:x.plan.averageSpeed,planned:x.plan.nominalSpeed})),
+   plans};
  }
 });
 
@@ -776,7 +786,11 @@ function unitMovementTiming(u){
  const speedByBranch={inf:22,armor:30,art:13,recon:26,log:16,med:12,hq:10};
  const nominalSpeed=speedByBranch[u.branch]||18;
  const minimumDuration=distance/nominalSpeed;
- const end=Math.max(u.moveEnd,u.moveStart+minimumDuration);
+ let end=Math.max(u.moveEnd,u.moveStart+minimumDuration);
+ /* Extend calendar duration for intermissions and engagements that suspend marching;
+    the active movement rate therefore never exceeds the branch's planned rate. */
+ for(let i=0;i<8&&activeDuration(u.moveStart,end,u)<minimumDuration;i++)
+  end+=minimumDuration-activeDuration(u.moveStart,end,u)+.01;
  const rallyDistance=route.length>2?Math.hypot(route[1][0]-route[0][0],route[1][1]-route[0][1]):0;
  return {route,distance,rallyDistance,rallyFraction:distance?clamp(rallyDistance/distance,0,1):1,
   start:u.moveStart,end,nominalSpeed,averageSpeed:distance/Math.max(.001,activeDuration(u.moveStart,end,u))};
@@ -898,7 +912,13 @@ function unitState(u,time){
   state=progress<1?"有序撤退 / 向纵深预备阵地机动":time<reorgEnd?"抵达纵深阵地 / 休整与重新编组":"完成重新编组 / 保持既有战损与战斗力";
  }
  if(suppressed)state="遭受火力压制 / 暂停推进";
- if(time>u.combatEnd&&!retreatEligible)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
+ if(time>u.combatEnd&&!retreatEligible){
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const movement=unitMovementTiming(u),restEnd=u.combatEnd+1.35+(id%4)*.35;
+  if(time<movement.end)state=unitMovementStage(u,time);
+  else if(time<restEnd)state="战后休整 / 伤员后送与装备检查";
+  else state="重新编组 / 保持既有战损";
+ }
  const pause=isIntermission(time);
  if(pause&&time>=u.moveStart&&time<u.moveEnd&&time<u.combatStart)state="整补 / 暂停机动";
  if(u.isolatedAt!==null&&u.isolatedAt!==undefined&&time>=u.isolatedAt)state="孤立";
