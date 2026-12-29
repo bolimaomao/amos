@@ -660,7 +660,8 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    operationsOrdered:campaignOperations.every((o,i)=>i===0||campaignOperations[i-1].day<o.day),
    incidentsComplete:campaignDynamicEvents.every(e=>e.area&&e.forces&&e.cause&&e.process&&e.result&&e.impact),
    deterministic:same,sampledDays:days,
-   activeIncidentDays:forward.filter(x=>x.incidents.length).map(x=>x.day),
+   activeIncidentDays:Array.from({length:210},(_,i)=>i+1).filter(day=>campaignDynamicEventState(day).length),
+   activeIncidentIds:[...new Set(Array.from({length:210},(_,i)=>campaignDynamicEventState(i+1)).flat().map(e=>e.id))],
    finalState:{day:forward[forward.length-1].day,dead:countDead(legacyFromCampaignDay(120)),
     facilities:forward[forward.length-1].facilities,
     survivingEnemy:units.filter(u=>u.faction==="mil"&&!unitState(u,legacyFromCampaignDay(120)).dead).length}
