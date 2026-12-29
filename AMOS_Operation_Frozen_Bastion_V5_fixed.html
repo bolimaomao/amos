@@ -1451,6 +1451,7 @@ function drawUnit(u,time,g){
  box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u});render();});
  box.style.cursor="pointer";
 }
+/* Strategic formation clusters are selectable and expand into the regional deployment view. */
 function drawStrategicUnitClusters(time,parent){
  const buckets=new Map();
  units.forEach(u=>{
