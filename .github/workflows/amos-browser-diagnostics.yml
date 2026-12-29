@@ -58,7 +58,12 @@ jobs:
               const movementContinuity = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.continuityAudit());
               const congestion = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.congestionAudit());
               const movementStages = new Set(movementAudit.stageSamples.flatMap(x=>[x.before,x.assembly,x.deployment,x.rest,x.reorganized]));
+              const reserveStates = movementAudit.lateReserveTimeline.flatMap(x=>x.states.map(s=>s.state));
               if(movementAudit.unitCount<150||movementAudit.formationCount<20||movementAudit.reserveCount<5||
+                movementAudit.lateReserveTimeline.length<3||
+                !reserveStates.some(x=>x.includes('预备队集结'))||
+                !reserveStates.some(x=>x.includes('预备队投入战场'))||
+                movementAudit.lossPersistence.length>0||
                 movementAudit.movingCount<80||movementAudit.speedViolations.length>0||
                 ![...movementStages].some(x=>x.includes('集结靠拢'))||
                 ![...movementStages].some(x=>x.includes('展开部署'))||
@@ -69,7 +74,8 @@ jobs:
                 throw new Error(vp.name+' phased movement / march speed / continuity / congestion failed: '+JSON.stringify({
                   unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
                   movingCount:movementAudit.movingCount,speedViolations:movementAudit.speedViolations.slice(0,5),
-                  stages:[...movementStages],continuity:movementContinuity,congestion
+                  stages:[...movementStages],reserveStates,lossPersistence:movementAudit.lossPersistence,
+                  continuity:movementContinuity,congestion
                 }));
               const reserveLifecycle = await page.evaluate(() => {
                 const d=window.__amosCampaignTimeDiagnostics.movementAudit();
