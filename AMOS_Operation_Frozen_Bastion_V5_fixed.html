@@ -1094,6 +1094,7 @@ function defenseLabelPositions(){
   const sx=tx+p.x*scale,sy=ty+p.y*scale;
   return sx>=-30&&sx<=vb.width+30&&sy>=-30&&sy<=vb.height+30;
  });
+ /* Off-screen sites remain in the source and map; only their off-screen labels are suppressed. */
  const ordered=[...visibleSites].sort((a,b)=>(selected?.kind==="defense"&&b.n===selected.data.n?1:0)-(selected?.kind==="defense"&&a.n===selected.data.n?1:0));
  ordered.forEach(p=>{
   const inv=1/(scale*mapViewportScale()),width=Math.max(44,p.n.length*8+10)*inv,height=20*inv,pad=4*inv;
