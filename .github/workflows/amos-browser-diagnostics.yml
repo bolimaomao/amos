@@ -191,6 +191,8 @@ jobs:
               await page.locator('#sceneBreadcrumb button').first().click({force:true});
               await page.waitForTimeout(180);
               const setT=async value=>{await page.locator('#range').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},Math.round(value*10));await page.waitForTimeout(100);};
+              /* Unit-state regressions inspect individual units; move to local LOD first. */
+              for(let i=0;i<5;i++)await page.locator('#zoomIn').click({force:true});
               await setT(11.1);
               const suppressed=page.locator('#world [data-unit-id="U-001"]');
               const suppressionStart=await suppressed.getAttribute('data-suppressed');
