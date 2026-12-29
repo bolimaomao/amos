@@ -65,6 +65,7 @@ jobs:
               }
               const facilityCount=await page.locator('#world [data-facility-id]').count();
               let localFacility=null;
+              await page.locator('#resetView').click({force:true});
               const radar=page.locator('#world [data-facility-id="radar"]');
               if(await radar.count()){
                 await radar.click({force:true});
