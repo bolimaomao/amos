@@ -493,6 +493,68 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
   return {day,legacy,operation:campaignOperationAtDay(day).title,
    dead:countDead(legacy),combat:countCombat(legacy),
    facilities:campaignControlCounts(legacy)};
+ },
+ movementAudit(){
+  const plans=units.map(u=>({id:u.id,name:u.name,formationId:u.formationId,reserve:u.reserve,
+   plan:unitMovementTiming(u),phase:[1,Math.max(1,campaignDayFromLegacy(u.moveStart)),
+    campaignDayFromLegacy(unitMovementTiming(u).end)]}));
+  return {unitCount:units.length,formationCount:new Set(units.map(u=>u.formationId)).size,
+   reserveCount:units.filter(u=>u.reserve).length,
+   movingCount:plans.filter(x=>x.plan.distance>1).length,
+   speedViolations:plans.filter(x=>x.plan.averageSpeed>x.plan.nominalSpeed+.15).map(x=>({id:x.id,actual:x.plan.averageSpeed,planned:x.plan.nominalSpeed})),
+   stageSamples:units.map(u=>({id:u.id,reserve:u.reserve,
+    before:unitState(u,Math.max(0,u.moveStart-.1)).state,
+    assembly:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*unitMovementTiming(u).rallyFraction*.45).state,
+    deployment:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*Math.min(.9,unitMovementTiming(u).rallyFraction+.2)).state,
+    rest:unitState(u,u.combatEnd+.2).state,reorganized:unitState(u,u.combatEnd+2.5).state})),
+   lateReserveTimeline:units.filter(u=>u.name.startsWith("AMOS 重整突击群")).map(u=>({
+    id:u.id,states:[91,94,98,110,118].map(time=>({time,state:unitState(u,time).state}))})),
+   lossPersistence:units.filter(u=>u.combatEnd>u.combatStart).map(u=>{
+    const beforeTime=Math.min(120,Math.max(u.combatStart,u.combatEnd-.1));
+    const afterTime=Math.min(120,u.combatEnd+3);
+    const before=unitCombatPower(u,beforeTime),after=unitCombatPower(u,afterTime);
+    return {id:u.id,before,after,personnelBefore:unitPersonnelLoss(u,beforeTime),
+     personnelAfter:unitPersonnelLoss(u,afterTime)};
+   }).filter(x=>x.after>x.before||x.personnelAfter<x.personnelBefore),
+   plans};
+ },
+ continuityAudit(){
+  const sample=units;
+  let maxJump=0,worst=null;
+  for(const u of sample){
+   let previous=null;
+   for(let time=0;time<=120.0001;time+=.5){
+    const s=unitState(u,time),point=[s.x,s.y];
+    if(previous){const jump=Math.hypot(point[0]-previous.point[0],point[1]-previous.point[1]);
+     if(jump>maxJump){maxJump=jump;worst={id:u.id,name:u.name,from:previous.time,to:time,jump,
+      fromPoint:previous.point,toPoint:point,fromState:previous.state,toState:s.state,deadAt:u.deadAt,
+      retreatAt:u.retreatAt,moveStart:u.moveStart,moveEnd:u.moveEnd,combatStart:u.combatStart,combatEnd:u.combatEnd,
+      faction:u.faction,branch:u.branch,facility:u.facility};}}
+    previous={time,point,state:s.state};
+   }
+  }
+  return {sampledUnits:sample.length,step:.5,maxJump,worst};
+ },
+ congestionAudit(){
+  return [20,40,65,90,110,119].map(time=>{
+   const cells=new Map();let visible=0;
+   units.forEach(u=>{const s=unitState(u,time);if(s.dead||s.hidden)return;visible++;
+    const key=Math.floor(s.x/30)+":"+Math.floor(s.y/30);
+    cells.set(key,(cells.get(key)||0)+1);
+   });
+   return {time,visible,occupiedCells:cells.size,maxCellOccupancy:Math.max(0,...cells.values())};
+  });
+ },
+ movementSnapshot(time){
+  return units.map(u=>{const s=unitState(u,time);return {id:u.id,x:Number(s.x.toFixed(4)),y:Number(s.y.toFixed(4)),
+   state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time)};});
+ },
+ formationStrengthSnapshot(time){
+  const groups=new Map();
+  units.forEach(u=>{const s=unitState(u,time);if(!groups.has(u.formationId))groups.set(u.formationId,{id:u.formationId,total:0,alive:0,dead:0,power:0});
+   const g=groups.get(u.formationId);g.total++;if(s.dead)g.dead++;else{g.alive++;g.power+=unitCombatPower(u,time);}
+  });
+  return [...groups.values()].map(g=>({...g,averagePower:g.alive?Number((g.power/g.alive).toFixed(2)):0}));
  }
 });
 
@@ -517,6 +579,11 @@ function activeDuration(start,end,u){
  }
  if(u&&Number.isFinite(u.combatStart)&&Number.isFinite(u.combatEnd)){
   const a=Math.max(start,u.combatStart),b=Math.min(end,u.combatEnd);
+  if(b>a)blocked.push([a,b]);
+ }
+ if(u){
+  const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
+  const a=Math.max(start,suppressionStart),b=Math.min(end,suppressionEnd);
   if(b>a)blocked.push([a,b]);
  }
  blocked.sort((a,b)=>a[0]-b[0]);
@@ -656,7 +723,10 @@ function addUnit(faction,branch,name,x,y,ex,ey,moveStart,moveEnd,combatStart,com
   role:opts.role??"作战单位",
   strength:opts.strength??100,
   insertion:opts.insertion??null,
-  route:opts.route??null
+  route:opts.route??null,
+  formationId:opts.formationId??name.replace(/-\d+$/,""),
+  reserve:opts.reserve??/(预备队|重整突击群)/.test(name),
+  reorganization:opts.reorganization??null
  });
 }
 function addFront(faction,prefix,branch,coords,advance,base,combatA,combatB,deadList=[],opts={}){
@@ -730,6 +800,25 @@ addFront("origin","Origin 狼牙峰侧翼群","inf",[[900,700],[970,680],[1040,6
  {role:a[1]==="hq"?"指挥节点":a[1]==="log"?"后勤单位":a[1]==="med"?"医疗单位":"支援单位"});
 });
 
+/* Build stable, formation-level rally areas once. Each formation closes on a dispersed
+   assembly footprint before its members fan out to their individual deployment positions. */
+const formationRallyPoints=new Map();
+const formationGroups=new Map();
+units.forEach(u=>{
+ if(!formationGroups.has(u.formationId))formationGroups.set(u.formationId,[]);
+ formationGroups.get(u.formationId).push(u);
+});
+formationGroups.forEach(group=>{
+ const count=group.length,cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
+ const sx=group.reduce((v,u)=>v+u.x,0)/count,sy=group.reduce((v,u)=>v+u.y,0)/count;
+ const ex=group.reduce((v,u)=>v+u.ex,0)/count,ey=group.reduce((v,u)=>v+u.ey,0)/count;
+ const center=[mix(sx,ex,.28),mix(sy,ey,.28)];
+ group.forEach((u,i)=>{
+  const col=i%cols,row=Math.floor(i/cols);
+  const offsetX=(col-(cols-1)/2)*11,offsetY=(row-(rows-1)/2)*11;
+  formationRallyPoints.set(u.id,[clamp(center[0]+offsetX,28,1215),clamp(center[1]+offsetY,28,735)]);
+ });
+});
 /* ======================================================
    单位状态：确定性时间演算
 ====================================================== */
@@ -753,10 +842,48 @@ function pathPosition(points,progress){
  }
  return points[points.length-1].slice();
 }
+/* Step 4: deterministic movement orders. A formation first closes on a dispersed rally
+   point, then deploys along a measured route. Travel time is derived from route length and
+   branch speed; combat and campaign pauses suspend progress without resetting it. */
+function unitMovementTiming(u){
+ const id=Number(String(u.id).replace("U-",""))||1;
+ const start=[u.x,u.y],rawEnd=[u.ex,u.ey];
+ const dx=rawEnd[0]-start[0],dy=rawEnd[1]-start[1],direct=Math.hypot(dx,dy);
+ let route;
+ if(u.route&&u.route.length>1)route=u.route.map(p=>p.slice());
+ else if(direct<1)route=[start,rawEnd];
+ else{
+  const nx=-dy/direct,ny=dx/direct,lane=(id%7)-3;
+  const rally=formationRallyPoints.get(u.id)||
+   [start[0]+dx*.28+nx*lane*2.8,start[1]+dy*.28+ny*lane*2.8];
+  const end=[clamp(rawEnd[0]+nx*lane*2.2,28,1215),clamp(rawEnd[1]+ny*lane*2.2,28,735)];
+  route=[start,rally,end];
+ }
+ const distance=pathLength(route);
+ const speedByBranch={inf:22,armor:30,art:13,recon:26,log:16,med:12,hq:10};
+ const nominalSpeed=speedByBranch[u.branch]||18;
+ const minimumDuration=distance*1.5/nominalSpeed;
+ let end=Math.max(u.moveEnd,u.moveStart+minimumDuration);
+ /* Extend calendar duration for intermissions and engagements that suspend marching;
+    the active movement rate therefore never exceeds the branch's planned rate. */
+ for(let i=0;i<32&&activeDuration(u.moveStart,end,u)<minimumDuration;i++)
+  end+=minimumDuration-activeDuration(u.moveStart,end,u)+.01;
+ const rallyDistance=route.length>2?Math.hypot(route[1][0]-route[0][0],route[1][1]-route[0][1]):0;
+ return {route,distance,rallyDistance,rallyFraction:distance?clamp(rallyDistance/distance,0,1):1,
+  start:u.moveStart,end,nominalSpeed,averageSpeed:distance/Math.max(.001,activeDuration(u.moveStart,end,u))};
+}
+function unitMovementStage(u,time){
+ const plan=unitMovementTiming(u);
+ const progress=activeProgress(plan.start,plan.end,time,u);
+ if(time<plan.start)return u.reserve?"预备队待命 / 后方集结":"原阵地待命";
+ if(progress<plan.rallyFraction)return "集结靠拢 / 向出发地域机动";
+ if(progress<1)return "展开部署 / 沿预定路线推进";
+ return "部署完成 / 保持阵位";
+}
 function baseUnitPosition(u,time){
- const p=activeProgress(u.moveStart,u.moveEnd,time,u);
- if(u.route&&u.route.length>1)return pathPosition(u.route,smooth(p));
- return [mix(u.x,u.ex,smooth(p)),mix(u.y,u.ey,smooth(p))];
+ const plan=unitMovementTiming(u);
+ const p=activeProgress(plan.start,plan.end,time,u);
+ return pathPosition(plan.route,smooth(p));
 }
 function wolfRetreatRoute(u,start){
  const id=Number(String(u.id).replace("U-",""))||1;
@@ -833,7 +960,7 @@ function retreatRouteFor(u,start){
  const mid2=[mix(start[0],target[0],.68),mix(start[1],target[1],.72)];
  return [start,mid1,mid2,target];
 }
-function unitState(u,time){
+function unitState(u,time,freezeDead=true){
  let [x,y]=baseUnitPosition(u,time);
  let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false,suppressed=false;
  const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
@@ -842,25 +969,38 @@ function unitState(u,time){
   [x,y]=baseUnitPosition(u,suppressionStart);
   state="遭受火力压制 / 暂停推进";
  }
- if(time>=u.moveStart)state="机动";
+ if(time>=u.moveStart)state=unitMovementStage(u,time);
+ else if(u.reserve)state="预备队待命 / 后方集结";
  if(time>=u.combatStart&&time<=u.combatEnd)state="交战";
  /* AMOS 前沿部队在撤退命令后沿可复现的折线路径后撤，速度受单位编号影响，不瞬移。 */
+ const pursuitFormation=u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||
+  u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营");
  const retreatEligible=u.faction==="amos"&&u.retreatAt!==null&&u.retreatAt!==undefined&&
-  !u.facility&&!["hq","log","med","recon"].includes(u.branch)&&
+  !u.facility&&!pursuitFormation&&!["hq","log","med","recon"].includes(u.branch)&&
   !u.name.includes("狼牙峰")&&!u.name.includes("重整突击群")&&!u.name.includes("司令部");
- if(retreatEligible&&time>=u.retreatAt&&!dead){
+ if(retreatEligible&&time>=u.retreatAt){
   const retreatStart=u.retreatAt>=suppressionStart&&u.retreatAt<suppressionEnd?suppressionEnd:u.retreatAt;
   const start=baseUnitPosition(u,retreatStart),route=retreatRouteFor(u,start);
   const id=Number(String(u.id).replace("U-",""))||1;
-  const duration=pathLength(route)/(34+(id%5)*3.2);
-  const paused=Math.max(0,Math.min(time,suppressionEnd)-Math.max(retreatStart,suppressionStart));
-  const effectiveElapsed=Math.max(0,time-retreatStart-paused);
+  const duration=pathLength(route)/(18+(id%5)*2.2);
+  /* A unit killed during withdrawal remains at its actual loss location; it must not snap
+     back to its pre-retreat route when the casualty flag becomes active. */
+  const retreatTime=dead&&u.deadAt!==null?Math.min(time,u.deadAt):time;
+  const paused=Math.max(0,Math.min(retreatTime,suppressionEnd)-Math.max(retreatStart,suppressionStart));
+  const effectiveElapsed=Math.max(0,retreatTime-retreatStart-paused);
   const progress=clamp(effectiveElapsed/duration,0,1);
   [x,y]=pathPosition(route,progress);
-  state=progress<1?"有序撤退 / 向纵深预备阵地机动":"抵达纵深阵地 / 重新组织防御";
+  const reorgEnd=retreatStart+paused+duration+2.2+(id%4)*.45;
+  state=progress<1?"有序撤退 / 向纵深预备阵地机动":retreatTime<reorgEnd?"抵达纵深阵地 / 休整与重新编组":"完成重新编组 / 保持既有战损与战斗力";
  }
  if(suppressed)state="遭受火力压制 / 暂停推进";
- if(time>u.combatEnd&&!retreatEligible)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
+ if(time>u.combatEnd&&!retreatEligible){
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const movement=unitMovementTiming(u),restEnd=u.combatEnd+1.35+(id%4)*.35;
+  if(time<movement.end)state=unitMovementStage(u,time);
+  else if(time<restEnd)state="战后休整 / 伤员后送与装备检查";
+  else state="重新编组 / 保持既有战损";
+ }
  const pause=isIntermission(time);
  if(pause&&time>=u.moveStart&&time<u.moveEnd&&time<u.combatStart)state="整补 / 暂停机动";
  if(u.isolatedAt!==null&&u.isolatedAt!==undefined&&time>=u.isolatedAt)state="孤立";
@@ -870,7 +1010,7 @@ function unitState(u,time){
  if(time>=82&&u.name.startsWith("港区防卫群")){dead=true;state="造船厂失守";}
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
- if(u.route&&u.faction!=="amos"&&time<u.moveStart)return {x:u.route[0][0],y:u.route[0][1],state:u.insertion==="airdrop"?"空中接近 / 尚未投放":"海上接近 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
+ if(u.route&&u.faction!=="amos"&&!dead&&time<u.moveStart)return {x:u.route[0][0],y:u.route[0][1],state:u.insertion==="airdrop"?"空中接近 / 尚未投放":"海上接近 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
  /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
  const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&!u.insertion&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
  if(wolfEnemy&&time>=88&&!dead){
@@ -878,7 +1018,7 @@ function unitState(u,time){
   const start=baseUnitPosition(u,88);
   const route=wolfRetreatRoute(u,start),length=pathLength(route);
   const depart=88+(id%5)*.32;
-  const speed=34+(id%6)*2.2;
+  const speed=22+(id%6)*2.2;
   const duration=length/speed;
   const arrival=depart+duration;
   if(time<depart){[x,y]=start;state="接令集结 / 准备脱离接触";}
@@ -889,9 +1029,10 @@ function unitState(u,time){
    if(elapsed<.7)state="抵达狼牙峰集结地域 / 退路受威胁";
    else if(outcome===0){surrendered=true;state="被包围 / 放下武器投降";}
    else if(outcome===1||outcome===2){
-    const escape=wolfEscapeRoute(u,[x,y]),escapeDuration=pathLength(escape)/(outcome===1?38:45);
+    const escape=wolfEscapeRoute(u,[x,y]),escapeDuration=pathLength(escape)/(outcome===1?24:28);
     const ep=clamp((elapsed-.7)/escapeDuration,0,1);
-    [x,y]=pathPosition(escape,ep);
+    const escapeProgress=outcome===1?Math.min(ep,.78):ep;
+    [x,y]=pathPosition(escape,escapeProgress);
     if(outcome===1&&ep>=.78){dead=true;state="突围途中被追兵截住 / 歼灭";}
     else if(outcome===2&&ep>=1){escaped=true;state="突围成功 / 抵达冰盖边缘";}
     else state="组织突围 / 与追击部队交战";
@@ -904,44 +1045,65 @@ function unitState(u,time){
  const pursuer=!dead&&u.faction==="amos"&&!fixed&&(u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营"));
  if(pursuer&&time>=88){
   const id=Number(String(u.id).replace("U-",""))||1;
+  /* Reserve and support formations keep a stable launch point at the counteroffensive order;
+     they are excluded from frontline withdrawal so the route is not recalculated from a moving start. */
   const start=baseUnitPosition(u,88),lane=(id%5)-2;
   const target=[650+Math.cos(id*1.71)*145,625+Math.sin(id*1.71)*88];
   let route;
   if(start[0]<430)route=[start,[390+lane*12,480+lane*8],[475+lane*10,540+lane*7],[555+lane*9,585+lane*5],target];
   else if(start[0]>820)route=[start,[820+lane*10,480+lane*8],[770+lane*9,535+lane*6],[710+lane*8,585+lane*4],target];
   else route=[start,[470+lane*12,485+lane*8],[535+lane*10,545+lane*6],[600+lane*9,590+lane*4],target];
-  const depart=88+(id%4)*.4,duration=pathLength(route)/(39+(id%5)*2.4);
+  const depart=88+(id%4)*.4,duration=pathLength(route)/(25+(id%5)*1.8);
   [x,y]=pathPosition(route,(time-depart)/duration);
   state=time<depart?"追击纵队接令 / 开始展开":time<depart+duration?"沿内陆通道持续追击 / 逐步接近敌军":"抵达狼牙峰外围 / 占领道路与高地";
  }
  if(u.name.startsWith("狼牙峰防御群")&&time>=96&&!dead)state="占领制高点 / 封锁敌军退路";
  /* 指挥部突击与狼牙峰围歼并行启动：从内陆直接推进，不绕地图边缘；抵达后等待主战场清理，再发起最终攻坚。 */
- if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=92){
+ if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=80){
   const id=Number(String(u.id).replace("U-",""))||1;
-  const start=baseUnitPosition(u,92);
-  const route=[start,[330+(id%4)*9,590],[415+(id%4)*8,520],[500+(id%4)*7,430],[575+(id%4)*6,330],[650+(id%4)*5,225],[710,125],[720,90]];
-  const depart=92+(id%4)*.45,duration=pathLength(route)/48;
-  [x,y]=pathPosition(route,(time-depart)/duration);
-  state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<108?"抵达指挥区外围 / 建立攻击阵地":time<120?"开始攻坚 / 逐步拆除通信与指挥设施":"敌军指挥部已攻克";
+  const start=baseUnitPosition(u,80);
+  const rally=[390+(id%4)*12,520+(id%3)*9];
+  const assemblyRoute=[start,rally],assemblyEnd=97+(id%4)*.25;
+  const route=[rally,[480+(id%4)*10,420],[570+(id%4)*8,310],[650+(id%4)*6,200],[720,90]];
+  const depart=assemblyEnd,duration=pathLength(route)/30,arrival=depart+duration;
+  if(time<97)[x,y]=pathPosition(assemblyRoute,(time-80)/17);
+  else if(time<depart)[x,y]=rally.slice();
+  else [x,y]=pathPosition(route,(time-depart)/duration);
+  state=time<97?"预备队集结 / 向出发地域靠拢":time<depart?"完成集结 / 等待投入":time<arrival?"预备队投入战场 / 沿内陆路线推进":time<120?"抵达指挥区外围 / 展开攻坚阵地":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
- if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route){
+ if(u.faction!=="amos"&&!enemyHQ&&!dead&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route&&u.moveStart<35){
   const id=Number(String(u.id).replace("U-",""))||1;
-  const landAt=Math.max(3,u.moveStart-2.4+(id%3)*.22),landEnd=landAt+1.55,advanceEnd=landEnd+2.6;
   const east=u.x>900;
   const beach=east?[1080,clamp(u.y,185,430)+(id%3-1)*13]:[clamp(u.x,105,1080),112+(id%4)*11];
   const sea=east?[1245,beach[1]]:[beach[0],-55];
+  const seaDistance=Math.hypot(beach[0]-sea[0],beach[1]-sea[1]);
+  const landDuration=seaDistance*1.5/28;
+  const landAt=Math.max(0,u.moveStart-landDuration);
+  let landEnd=landAt+landDuration;
+  /* Landing craft also pause during scheduled operational holds; extend the calendar
+     window instead of compressing the actual movement rate around those pauses. */
+  for(let i=0;i<32&&activeDuration(landAt,landEnd,u)<landDuration;i++)
+   landEnd+=landDuration-activeDuration(landAt,landEnd,u)+.01;
+  const plan=unitMovementTiming(u),target=plan.route[plan.route.length-1];
+  const rally=formationRallyPoints.get(u.id)||target;
+  const advanceRoute=[beach,rally,target],advanceDistance=pathLength(advanceRoute);
+  const speedByBranch={inf:22,armor:30,art:13,recon:26,log:16,med:12,hq:10};
+  const advanceDuration=advanceDistance*1.5/(speedByBranch[u.branch]||18);
+  let advanceEnd=landEnd+advanceDuration;
+  for(let i=0;i<32&&activeDuration(landEnd,advanceEnd,u)<advanceDuration;i++)
+   advanceEnd+=advanceDuration-activeDuration(landEnd,advanceEnd,u)+.01;
+  advanceEnd=Math.max(advanceEnd,plan.end);
   if(time<landAt)return {x:sea[0],y:sea[1],state:"海上运输 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
   if(time<landEnd){
-   const p=smooth((time-landAt)/(landEnd-landAt));
-   x=mix(sea[0],beach[0],p);y=mix(sea[1],beach[1],p);
+   const p=activeProgress(landAt,landEnd,time,u);
+   [x,y]=pathPosition([sea,beach],smooth(p));
    return {x,y,state:"沿岸登陆 / 登陆艇靠岸卸载",dead:false,surrendered:false,escaped:false,combat:false,moving:false,landing:true};
   }
   if(time<advanceEnd){
-   const p=smooth((time-landEnd)/(advanceEnd-landEnd));
-   const target=baseUnitPosition(u,Math.max(time,u.moveStart));
-   x=mix(beach[0],target[0],p);y=mix(beach[1],target[1],p);
-   return {x,y,state:"建立滩头阵地 / 向内陆推进",dead:false,surrendered:false,escaped:false,combat:false,moving:true,landing:true};
+   const p=activeProgress(landEnd,advanceEnd,time,u);
+   [x,y]=pathPosition(advanceRoute,smooth(p));
+   return {x,y,state:"建立滩头阵地 / 集结后向内陆展开",dead:false,surrendered:false,escaped:false,combat:false,moving:true,landing:true};
   }
  }
  if(u.insertion==="airdrop"){
@@ -951,7 +1113,23 @@ function unitState(u,time){
   else state="空降分队被击退 / 残部撤离";
  }
  if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="港区外围失守 / 岸防炮兵群战斗力耗尽";
- return {x,y,state,dead,surrendered,escaped,suppressed,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead&&!suppressed,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead&&!suppressed};
+ const movement=unitMovementTiming(u);
+ /* Freeze fixed and scripted casualties at their actual loss-time coordinates. Re-evaluate
+    just before the loss instant with freezing disabled so route-specific retreats and
+    landings are preserved without recursive state mutation. */
+ if(freezeDead){
+  let frozenAt=u.deadAt;
+  if(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))frozenAt=frozenAt===null?63:Math.min(frozenAt,63);
+  if(u.name.startsWith("港区防卫群"))frozenAt=frozenAt===null?82:Math.min(frozenAt,82);
+  if(u.faction==="mil"&&u.branch==="hq")frozenAt=frozenAt===null?120:Math.min(frozenAt,120);
+  if(frozenAt!==null&&time>=frozenAt){
+   const atLoss=unitState(u,Math.max(0,frozenAt-1e-6),false);
+   x=atLoss.x;y=atLoss.y;
+  }
+ }
+ return {x,y,state,dead,surrendered,escaped,suppressed,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead&&!suppressed,
+  moving:time>=movement.start&&time<movement.end&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead&&!suppressed,
+  movementPhase:unitMovementStage(u,time),formationId:u.formationId,plannedArrival:movement.end};
 }
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
@@ -1548,10 +1726,12 @@ function drawStrategicUnitClusters(time,parent){
  const factionColors={amos:"#48aaff",mil:"#ff6268",origin:"#c17aff"};
  buckets.forEach(b=>{
   const x=b.x/b.units.length,y=b.y/b.units.length,region=mapRegions.find(r=>r.id===b.region);
-  const node=svg("g",{"data-unit-cluster":b.region,"data-unit-faction":b.faction,"data-unit-count":b.units.length},parent);
+  const node=svg("g",{"data-unit-cluster":b.region,"data-unit-faction":b.faction,
+   "data-unit-count":b.alive,"data-unit-total":b.units.length,"data-unit-dead":b.dead},parent);
   node.style.cursor="pointer";node.style.pointerEvents="all";
   svg("circle",{cx:x,cy:y,r:17,fill:"#0b1822",stroke:factionColors[b.faction],"stroke-width":2.4},node);
-  label(node,x,y+4,String(b.units.length),10,"#f2f6f8");
+  /* Strategic formation strength reflects surviving units; selected details retain alive/total/dead counts. */
+  label(node,x,y+4,String(b.alive),10,"#f2f6f8");
   /* Faction color distinguishes the formation; its number remains the only strategic-scale text. */
   node.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();

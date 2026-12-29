@@ -51,6 +51,8 @@ The goal is not simply a larger map or more markers. The campaign must show unde
 
 ### Step 4 — Deepen unit movement and operational phases
 
+**Status:** Movement engine implementation and automated mobile/desktop acceptance passed on `phase-5-unit-movement`; awaiting the user's real-device landscape review. Full implementation, metrics and remaining visual calibration: [PHASE5_STEP4_MOVEMENT.md](PHASE5_STEP4_MOVEMENT.md).
+
 - Model movement, assembly, deployment, reinforcement, retreat, depth repositioning, rest, reorganization, and redeployment.
 - Movement must be gradual and plausible; units must not teleport.
 - Preserve unit identity, accumulated losses, suppression, and combat strength through transitions.

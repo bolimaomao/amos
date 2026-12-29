@@ -53,6 +53,45 @@ jobs:
                 timeModel.anchors.some(a=>Math.abs(a.roundTrip-a.legacy)>1e-7)||
                 timeModel.phases.length!==6||JSON.stringify(timeModel.anchors.map(a=>[a.legacy,a.day]))!==JSON.stringify([[0,1],[22,30],[63,65],[82,105],[88,145],[104,180],[120,210]])||Math.abs(timeModel.milestones.ammo.finish-65)>1e-8||Math.abs(timeModel.milestones.shipyard.finish-105)>1e-8)
                 throw new Error(vp.name+' D+210 campaign clock / reversible mapping failed: '+JSON.stringify(timeModel));
+              /* Phase 5 Step 4: measured march routes, staged assembly/deployment, reserve handling and continuity. */
+              const movementAudit = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.movementAudit());
+              const formationStart = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.formationStrengthSnapshot(1));
+              const formationEnd = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.formationStrengthSnapshot(120));
+              const endByFormation = new Map(formationEnd.map(x=>[x.id,x]));
+              if(formationStart.some(x=>(endByFormation.get(x.id)?.alive??0)>x.alive))
+                throw new Error(vp.name+' formation headcount increased after casualties');
+              const movementForward = await page.evaluate(() => [10,30,60,90,110,119].map(t=>window.__amosCampaignTimeDiagnostics.movementSnapshot(t)));
+              const movementReverse = await page.evaluate(() => [119,110,90,60,30,10].map(t=>window.__amosCampaignTimeDiagnostics.movementSnapshot(t)).reverse());
+              if(JSON.stringify(movementForward)!==JSON.stringify(movementReverse))
+                throw new Error(vp.name+' movement/casualty state changed after reverse timeline scrubbing');
+              const movementContinuity = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.continuityAudit());
+              const congestion = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.congestionAudit());
+              const movementStages = new Set(movementAudit.stageSamples.flatMap(x=>[x.before,x.assembly,x.deployment,x.rest,x.reorganized]));
+              const reserveStates = movementAudit.lateReserveTimeline.flatMap(x=>x.states.map(s=>s.state));
+              if(movementAudit.unitCount<150||movementAudit.formationCount<20||movementAudit.reserveCount<5||
+                movementAudit.lateReserveTimeline.length<3||
+                !reserveStates.some(x=>x.includes('预备队集结'))||
+                !reserveStates.some(x=>x.includes('预备队投入战场'))||
+                movementAudit.lossPersistence.length>0||
+                movementAudit.movingCount<80||movementAudit.speedViolations.length>0||
+                ![...movementStages].some(x=>x.includes('集结靠拢'))||
+                ![...movementStages].some(x=>x.includes('展开部署'))||
+                ![...movementStages].some(x=>x.includes('战后休整'))||
+                ![...movementStages].some(x=>x.includes('重新编组'))||
+                movementContinuity.sampledUnits<10||movementContinuity.maxJump>18||
+                congestion.some(x=>x.visible<20||x.occupiedCells<8||x.maxCellOccupancy>12))
+                throw new Error(vp.name+' phased movement / march speed / continuity / congestion failed: '+JSON.stringify({
+                  unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
+                  movingCount:movementAudit.movingCount,speedViolations:movementAudit.speedViolations.slice(0,5),
+                  stages:[...movementStages],reserveStates,lossPersistence:movementAudit.lossPersistence,
+                  continuity:movementContinuity,congestion
+                }));
+              const reserveLifecycle = await page.evaluate(() => {
+                const d=window.__amosCampaignTimeDiagnostics.movementAudit();
+                return d.plans.filter(x=>x.reserve).slice(0,8).map(x=>({id:x.id,name:x.name,start:x.plan.start,end:x.plan.end}));
+              });
+              if(!reserveLifecycle.length)throw new Error(vp.name+' reserve formations were not identified');
+
               const operationAudit = await page.evaluate(() => {
                 const d=window.__amosCampaignTimeDiagnostics,ops=d.operations;
                 return {
@@ -412,8 +451,13 @@ jobs:
                 phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
                   northOwnerEarly,northOwnerLate,owners,inheritedPower},
                 phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},
-              phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
-                localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
+                phase4:{movement:{unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
+                  movingCount:movementAudit.movingCount,speedViolations:movementAudit.speedViolations,stages:[...movementStages],
+                  lateReserveTimeline:movementAudit.lateReserveTimeline,lossPersistence:movementAudit.lossPersistence},
+                  continuity:movementContinuity,congestion,reverseScrubDeterministic:true,
+                  formationStrengthStart:formationStart,formationStrengthEnd:formationEnd},
+                phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
+                  localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
