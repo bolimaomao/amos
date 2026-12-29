@@ -1,0 +1,95 @@
+# AMOS Phase 5 — Long Campaign and Battle Simulation Plan
+
+Target release: **AMOS V6**
+
+## Overall objective
+
+Extend the Frozen Bastion campaign into a continuous, readable, multi-front war of roughly **D+180 to D+210**. The target duration is provisional: Step 3 must first resolve the existing V5 time-unit ambiguity and define one canonical campaign-day model. Do not reach the target by merely changing the slider maximum or date-formatting formula.
+
+The goal is not simply a larger map or more markers. The campaign must show understandable cause and effect across movement, combat, casualties, positions, supply, reinforcements, and strategic outcomes.
+
+## Eight-step execution sequence
+
+### Step 1 — Full audit of the existing campaign
+
+- Audit chapters, events, locations, facilities, defense sites, coordinates, unit formations, state transitions, casualties, retreats, suppression, control changes, naval/air assets, railway artillery, timeline, scenes, and device performance.
+- Record what must be preserved, what needs adjustment, and what may be expanded.
+- Identify visual density, timeline discontinuities, and state-model limitations.
+
+**Status:** Complete. See PHASE5_AUDIT.md.
+
+### Step 2 — Map visual hierarchy and information density
+
+- Preserve all existing locations, coordinates, geographic grouping, and campaign relationships. Do not delete sites to make the map look cleaner.
+- Build three display levels:
+  - **Strategic:** major fronts, strategic areas, core facilities, large formations, control and operational direction. Aggregate ordinary sites and formations.
+  - **Regional:** show individual sites, primary defensive positions, unit deployments, and supply routes; group sites by defensive region.
+  - **Local:** show trenches, fortifications, artillery positions, reserves, supply passages, and local engagements.
+- Keep core facility names visible. Show ordinary site and unit names on demand or at the appropriate zoom level.
+- Add readable label backplates, collision avoidance, leader lines where needed, distinct site tiers, and recognizable branch insignia.
+- Keep important engagement markers visually prominent.
+- Use zoom-dependent level of detail with stable thresholds while retaining V5's existing counter-scaling behavior where appropriate.
+- Verify region/site selection, all 52 original defense sites, mobile landscape, desktop, and rendering performance.
+
+**Status:** In progress on phase-5-map-visual-hierarchy. Do not start Step 3 until Step 2 is reviewed and accepted.
+
+### Step 3 — Rebuild the long-campaign timeline
+
+- First settle the canonical time unit and explicitly map existing V5 events into it.
+- Preserve V5's main story and event ordering.
+- Provisional campaign periods:
+  - D+1–30: landing and outer defensive line
+  - D+31–65: defense in depth
+  - D+66–105: attrition
+  - D+106–145: preparation for counteroffensive
+  - D+146–180: general counteroffensive
+  - D+181–210: final decisive battles
+- Added days must contain actual operations, not empty gaps.
+- Separate chapter boundaries from individual events so multiple events can occur at the same time without hiding one another.
+
+### Step 4 — Deepen unit movement and operational phases
+
+- Model movement, assembly, deployment, reinforcement, retreat, depth repositioning, rest, reorganization, and redeployment.
+- Movement must be gradual and plausible; units must not teleport.
+- Preserve unit identity, accumulated losses, suppression, and combat strength through transitions.
+
+### Step 5 — Deepen long-term combat and casualty simulation
+
+- Model sustained engagements, local clashes, artillery preparation, suppression, combat-power degradation, repeated position contests, casualties, retreat, recovery, and persistent wreckage.
+- Make battles unfold over time with visible causes, intermediate states, and outcomes.
+- Ensure timeline scrubbing/reversal reconstructs the same state deterministically.
+
+### Step 6 — Logistics, supply, and combined-arms coordination
+
+- Model ammunition, fuel, supplies, transport routes, damaged/repairable facilities, and supply convoys.
+- Make infantry, armor, artillery, railway artillery, aviation, naval forces, reconnaissance, and logistics affect one another and the campaign outcome.
+- Supply disruption and facility losses must have persistent downstream consequences.
+
+### Step 7 — Campaign events and dynamic narrative
+
+- Add reconnaissance encounters, night raids, counterattacks, artillery-position contests, convoy ambushes, airfield strikes, naval escorts, reserve deployments, position losses, encirclement attempts, withdrawals, and resistance in ruins.
+- Every major event needs a cause, a process, and a result.
+- New events must not arbitrarily break the established V5 main storyline.
+
+### Step 8 — Full acceptance, performance optimization, and release
+
+- Validate timeline continuity, reverse scrubbing, unit state, movement, casualties, facility control, logistics, combined arms, multiple fronts, LOD, mobile landscape, desktop, and long playback.
+- Add automated regression coverage and obtain real-device mobile verification.
+- Develop on feature branches; merge to main only after acceptance.
+
+## Non-negotiable execution rules
+
+1. Do not remove V5's important main-story events.
+2. Do not delete existing defense sites or strategic facilities to reduce visual clutter.
+3. Prefer display hierarchy, label suppression, aggregation, and selection over deleting content.
+4. Keep time, movement, combat, casualties, and facility state continuous and causally consistent.
+5. Earlier losses must affect later operations.
+6. Do not solve map clutter merely by shrinking every icon; use real strategic/regional/local information levels.
+7. Make all timeline states deterministic and reversible.
+8. Prioritize phone performance and verify both mobile landscape and desktop.
+9. Complete and validate each step before proceeding to the next.
+10. Keep development off main until the user approves the tested result.
+
+## Final V6 acceptance target
+
+A continuous 180–210-day Antarctic campaign with multiple fronts, three-level map information hierarchy, plausible movement and combat, long-term supply and attrition, combined-arms operations, meaningful campaign events, persistent consequences, deterministic timeline reconstruction, and stable mobile/desktop performance.
