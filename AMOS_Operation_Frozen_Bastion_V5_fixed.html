@@ -1392,7 +1392,7 @@ function drawUnit(u,time,g){
   const icon=svg("g",{"data-counter-icon":"unit-wreck","data-counter-x":x,"data-counter-y":y},wreck);
   svg("path",{d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},icon);
   svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},icon);
-  if(layers.labels&&(mapLOD()==="local"||selected?.kind==="unit"&&selected.data.id===u.id))label(wreck,x,y+24*markerCounterScale(),u.name+" · 失能",8,"#ff8585");
+  if(layers.labels&&selected?.kind==="unit"&&selected.data.id===u.id)label(wreck,x,y+24*markerCounterScale(),u.name+" · 失能",8,"#ff8585");
   return;
  }
  const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
@@ -1407,13 +1407,13 @@ function drawUnit(u,time,g){
  if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},icon);
  if(s.suppressed){
   svg("circle",{cx:x,cy:y,r:23,fill:"none",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"2 3"},icon);
-  label(box,x,y-24*k,"压制",8,"#f0d17c");
+  if(selected?.kind==="unit"&&selected.data.id===u.id)label(box,x,y-24*k,"压制",8,"#f0d17c");
  }
  if(s.state==="孤立"||s.state==="被包围"||s.state==="失去组织 / 被围")svg("circle",{cx:x,cy:y,r:21,fill:"none",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3"},icon);
  if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17*k,y+3*k,"↙",12,"#e9c56c");
- if(s.surrendered)label(box,x+17*k,y-13*k,"投降",8,"#e0e5e8");
- if(s.escaped)label(box,x+17*k,y-13*k,"已逃离",8,"#e9c56c");
- if(layers.labels&&(mapLOD()==="local"||selected?.kind==="unit"&&selected.data.id===u.id)){
+ if(s.surrendered&&selected?.kind==="unit"&&selected.data.id===u.id)label(box,x+17*k,y-13*k,"投降",8,"#e0e5e8");
+ if(s.escaped&&selected?.kind==="unit"&&selected.data.id===u.id)label(box,x+17*k,y-13*k,"已逃离",8,"#e9c56c");
+ if(layers.labels&&selected?.kind==="unit"&&selected.data.id===u.id){
   label(box,x+15*k,y-13*k,u.name,8,"#d5e0e8","start");
   if(personnelLoss>=12)label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"%",7,"#e9c56c","start");
  }
