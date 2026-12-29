@@ -646,7 +646,22 @@ function unitState(u,time){
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
 function facilityState(f,time){
- if(f.id==="ammo"&&time>=63)return "毁灭 / 爆炸";
+ if(f.id==="maintenance")return "未被发现 / 未交战 / 未受损";
+ if(f.id==="fuel"&&time>=5)return "开局遭到轰炸 / 燃料储备受损";
+ if(f.id==="radar"&&time>=5)return "遭受攻击 / 位于敌方总部邻近区域";
+ if(time>=120){
+  const outcomes={
+   airbase:"严重受损 / 四条跑道中两条被毁 / 塔台摧毁 / 空中支援能力大幅下降",
+   research:"遭敌军洗劫 / 友军赶到时设施已一片狼藉",
+   icebreaker:"被敌军占领",
+   water:"狼牙峰附近集结阶段遭破坏",
+   rescue:"狼牙峰附近集结阶段遭破坏",
+   food:"敌军撤退狼牙峰时遭破坏",
+   residential:"敌军撤退狼牙峰时遭破坏",
+   medical:"遭空袭破坏"
+  };
+  if(outcomes[f.id])return outcomes[f.id];
+ }
  if(f.id==="factory"&&time>=47)return "关键设备已自毁 / 工厂失守";
  if(f.id==="factory"&&time>=45.8)return "厂区交战 / 设备自毁准备";
  if(f.id==="factory"&&time>=45)return "外围遭到攻击 / 守军抵抗";
