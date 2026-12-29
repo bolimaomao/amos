@@ -3,6 +3,10 @@ name: AMOS browser diagnostics
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'AMOS_Operation_Frozen_Bastion_V5_fixed.html'
+      - '.github/workflows/amos-browser-diagnostics.yml'
   push:
     paths:
       - 'AMOS_Operation_Frozen_Bastion_V5_fixed.html'
