@@ -973,8 +973,10 @@ function unitState(u,time,freezeDead=true){
  else if(u.reserve)state="预备队待命 / 后方集结";
  if(time>=u.combatStart&&time<=u.combatEnd)state="交战";
  /* AMOS 前沿部队在撤退命令后沿可复现的折线路径后撤，速度受单位编号影响，不瞬移。 */
+ const pursuitFormation=u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||
+  u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营");
  const retreatEligible=u.faction==="amos"&&u.retreatAt!==null&&u.retreatAt!==undefined&&
-  !u.facility&&!["hq","log","med","recon"].includes(u.branch)&&
+  !u.facility&&!pursuitFormation&&!["hq","log","med","recon"].includes(u.branch)&&
   !u.name.includes("狼牙峰")&&!u.name.includes("重整突击群")&&!u.name.includes("司令部");
  if(retreatEligible&&time>=u.retreatAt){
   const retreatStart=u.retreatAt>=suppressionStart&&u.retreatAt<suppressionEnd?suppressionEnd:u.retreatAt;
@@ -1043,9 +1045,9 @@ function unitState(u,time,freezeDead=true){
  const pursuer=!dead&&u.faction==="amos"&&!fixed&&(u.name.startsWith("中央机动预备队")||u.name.startsWith("机动装甲群")||u.name.startsWith("炮兵支援群")||u.name.startsWith("AMOS 第三炮兵营"));
  if(pursuer&&time>=88){
   const id=Number(String(u.id).replace("U-",""))||1;
-  /* Start pursuit from the unit's actual current position (including any prior withdrawal),
-     never snap back to its original pre-retreat route at the counteroffensive threshold. */
-  const start=[x,y],lane=(id%5)-2;
+  /* Reserve and support formations keep a stable launch point at the counteroffensive order;
+     they are excluded from frontline withdrawal so the route is not recalculated from a moving start. */
+  const start=baseUnitPosition(u,88),lane=(id%5)-2;
   const target=[650+Math.cos(id*1.71)*145,625+Math.sin(id*1.71)*88];
   let route;
   if(start[0]<430)route=[start,[390+lane*12,480+lane*8],[475+lane*10,540+lane*7],[555+lane*9,585+lane*5],target];
