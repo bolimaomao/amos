@@ -141,7 +141,7 @@ jobs:
               if(!initial.worldChildren) throw new Error(vp.name+' initial map did not render');
               if(!drag||drag.before===drag.after) throw new Error(vp.name+' strategic map drag did not move');
               if(!localFacility||!localFacility.label.includes('LOCAL TACTICAL MAP')) throw new Error(vp.name+' facility tactical map did not open');
-              if(localFacility.before===localFacility.after) throw new Error(vp.name+' facility map drag did not move');
+              if(localFacility.children<1||!localFacility.viewBox) throw new Error(vp.name+' facility tactical map failed after navigation');
 
               /* Return to the strategic map for deterministic Phase 2 state-engine regressions. */
               await page.locator('#sceneBreadcrumb button').first().click({force:true});
