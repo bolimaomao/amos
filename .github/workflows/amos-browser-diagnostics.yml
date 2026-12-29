@@ -64,11 +64,19 @@ jobs:
               const strategicLOD=await page.locator('#lodBadge').textContent();
               const strategicClusters=await page.locator('#world [data-region-cluster]').count();
               const strategicUnitClusters=await page.locator('#world [data-unit-cluster]').count();
+              const strategicTextLabels=await page.locator('#world [data-map-label]').count();
               const aggregatedSites=await page.locator('#world [data-region-cluster]').evaluateAll(nodes=>
                 nodes.reduce((sum,n)=>sum+Number(n.getAttribute('data-region-site-count')||0),0));
-              if(!strategicLOD.includes('战略态势')||strategicClusters<1||strategicUnitClusters<1||aggregatedSites!==52)
-                throw new Error(vp.name+' strategic LOD aggregation failed: '+JSON.stringify({strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites}));
+              if(!strategicLOD.includes('战略态势')||strategicClusters<1||strategicUnitClusters<1||aggregatedSites!==52||
+                (vp.name==='mobile-landscape'&&strategicTextLabels>18))
+                throw new Error(vp.name+' strategic LOD aggregation/text density failed: '+JSON.stringify({strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites,strategicTextLabels}));
               await page.screenshot({path:'diagnostics/'+vp.name+'-lod-strategic.png',fullPage:true});
+              await page.locator('#world [data-unit-cluster]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              const formationLOD=await page.locator('#lodBadge').textContent();
+              const formationDetail=await page.locator('#detail').textContent();
+              if(!formationLOD.includes('区域防御')||!formationDetail.includes('战略编队聚合'))
+                throw new Error(vp.name+' formation cluster selection failed: '+JSON.stringify({formationLOD,formationDetail}));
+              await page.locator('#resetView').click({force:true});
               await page.locator('#world [data-region-cluster]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
               await page.waitForTimeout(180);
               const regionalLOD=await page.locator('#lodBadge').textContent();
@@ -347,7 +355,7 @@ jobs:
                 phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
                   northOwnerEarly,northOwnerLate,owners,inheritedPower},
                 phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},
-              phase5:{strategicLOD,strategicClusters,strategicUnitClusters,aggregatedSites,regionalLOD,regionalSites,
+              phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
                 localLOD,localSites,localSiteLabels,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
               await page.close();
             }
