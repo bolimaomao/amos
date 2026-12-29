@@ -119,6 +119,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <label class="layer">行动路线 <input type="checkbox" checked data-layer="routes"></label>
   <label class="layer">战略设施与后勤地标 <input type="checkbox" checked data-layer="facilities"></label>
   <label class="layer">交战区域 <input type="checkbox" checked data-layer="combat"></label>
+  <label class="layer">海空力量 / 铁路炮兵 <input type="checkbox" checked data-layer="assets"></label>
   <label class="layer">历史损失标记 <input type="checkbox" checked data-layer="losses"></label>
   <label class="layer">地名与番号 <input type="checkbox" checked data-layer="labels"></label>
  </div>
@@ -136,6 +137,8 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <div style="font-size:10px;color:#8297a8;line-height:1.7">
    当前为战役示意坐标。单位框表示编制单位，不代表单兵。<br>
    X 标记：单位已失去作战能力。<br>
+   方框顶部横杠：编制标识；框内图形：步兵、装甲、炮兵、侦察、医疗、后勤或指挥单位。<br>
+   飞机轮廓：战斗机、轰炸机或运输机；舰体轮廓：海上编队；多节装甲车组：铁路炮兵。<br>
    虚线：规划或未完成路线。<br>
    实线：已执行行动路线。<br>
    战役停顿：主要部队暂停机动，进行整补与重新部署。
@@ -163,7 +166,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
 
  <div class="map-tools">
   <button id="zoomIn">＋</button><button id="zoomOut">－</button>
-  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button><button id="enemyHQAction" style="display:none">进入敌方指挥部</button>
+  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="soundToggle" aria-pressed="false">音效：关</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button><button id="shipyardInteriorAction" style="display:none">进入船坞内部</button><button id="enemyHQAction" style="display:none">进入敌方指挥部</button>
  </div>
  <div id="sceneBreadcrumb" class="scene-breadcrumb" style="display:none"></div>
  <div id="sceneHint" class="scene-hint" style="display:none"></div>
@@ -218,14 +221,15 @@ const mix=(a,b,k)=>a+(b-a)*k;
 const smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
 const fmtDay=v=>"D+"+String(Math.floor(v*38)).padStart(2,"0");
 
-let t=0,playing=false,last=0,raf=0,scale=1,tx=0,ty=0,selected=null;
+let t=0,playing=false,last=0,raf=0,playbackAccumulator=0,scale=1,tx=0,ty=0,selected=null;
 let toastTimer=null,pointer=null;
+let battleAudio=null,soundEnabled=false;
 let scene="strategic";
 let sceneSelection=null;
 
 const layers={
  units:true,defenses:true,obstacles:true,territory:true,
- routes:true,facilities:true,combat:true,losses:true,labels:true
+ routes:true,facilities:true,combat:true,assets:true,losses:true,labels:true
 };
 const colors={amos:"#48aaff",mil:"#ff6268",origin:"#c17aff",neutral:"#b5c4d0"};
 const factionName={amos:"AMOS 防卫军",mil:"军方远征军",origin:"Origin 作战部队"};
@@ -241,8 +245,17 @@ function svg(tag,attrs={},parent=world){
 function group(parent,id){
  return svg("g",{"data-layer-group":id},parent);
 }
+function markerCounterScale(){
+ /* 反向尺寸采用连续幂函数：屏幕标记尺寸约按 1/sqrt(缩放倍率) 递减，不在高倍缩放时反弹。 */
+ return 1/Math.pow(scale,1.5);
+}
+function counterTransform(x,y){
+ const k=markerCounterScale();
+ return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
+}
 function label(parent,x,y,value,size=11,color="#b7c8d5",anchor="middle"){
- const node=svg("text",{x,y,fill:color,"font-size":size,"text-anchor":anchor},parent);
+ const node=svg("text",{x,y,fill:color,"font-size":size,"text-anchor":anchor,
+  transform:counterTransform(x,y),"data-counter-scaled":"true"},parent);
  node.textContent=value;
  return node;
 }
@@ -258,6 +271,15 @@ function resetCamera(){
 }
 function applyTransform(){
  world.setAttribute("transform",`translate(${tx} ${ty}) scale(${scale})`);
+ /* 拖动/缩放时同步更新反向缩放标记，避免必须重绘或拖动后才改变字号。 */
+ world.querySelectorAll("[data-counter-scaled]").forEach(node=>{
+  const x=Number(node.getAttribute("x")),y=Number(node.getAttribute("y"));
+  node.setAttribute("transform",counterTransform(x,y));
+ });
+ world.querySelectorAll("[data-counter-icon]").forEach(node=>{
+  const x=Number(node.getAttribute("data-counter-x")),y=Number(node.getAttribute("data-counter-y"));
+  node.setAttribute("transform",counterTransform(x,y));
+ });
 }
 function zoom(f,cx,cy){
  const vb=$("map").viewBox.baseVal;
@@ -315,6 +337,7 @@ const chapters=[
  {t:120,title:"敌军指挥部覆灭",name:"AMOS 摧毁敌军远征指挥中枢，战役结束",desc:"经过狼牙峰围歼、战场清理和重新整补，AMOS 最后的突击部队进入敌军指挥设施，摧毁作战指挥厅与通信中枢。南极战役以惨重代价结束。",cam:[720,80,1.9]}
 ];
 
+chapters.sort((a,b)=>a.t-b.t);
 const intermissions=[
  {a:22,b:25,name:"外围战线重组"},
  {a:34,b:37,name:"纵深阵地整补"},
@@ -603,17 +626,88 @@ function wolfEscapeRoute(u,from){
  if(from[1]<600)return [from,[620+lane*10,420],[640+lane*10,280],[650+lane*8,150]];
  return [from,[680+lane*10,650],[700+lane*10,670],[720+lane*8,680]];
 }
+function unitSuppressionWindow(u){
+ const id=Number(String(u.id).replace("U-",""))||1;
+ const start=u.combatStart+.55+(id%4)*.28;
+ const duration=.65+(id%3)*.22;
+ return [start,start+duration];
+}
+/* 人员减员与战斗力采用确定性时间演算：拖动时间轴不会随机变化，也不会在后续章节恢复。 */
+function unitPersonnelLoss(u,time){
+ if(u.deadAt!==null&&time>=u.deadAt)return 100;
+ const id=Number(String(u.id).replace("U-",""))||1;
+ if(time<u.combatStart)return 0;
+ const span=Math.max(.1,u.combatEnd-u.combatStart);
+ const progress=clamp((time-u.combatStart)/span,0,1);
+ const base=5+(id%6)*1.8;
+ const combatLoss=progress*(9+(id%5)*2.8);
+ let loss=base+combatLoss;
+ if(u.faction==="amos"){
+  if(time>=44)loss+=1.5;
+  if(time>=47)loss+=2.5;
+  if(time>=63)loss+=3.5;
+  if(time>=82)loss+=1.5;
+ }
+ return Math.round(clamp(loss,0,88));
+}
+function unitCombatPower(u,time){
+ const loss=unitPersonnelLoss(u,time);
+ if(loss>=100)return 0;
+ let power=100-loss;
+ const id=Number(String(u.id).replace("U-",""))||1;
+ if(u.faction==="amos"){
+  /* 前序设施损失会传导到后续战役：能源、制造、弹药与港口保障逐步下降。 */
+  if(time>=44)power-=u.branch==="log"?2:1;
+  if(time>=47)power-=u.branch==="armor"||u.branch==="art"?4:2;
+  if(time>=63)power-=u.branch==="art"||u.branch==="armor"?6:3;
+  if(time>=82)power-=u.branch==="art"||u.branch==="armor"?3:1;
+ }
+ return Math.round(clamp(power,0,100));
+}
+function retreatRouteFor(u,start){
+ const id=Number(String(u.id).replace("U-",""))||1,lane=(id%7)-3;
+ let target;
+ if(u.y<280)target=[520+lane*13,410+lane*9];
+ else if(u.x<390)target=[470+lane*12,500+lane*8];
+ else if(u.x>800)target=[790+lane*11,475+lane*8];
+ else target=[650+lane*10,520+lane*8];
+ const mid1=[mix(start[0],target[0],.34),mix(start[1],target[1],.28)];
+ const mid2=[mix(start[0],target[0],.68),mix(start[1],target[1],.72)];
+ return [start,mid1,mid2,target];
+}
 function unitState(u,time){
  let [x,y]=baseUnitPosition(u,time);
- let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false;
+ let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false,suppressed=false;
+ const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
+ if(time>=suppressionStart&&time<suppressionEnd&&time<=u.combatEnd&&!dead){
+  suppressed=true;
+  [x,y]=baseUnitPosition(u,suppressionStart);
+  state="遭受火力压制 / 暂停推进";
+ }
  if(time>=u.moveStart)state="机动";
  if(time>=u.combatStart&&time<=u.combatEnd)state="交战";
- if(time>u.combatEnd)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
+ /* AMOS 前沿部队在撤退命令后沿可复现的折线路径后撤，速度受单位编号影响，不瞬移。 */
+ const retreatEligible=u.faction==="amos"&&u.retreatAt!==null&&u.retreatAt!==undefined&&
+  !u.facility&&!["hq","log","med","recon"].includes(u.branch)&&
+  !u.name.includes("狼牙峰")&&!u.name.includes("重整突击群")&&!u.name.includes("司令部");
+ if(retreatEligible&&time>=u.retreatAt&&!dead){
+  const retreatStart=u.retreatAt>=suppressionStart&&u.retreatAt<suppressionEnd?suppressionEnd:u.retreatAt;
+  const start=baseUnitPosition(u,retreatStart),route=retreatRouteFor(u,start);
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const duration=pathLength(route)/(34+(id%5)*3.2);
+  const paused=Math.max(0,Math.min(time,suppressionEnd)-Math.max(retreatStart,suppressionStart));
+  const effectiveElapsed=Math.max(0,time-retreatStart-paused);
+  const progress=clamp(effectiveElapsed/duration,0,1);
+  [x,y]=pathPosition(route,progress);
+  state=progress<1?"有序撤退 / 向纵深预备阵地机动":"抵达纵深阵地 / 重新组织防御";
+ }
+ if(suppressed)state="遭受火力压制 / 暂停推进";
+ if(time>u.combatEnd&&!retreatEligible)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
  const pause=isIntermission(time);
  if(pause&&time>=u.moveStart&&time<u.moveEnd&&time<u.combatStart)state="整补 / 暂停机动";
  if(u.isolatedAt!==null&&u.isolatedAt!==undefined&&time>=u.isolatedAt)state="孤立";
- if(u.retreatAt!==null&&u.retreatAt!==undefined&&time>=u.retreatAt)state="撤退";
- if(dead)state="被歼灭 / 失能";
+ if(u.retreatAt!==null&&u.retreatAt!==undefined&&time>=u.retreatAt&&!suppressed&&!retreatEligible)state="撤退";
+ if(dead){state="被歼灭 / 失能";suppressed=false;}
  if(time>=63&&(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))){dead=true;state="弹药库爆炸中失能";}
  if(time>=82&&u.name.startsWith("港区防卫群")){dead=true;state="造船厂失守";}
  if(time>=82&&u.name.startsWith("港区攻击群"))state="占领港区";
@@ -621,8 +715,7 @@ function unitState(u,time){
  if(u.route&&u.faction!=="amos"&&time<u.moveStart)return {x:u.route[0][0],y:u.route[0][1],state:u.insertion==="airdrop"?"空中接近 / 尚未投放":"海上接近 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
  /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
  const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&!u.insertion&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
- if(wolfEnemy&&time>=88){
-  dead=false;
+ if(wolfEnemy&&time>=88&&!dead){
   const id=Number(String(u.id).replace("U-",""))||1;
   const start=baseUnitPosition(u,88);
   const route=wolfRetreatRoute(u,start),length=pathLength(route);
@@ -700,7 +793,7 @@ function unitState(u,time){
   else state="空降分队被击退 / 残部撤离";
  }
  if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="港区外围失守 / 岸防炮兵群战斗力耗尽";
- return {x,y,state,dead,surrendered,escaped,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead};
+ return {x,y,state,dead,surrendered,escaped,suppressed,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead&&!suppressed,moving:time>=u.moveStart&&time<u.moveEnd&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead&&!suppressed};
 }
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
@@ -762,37 +855,38 @@ function drawTerrain(){
 
 function drawFortificationSymbol(g,x,y,type,name,z){
  z=z||1;
+ const icon=svg("g",{"data-counter-icon":"fortification","data-counter-x":x,"data-counter-y":y},g);
  const heavy=["bunker","heavy","cp"].includes(type),artillery=["art","coast","mortar","flak"].includes(type);
  const stroke=type==="at"||type==="cp"||type==="coast"||type==="art"||type==="flak"?"#e9c56c":"#9bc4d6";
  const fill=heavy?"#253944":"#172b38";
  if(type==="bunker"||type==="heavy"){
   const w=(type==="heavy"?34:27)*z,h=(type==="heavy"?25:19)*z;
-  svg("path",{d:`M${x-w*.72} ${y+h*.38} L${x-w*.58} ${y-h*.42} L${x-w*.28} ${y-h*.68} L${x+w*.38} ${y-h*.68} L${x+w*.66} ${y-h*.32} L${x+w*.72} ${y+h*.4}Z`,fill:"#52636a",stroke:"#a8bac0","stroke-width":1.4*z},g);
-  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2*z,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("rect",{x:x-w*.27,y:y-h*.08,width:w*.54,height:h*.22,fill:"#07131b",stroke:"#9fb5bf","stroke-width":1*z},g);
-  svg("line",{x1:x-w*.4,y1:y+h*.34,x2:x+w*.4,y2:y+h*.34,stroke:"#718994","stroke-width":2*z},g);
-  if(type==="heavy")svg("path",{d:`M${x-w*.6} ${y-h*.6} L${x-w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*.6}`,fill:"none",stroke:"#c0cbd0","stroke-width":2*z},g);
+  svg("path",{d:`M${x-w*.72} ${y+h*.38} L${x-w*.58} ${y-h*.42} L${x-w*.28} ${y-h*.68} L${x+w*.38} ${y-h*.68} L${x+w*.66} ${y-h*.32} L${x+w*.72} ${y+h*.4}Z`,fill:"#52636a",stroke:"#a8bac0","stroke-width":1.4*z},icon);
+  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2*z,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("rect",{x:x-w*.27,y:y-h*.08,width:w*.54,height:h*.22,fill:"#07131b",stroke:"#9fb5bf","stroke-width":1*z},icon);
+  svg("line",{x1:x-w*.4,y1:y+h*.34,x2:x+w*.4,y2:y+h*.34,stroke:"#718994","stroke-width":2*z},icon);
+  if(type==="heavy")svg("path",{d:`M${x-w*.6} ${y-h*.6} L${x-w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*.6}`,fill:"none",stroke:"#c0cbd0","stroke-width":2*z},icon);
  }else if(type==="op"){
-  svg("path",{d:`M${x} ${y-13*z} L${x+12*z} ${y+9*z} L${x-12*z} ${y+9*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("circle",{cx:x,cy:y-2*z,r:3*z,fill:stroke},g);
+  svg("path",{d:`M${x} ${y-13*z} L${x+12*z} ${y+9*z} L${x-12*z} ${y+9*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("circle",{cx:x,cy:y-2*z,r:3*z,fill:stroke},icon);
  }else if(type==="mg"){
-  svg("path",{d:`M${x-13*z} ${y+7*z} L${x-10*z} ${y-7*z} L${x+10*z} ${y-7*z} L${x+13*z} ${y+7*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("circle",{cx:x,cy:y-1*z,r:5*z,fill:"#07131b",stroke:stroke,"stroke-width":1.5*z},g);
-  svg("path",{d:`M${x} ${y-1*z} L${x+17*z} ${y-8*z}`,stroke:stroke,"stroke-width":3*z},g);
+  svg("path",{d:`M${x-13*z} ${y+7*z} L${x-10*z} ${y-7*z} L${x+10*z} ${y-7*z} L${x+13*z} ${y+7*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("circle",{cx:x,cy:y-1*z,r:5*z,fill:"#07131b",stroke:stroke,"stroke-width":1.5*z},icon);
+  svg("path",{d:`M${x} ${y-1*z} L${x+17*z} ${y-8*z}`,stroke:stroke,"stroke-width":3*z},icon);
  }else if(type==="at"){
-  svg("path",{d:`M${x-12*z} ${y-8*z} L${x+12*z} ${y+8*z} M${x+12*z} ${y-8*z} L${x-12*z} ${y+8*z}`,stroke:stroke,"stroke-width":3*z},g);
-  svg("circle",{cx:x,cy:y,r:4*z,fill:fill,stroke:stroke,"stroke-width":1.5*z},g);
+  svg("path",{d:`M${x-12*z} ${y-8*z} L${x+12*z} ${y+8*z} M${x+12*z} ${y-8*z} L${x-12*z} ${y+8*z}`,stroke:stroke,"stroke-width":3*z},icon);
+  svg("circle",{cx:x,cy:y,r:4*z,fill:fill,stroke:stroke,"stroke-width":1.5*z},icon);
  }else if(artillery){
-  svg("circle",{cx:x,cy:y,r:12*z,fill:fill,stroke:stroke,"stroke-width":2*z},g);
-  svg("circle",{cx:x,cy:y,r:6*z,fill:"#0b1720",stroke:stroke,"stroke-width":1.2*z},g);
-  svg("path",{d:`M${x} ${y} L${x+19*z} ${y-13*z}`,stroke:stroke,"stroke-width":4*z,"stroke-linecap":"round"},g);
-  svg("path",{d:`M${x-10*z} ${y+10*z} L${x-17*z} ${y+17*z} M${x+10*z} ${y+10*z} L${x+17*z} ${y+17*z}`,stroke:"#879ca5","stroke-width":2*z},g);
+  svg("circle",{cx:x,cy:y,r:12*z,fill:fill,stroke:stroke,"stroke-width":2*z},icon);
+  svg("circle",{cx:x,cy:y,r:6*z,fill:"#0b1720",stroke:stroke,"stroke-width":1.2*z},icon);
+  svg("path",{d:`M${x} ${y} L${x+19*z} ${y-13*z}`,stroke:stroke,"stroke-width":4*z,"stroke-linecap":"round"},icon);
+  svg("path",{d:`M${x-10*z} ${y+10*z} L${x-17*z} ${y+17*z} M${x+10*z} ${y+10*z} L${x+17*z} ${y+17*z}`,stroke:"#879ca5","stroke-width":2*z},icon);
  }else if(type==="cp"){
-  svg("rect",{x:x-14*z,y:y-12*z,width:28*z,height:24*z,rx:2*z,fill:"#263c48",stroke:stroke,"stroke-width":2.2*z},g);
-  svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},g);
+  svg("rect",{x:x-14*z,y:y-12*z,width:28*z,height:24*z,rx:2*z,fill:"#263c48",stroke:stroke,"stroke-width":2.2*z},icon);
+  svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},icon);
   label(g,x,y+4*z,"C",9*z,stroke);
  }
- if(layers.labels)label(g,x,y+(type==="heavy"?30:25)*z,name,8*z,"#b5cbd5","middle");
+ if(layers.labels){const k=markerCounterScale();label(g,x,y+(type==="heavy"?30:25)*z*k,name,8*z,"#b5cbd5","middle");}
 }
 function drawSceneFortifications(g,key){
  if(!layers.defenses)return;
@@ -811,6 +905,25 @@ function drawSceneFortifications(g,key){
  (sets[key]||[]).forEach(p=>drawFortificationSymbol(g,p[0],p[1],p[2],p[3],key==="shipyard-exterior"?1.15:1));
 }
 
+function defenseSiteControl(p,time){
+ if(p.y<300&&p.x<520)return time<22?"amos":time<29?"contested":"mil";
+ if(p.x>780&&p.y<390)return time<30?"amos":time<40?"contested":"mil";
+ if(p.x<410&&p.y>=280&&p.y<500)return time<24?"amos":time<34?"contested":"mil";
+ if(p.y>=350&&p.y<480&&p.x>=410&&p.x<=800)return time<36?"amos":time<44?"contested":"mil";
+ if(p.y>=500)return time<88?"amos":time<96?"contested":"amos";
+ return "amos";
+}
+function drawFrontControl(time){
+ if(!layers.territory)return;
+ const g=group(world,"frontline-control");
+ const color={amos:"#48aaff",mil:"#ff6268",contested:"#e9c56c"};
+ defenseSites.forEach((p,i)=>{
+  const owner=defenseSiteControl(p,time);
+  const node=svg("g",{"data-control-site":p.n,"data-control-owner":owner},g);
+  const icon=svg("g",{"data-counter-icon":"frontline","data-counter-x":p.x,"data-counter-y":p.y},node);
+  svg("circle",{cx:p.x,cy:p.y,r:8,fill:"none",stroke:color[owner],"stroke-width":2,"stroke-dasharray":owner==="contested"?"2 2":"none",opacity:.9},icon);
+ });
+}
 function drawDefenses(time){
  if(!layers.defenses)return;
  const g=group(world,"defenses");
@@ -870,21 +983,68 @@ function drawRoutes(time){
 }
 
 /* 关键修复：弹药库设施标记直接进入外围场景 */
+function facilityControl(f,time){
+ const c=facilityCampaign[f.id];
+ if(!c)return {owner:"amos",label:"AMOS 控制"};
+ const contested=["factory","ammo","shipyard","logistics","icebreaker","maintenance","research"];
+ const captured=["factory","shipyard","logistics","icebreaker"];
+ if(time<c.contact)return {owner:"amos",label:"AMOS 控制"};
+ if(contested.includes(f.id)&&c.assault>0&&time>=c.assault&&time<c.finish)
+  return {owner:"contested",label:"交战 / 控制权争夺"};
+ if(time>=c.finish&&f.id==="ammo")return {owner:"destroyed",label:"设施毁灭 / 无有效控制"};
+ if(time>=c.finish&&captured.includes(f.id))return {owner:"mil",label:"敌军占领 / AMOS失去控制"};
+ const state=facilityState(f,time);
+ const damaged=/受损|失效|瘫痪|降级|起火|损毁|洗劫|中断|损失|停止使用/.test(state);
+ return {owner:"amos",label:damaged?"AMOS控制 / 设施受损":"AMOS控制"};
+}
+function drawFacilityControl(time){
+ if(!layers.territory)return;
+ const g=group(world,"facility-control");
+ const stroke={amos:"#48aaff",mil:"#ff6268",contested:"#e9c56c",destroyed:"#a6aeb5"};
+ facilities.forEach(f=>{
+  const c=facilityControl(f,time);
+  const mark=svg("g",{"data-control-facility":f.id,"data-control-owner":c.owner},g);
+  const icon=svg("g",{"data-counter-icon":"control","data-counter-x":f.x,"data-counter-y":f.y},mark);
+  svg("circle",{cx:f.x,cy:f.y,r:34,fill:stroke[c.owner],opacity:c.owner==="destroyed"?.035:.07,stroke:stroke[c.owner],"stroke-width":2,"stroke-dasharray":c.owner==="contested"?"4 4":"none"},icon);
+  label(mark,f.x,f.y+43*markerCounterScale(),c.label,7.5,stroke[c.owner]);
+ });
+}
+function campaignControlCounts(time){
+ const counts={amos:0,contested:0,mil:0,destroyed:0};
+ facilities.forEach(f=>{const owner=facilityControl(f,time).owner;counts[owner]=(counts[owner]||0)+1;});
+ return counts;
+}
+function campaignNarrativeAt(time){
+ if(time<8)return "敌军海上运输梯队仍在集结，AMOS保持完整岸防部署，尚未形成陆上决战。";
+ if(time<22)return "多方向登陆与北部空袭同时展开；雷达受压制、机场遭袭，但机场守军击退空降突击，仍保留有限起降能力。";
+ if(time<36)return "外围防线出现连续缺口，指挥部投入机动预备队接替关键通道；孤立前沿逐步撤向中央纵深，敌军也必须停下来整补。";
+ if(time<45)return "中央核电站成为第一处战略核心决战；核防部队、消防抢修力量和纵深预备队投入，最终保住主控与反应堆安全链，能源系统转入降级运行。";
+ if(time<53)return "重型制造工厂陷入多方向争夺，工程人员拆除关键机床并转移技术资料；工厂最终失守，敌军得到的是被破坏的生产设施。";
+ if(time<63)return "中央弹药库成为双方最后的中央枢纽争夺；守军逐层收缩，最终引爆主体储存区，爆炸同时摧毁守军阵地和进入毁伤区的敌方进攻力量。";
+ if(time<72)return "弹药库爆炸造成双方指挥链断裂；残余部队重新集结，敌军中央进攻方面军失去战斗力，AMOS也必须用有限预备力量重建防线。";
+ if(time<82)return "南部造船厂成为最后一处主要战略设施战场；海战、港区登陆和船坞争夺同时进行，敌军最终夺取港区，AMOS舰队主力损失殆尽。";
+ if(time<88)return "造船厂失守后，残存舰艇脱离港区；AMOS放弃恢复完整海军战斗群的企图，转为保存可用舰艇和地面机动力量。";
+ if(time<100)return "AMOS把装甲、步兵和炮兵预备力量投入狼牙峰方向反攻，分路追击敌军撤退纵队，逐段夺取道路、高地与两翼封锁节点。";
+ if(time<108)return "狼牙峰包围圈逐步闭合；敌军出现投降、突围和继续抵抗等不同结局，AMOS分区追击，没有把所有部队瞬间拉到同一地点。";
+ if(time<120)return "主战场进入清理、俘虏收容和伤员后送阶段；最终突击群沿既定路线攻击敌军指挥区，逐步摧毁外围警戒、通信和作战中枢。";
+ return "最终结局：AMOS摧毁敌军远征指挥中枢并结束南极战役，但付出极其惨重的代价；核电站安全停堆并保住主控链，重型工厂、中央弹药库和南部造船厂不再具备原有战略功能，港口与工业体系遭到重创，部分医疗、生活与工程保障设施仍然保全。";
+}
 function drawFacilities(time){
  if(!layers.facilities)return;
  const g=group(world,"facilities");
  facilities.forEach(f=>{
   const state=facilityState(f,time),destroyed=state.includes("毁灭")||state.includes("失守");
-  const core=["ammo","factory","shipyard","power"].includes(f.id),size=core?25:19;
+  const core=["ammo","factory","shipyard","power"].includes(f.id),size=core?25:19,k=markerCounterScale();
   const damaged=/受损|遭到|遭受|失效|瘫痪|降级|起火|损毁|洗劫|被敌军占领|失守|被毁|破坏|停止使用|中断|损失/.test(state);
   const col=destroyed||state.includes("被敌军占领")?"#ff6868":damaged?"#e9c56c":"#62d6a1";
   const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
   marker.style.cursor="pointer";marker.style.pointerEvents="all";
-  svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},marker);
-  svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},marker);
+  const icon=svg("g",{"data-counter-icon":"facility","data-counter-x":f.x,"data-counter-y":f.y},marker);
+  svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},icon);
+  svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},icon);
   label(marker,f.x,f.y+4,f.mark||"?",core?15:8.5,col);
-  label(marker,f.x,f.y-size-8,f.name,core?10:8.5,"#e0eaf0");
-  if(core||layers.labels)label(marker,f.x,f.y+size+12,state,core?8.5:7.2,col);
+  label(marker,f.x,f.y-(size+8)*k,f.name,core?10:8.5,"#e0eaf0");
+  if(core||layers.labels)label(marker,f.x,f.y+(size+12)*k,state,core?8.5:7.2,col);
   const hit=svg("circle",{cx:f.x,cy:f.y,r:core?50:38,fill:"#ffffff",opacity:0.001,stroke:"none"},marker);
   hit.style.pointerEvents="all";
   marker.addEventListener("pointerdown",e=>e.stopPropagation());
@@ -1048,26 +1208,59 @@ function drawCombat(time){
 }
 function symbolFor(branch){return ({inf:"×",armor:"◆",art:"✣",recon:"◇",med:"+",log:"=",hq:"★"})[branch]||"•"}
 function branchName(branch){return ({inf:"步兵",armor:"装甲",art:"炮兵",recon:"侦察",med:"医疗",log:"后勤",hq:"指挥"})[branch]||"作战单位"}
+function drawBranchGlyph(parent,x,y,branch,color){
+ const g=svg("g",{"data-branch-glyph":branch,stroke:color,"stroke-width":2.2,"stroke-linecap":"round","stroke-linejoin":"round",fill:"none"},parent);
+ if(branch==="inf"){
+  svg("path",{d:`M${x-5} ${y-5}L${x+5} ${y+5}M${x+5} ${y-5}L${x-5} ${y+5}`},g);
+ }else if(branch==="armor"){
+  svg("path",{d:`M${x} ${y-7}L${x+7} ${y}L${x} ${y+7}L${x-7} ${y}Z`},g);
+  svg("path",{d:`M${x-4} ${y}H${x+4}`},g);
+ }else if(branch==="art"){
+  svg("circle",{cx:x,cy:y,r:4.5},g);svg("path",{d:`M${x} ${y}L${x+8} ${y-7}M${x-5} ${y+5}L${x+5} ${y+5}`},g);
+ }else if(branch==="recon"){
+  svg("path",{d:`M${x-8} ${y}Q${x} ${y-8} ${x+8} ${y}Q${x} ${y+8} ${x-8} ${y}Z`},g);svg("circle",{cx:x,cy:y,r:2},g);
+ }else if(branch==="med"){
+  svg("path",{d:`M${x} ${y-7}V${y+7}M${x-7} ${y}H${x+7}`},g);
+ }else if(branch==="log"){
+  svg("path",{d:`M${x-7} ${y-5}H${x+7}M${x-7} ${y}H${x+7}M${x-7} ${y+5}H${x+7}`},g);
+ }else{
+  svg("path",{d:`M${x} ${y-8}L${x+2.5} ${y-2.5}L${x+8} ${y}L${x+2.5} ${y+2.5}L${x} ${y+8}L${x-2.5} ${y+2.5}L${x-8} ${y}L${x-2.5} ${y-2.5}Z`},g);
+ }
+}
 function drawUnit(u,time,g){
  const s=unitState(u,time),col=colors[u.faction],x=s.x,y=s.y;
  if(s.hidden)return;
   if(s.dead){
   if(!layers.losses)return;
-  svg("path",{d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},g);
-  svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},g);
-  if(layers.labels)label(g,x,y+24,u.name+" · 失能",8,"#ff8585");
+  const wreck=svg("g",{"data-unit-id":u.id,"data-unit-state":s.state},g);
+  const icon=svg("g",{"data-counter-icon":"unit-wreck","data-counter-x":x,"data-counter-y":y},wreck);
+  svg("path",{d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},icon);
+  svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},icon);
+  if(layers.labels)label(wreck,x,y+24*markerCounterScale(),u.name+" · 失能",8,"#ff8585");
   return;
  }
- const box=svg("g",{class:"unit"},g);
- const w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
- svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},box);
- label(box,x,y+4,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
- if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},box);
- if(s.state==="孤立"||s.state==="被包围"||s.state==="失去组织 / 被围")svg("circle",{cx:x,cy:y,r:21,fill:"none",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3"},box);
- if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17,y+3,"↙",12,"#e9c56c");
- if(s.surrendered)label(box,x+17,y-13,"投降",8,"#e0e5e8");
- if(s.escaped)label(box,x+17,y-13,"已逃离",8,"#e9c56c");
- if(layers.labels)label(box,x+15,y-13,u.name,8,"#d5e0e8","start");
+ const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
+ const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower},g);
+ const icon=svg("g",{"data-counter-icon":"unit","data-counter-x":x,"data-counter-y":y},box);
+ const k=markerCounterScale(),w=u.branch==="hq"?27:24,h=u.branch==="hq"?27:21,unitColor=s.surrendered?"#d6dce0":col;
+ svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:u.branch==="hq"?5:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox","stroke-width":u.branch==="hq"?2.4:1.8},icon);
+ svg("path",{d:`M${x-w/2+2} ${y-h/2-3}H${x+w/2-2}`,stroke:unitColor,"stroke-width":2.5},icon);
+ if(s.surrendered)label(box,x,y+4*k,"⚑",13,unitColor);
+ else if(s.escaped)label(box,x,y+4*k,"↗",13,unitColor);
+ else drawBranchGlyph(icon,x,y,u.branch,unitColor);
+ if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},icon);
+ if(s.suppressed){
+  svg("circle",{cx:x,cy:y,r:23,fill:"none",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"2 3"},icon);
+  label(box,x,y-24*k,"压制",8,"#f0d17c");
+ }
+ if(s.state==="孤立"||s.state==="被包围"||s.state==="失去组织 / 被围")svg("circle",{cx:x,cy:y,r:21,fill:"none",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3"},icon);
+ if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17*k,y+3*k,"↙",12,"#e9c56c");
+ if(s.surrendered)label(box,x+17*k,y-13*k,"投降",8,"#e0e5e8");
+ if(s.escaped)label(box,x+17*k,y-13*k,"已逃离",8,"#e9c56c");
+ if(layers.labels){
+  label(box,x+15*k,y-13*k,u.name,8,"#d5e0e8","start");
+  if(personnelLoss>=12)label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"%",7,"#e9c56c","start");
+ }
  box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u})});
  box.style.cursor="pointer";
 }
@@ -2681,8 +2874,10 @@ function selectItem(item){
    <div class="stat"><span>当前位置</span><b>${Math.round(s.x)}, ${Math.round(s.y)}</b></div>
    <div class="stat"><span>交战状态</span><b>${s.combat?"正在交战":"未处于交战状态"}</b></div>
    <div class="stat"><span>机动状态</span><b>${s.moving?"正在机动":isIntermission(t)?"战役停顿 / 整补":"停止机动"}</b></div>
+   <div class="stat"><span>估算人员减员</span><b class="${unitPersonnelLoss(u,t)>=30?"danger":"good"}">${unitPersonnelLoss(u,t)}%</b></div>
+   <div class="stat"><span>当前战斗力</span><b>${unitCombatPower(u,t)}%</b></div>
    <hr style="border:0;border-top:1px solid #263747">
-   <p>该标记代表一个战术编制单位，而非单名士兵。状态随战役时间轴确定性变化。</p>`;
+   <p>该标记代表一个战术编制单位，而非单名士兵。减员、战斗力和行动状态由同一战役时间轴确定性计算；前序设施损失会削弱后续补给与作战能力。</p>`;
   if(u.faction==="mil"&&u.branch==="hq"){
    const button=document.createElement("button");button.className="detail-action";button.textContent="进入敌军远征指挥部地图 →";button.addEventListener("click",openEnemyHQ);d.appendChild(button);
   }
@@ -2693,6 +2888,8 @@ function selectItem(item){
    <div class="stat"><span>设施编号</span><b>${f.id.toUpperCase()}</b></div>
    <div class="stat"><span>设施等级</span><b>${f.level||"一级"}</b></div>
    <div class="stat"><span>当前状态</span><b>${facilityState(f,t)}</b></div>
+   <div class="stat"><span>当前控制方</span><b>${facilityControl(f,t).label}</b></div>
+   <div class="stat"><span>战役节点</span><b>接敌 D+${facilityCampaign[f.id]?.contact??"—"} / 主战 D+${facilityCampaign[f.id]?.assault||"—"} / 结局 D+${facilityCampaign[f.id]?.finish??"—"}</b></div>
    <div class="stat"><span>示意坐标</span><b>${f.x}, ${f.y}</b></div>
    <hr style="border:0;border-top:1px solid #263747"><p>${f.desc}</p>
    <div class="tag">战役攻防记录</div>
@@ -2747,7 +2944,17 @@ function updateUI(){
  if(infoTime)infoTime.textContent=fmtDay(t);
  if(infoLoss)infoLoss.textContent=countDead(t);
  if(infoCombat)infoCombat.textContent=countCombat(t);
- $("eventline").textContent=ch.name+" —— "+ch.desc;
+ const inherited=[];
+ if(t>=44)inherited.push("核电站受损：能源与维修保障下降");
+ if(t>=47)inherited.push("工厂失守：重装备维修和补充能力下降");
+ if(t>=63)inherited.push("弹药库爆炸：炮兵与装甲弹药保障下降");
+ if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
+ const story=campaignNarrativeAt(t),locationCounts=campaignControlCounts(t);
+ $("eventline").textContent=ch.name+" ｜ "+story+
+  " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
+  " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
+  (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
+ $("eventline").title=ch.desc;
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
@@ -2785,29 +2992,159 @@ function drawLocalFireEffects(){
   "shipyard-interior":{from:75,to:83,events:[[75.4,340,300,"爆炸：船体维修区"],[77.1,700,420,"爆炸：总装大厅"],[79.2,900,560,"爆炸：动力车间"]]}
  };
  const profile=profiles[scene];
- if(!profile||t<profile.from||t>profile.to)return;
+ if(!profile||t<profile.from)return;
  const g=group(world,"local-fire-effects");
  profile.events.forEach((ev,i)=>{
   const [at,x,y,caption]=ev;
   if(t<at)return;
-  /* 已落地的弹坑持续保留，爆炸闪光只在短窗口内出现。 */
-  svg("ellipse",{cx:x,cy:y+7,rx:13+(i%3)*3,ry:6+(i%2)*2,fill:"#090d10",stroke:"#927b68","stroke-width":1,opacity:.78},g);
-  svg("path",{d:`M${x-9} ${y+4} l-7 -13 M${x+7} ${y+4} l9 -16 M${x} ${y+2} l1 -20`,stroke:"#9ba2a1","stroke-width":2,opacity:.6},g);
-  const age=t-at;
+  const age=t-at,rx=13+(i%3)*3,ry=6+(i%2)*2;
+  /* 命中记录是确定性的战场状态：回看时间轴会重建现场，后续章节也不会抹掉弹坑。 */
+  svg("ellipse",{"data-damage-id":scene+"-"+i,cx:x,cy:y+7,rx:rx+Math.min(age,8)*.55,ry:ry+Math.min(age,8)*.18,fill:"#090d10",stroke:"#927b68","stroke-width":1,opacity:.9},g);
+  svg("path",{d:`M${x-rx*.7} ${y+4} l-7 -13 M${x+rx*.5} ${y+4} l9 -16 M${x} ${y+2} l1 -20`,stroke:"#9ba2a1","stroke-width":2,opacity:.55},g);
+  /* 碎片与烧蚀痕迹持续存在，不随爆炸闪光结束而消失。 */
+  for(let j=0;j<3;j++){
+   const a=(i*1.7+j*2.1),dist=18+(j*9)+(i%2)*5;
+   const dx=Math.cos(a)*dist,dy=Math.sin(a)*dist*.55;
+   svg("path",{d:`M${x+dx-3} ${y+dy-2} l6 4`,stroke:j===1?"#c18a62":"#64717a","stroke-width":2,opacity:.55},g);
+  }
   if(age<.42){
    const k=1-age/.42;
-   svg("circle",{cx:x,cy:y,r:12+42*(1-k),fill:"#ff754d",opacity:.08+.28*k,stroke:"#ffb078","stroke-width":2, "stroke-opacity":k},g);
+   svg("circle",{cx:x,cy:y,r:12+42*(1-k),fill:"#ff754d",opacity:.08+.28*k,stroke:"#ffb078","stroke-width":2,"stroke-opacity":k},g);
    svg("path",{d:`M${x-5} ${y+8} L${x-18} ${y-24} M${x+4} ${y+8} L${x+20} ${y-20} M${x} ${y+5} L${x+2} ${y-32}`,stroke:"#ffd08a","stroke-width":2.5,opacity:k},g);
   }
-  if(age<1.4){
-   const k=1-age/1.4;
-   svg("circle",{cx:x-10,cy:y-12, r:10+16*(1-k),fill:"#9ba4a4",opacity:.10+.12*k},g);
-   svg("circle",{cx:x+9,cy:y-17,r:8+14*(1-k),fill:"#78878b",opacity:.10+.12*k},g);
+  /* 烟尘由浓转淡，持续一段时间；弹坑和碎片则永久保留在该时间点之后。 */
+  if(age<12){
+   const k=1-age/12;
+   svg("ellipse",{cx:x-10-age*1.2,cy:y-18-age*2.1,rx:11+age*1.5,ry:9+age*.9,fill:"#879195",opacity:.025+.12*k},g);
+   svg("ellipse",{cx:x+9+age*.8,cy:y-22-age*1.6,rx:9+age*1.2,ry:8+age*.8,fill:"#69777d",opacity:.02+.09*k},g);
   }
   label(g,x,y-31,caption,8,"#ffbd93");
  });
 }
 
+function drawOperationalAssets(time){
+ if(!layers.assets)return;
+ const g=group(world,"operational-assets");
+ function aircraft(x,y,angle,color,kind,name){
+  const v=svg("g",{"data-asset-type":kind,transform:"translate("+x+" "+y+") rotate("+angle+")"},g);
+  const d=kind==="bomber"?"M-24 0L-7 -5L-2 -18L3 -18L4 -5L23 0L4 5L3 18L-2 18L-7 5Z":"M-17 0L-5 -4L1 -13L5 -13L4 -4L17 0L4 4L5 13L1 13L-5 4Z";
+  svg("path",{d,fill:"#172631",stroke:color,"stroke-width":1.8},v);
+  svg("path",{d:"M-7 0H9",stroke:color,"stroke-width":1},v);
+  if(name)label(g,x,y-19,name,8,color);
+ }
+ function vessel(x,y,angle,color,type,name){
+  const v=svg("g",{"data-asset-type":type,transform:"translate("+x+" "+y+") rotate("+angle+")"},g);
+  svg("path",{d:"M-31 -7L21 -7L33 0L21 7L-31 7L-37 0Z",fill:"#172631",stroke:color,"stroke-width":2},v);
+  svg("rect",{x:-8,y:-13,width:16,height:6,fill:"#455e6b",stroke:color,"stroke-width":1},v);
+  svg("rect",{x:-3,y:-17,width:3,height:5,fill:"#82949b"},v);
+  svg("path",{d:"M-22 -10L-22 -15L-15 -15L-15 -10 M15 -10L15 -15L22 -15L22 -10",stroke:color,"stroke-width":1.4,fill:"none"},v);
+  svg("path",{d:"M-40 0L-52 -4M-40 0L-52 4",stroke:"#8ba6b5","stroke-width":1,opacity:.5},v);
+  label(g,x,y+21,name,8,color);
+ }
+ function train(progress,color,title,fire){
+  const route=[[230,610],[340,570],[455,525],[575,480],[700,430],[830,375]];
+  const p=pathPosition(route,progress),prev=pathPosition(route,Math.max(0,progress-.025));
+  const angle=Math.atan2(p[1]-prev[1],p[0]-prev[0])*180/Math.PI;
+  const v=svg("g",{"data-asset-type":"rail-artillery","data-progress":progress,transform:"translate("+p[0]+" "+p[1]+") rotate("+angle+")"},g);
+  svg("path",{d:"M-105 15H105",stroke:"#6b7880","stroke-width":2},v);
+  for(let i=0;i<5;i++){
+   const x=-76+i*36;
+   svg("rect",{x:x-15,y:-8,width:30,height:16,rx:2,fill:"#1c2b35",stroke:color,"stroke-width":1.7},v);
+   svg("circle",{cx:x-9,cy:10,r:3,fill:"#8d9ba1"},v);svg("circle",{cx:x+9,cy:10,r:3,fill:"#8d9ba1"},v);
+   if(i===0){svg("rect",{x:x-12,y:-15,width:24,height:8,fill:"#3d515c",stroke:color},v);svg("path",{d:"M"+(x-4)+" -14L"+(x+18)+" -22L"+(x+21)+" -19L"+(x-2)+" -11",fill:"#263b47",stroke:color,"stroke-width":1.5},v);}
+   else if(i===2||i===4){svg("path",{d:"M"+(x-9)+" -5L"+(x+5)+" -5L"+(x+19)+" -16L"+(x+23)+" -14L"+(x+11)+" -2L"+(x-9)+" -2Z",fill:"#263b47",stroke:color,"stroke-width":1.4},v);svg("circle",{cx:x,cy:-3,r:3,fill:color},v);}
+  }
+  label(g,p[0],p[1]-30,title,9,color);
+  if(fire){
+   svg("path",{d:"M"+(p[0]+20)+" "+(p[1]-22)+"q24 -30 58 -16",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"4 3",fill:"none"},g);
+   svg("circle",{cx:p[0]+80,cy:p[1]-38,r:9,fill:"#ff9a61",opacity:.25,stroke:"#ffb078"},g);
+   const target=time<50?[840,510]:[650,590],start=time<50?42:92;
+   for(let i=0;i<3;i++){
+    const flight=((time-start+i*.62)%2.1)/2.1;
+    const sx=p[0]+30,sy=p[1]-24,ex=target[0]+(i-1)*28,ey=target[1]+(i-1)*17;
+    const bx=mix(sx,ex,flight),by=mix(sy,ey,flight)-Math.sin(flight*Math.PI)*95;
+    svg("circle",{cx:bx,cy:by,r:3.2,fill:"#ffe2a1",stroke:"#fff3ce","stroke-width":.8},g);
+    svg("path",{d:"M"+(bx-12)+" "+(by+5)+"L"+bx+" "+by,stroke:"#e9c56c","stroke-width":1.5,opacity:.8},g);
+    if(flight>.91)svg("circle",{cx:ex,cy:ey,r:7+flight*3,fill:"#ff9a61",opacity:.16,stroke:"#ffc27c"},g);
+   }
+  }
+ }
+ if(time>=14&&time<=29){
+  const p=clamp((time-14)/12,0,1),q=pathPosition([[1160,70],[980,75],[790,95],[600,125],[430,175]],p);
+  aircraft(q[0],q[1],-12,"#ff777d","bomber","敌军舰载攻击机");
+  if(time>=16){const a=pathPosition([[80,370],[200,340],[350,300],[500,255]],clamp((time-16)/9,0,1));aircraft(a[0],a[1],-12,"#48aaff","fighter","AMOS 截击机");}
+  if(time>=18){const a=pathPosition([[1050,20],[900,80],[760,130],[620,180]],clamp((time-18)/8,0,1));aircraft(a[0],a[1],-20,"#d59aff","transport","敌军空降运输机");}
+ }
+ if(time>=70&&time<=84){
+  const p=clamp((time-70)/13,0,1);
+  vessel(mix(1170,990,p),mix(100,190,p),-20,"#48aaff","destroyer","AMOS 护卫舰编队");
+  vessel(mix(1190,1080,p),mix(220,260,p),-8,"#48aaff","patrol","AMOS 巡逻舰");
+  vessel(mix(1140,1050,p),mix(350,330,p),-10,"#ff6268","landing-ship","敌军两栖攻击舰");
+  vessel(mix(1090,1120,p),mix(420,380,p),-12,"#c17aff","support-ship","Origin 海上支援舰");
+  if(time>=75){const k=clamp((time-75)/7,0,1);aircraft(mix(1120,900,k),mix(90,240,k),-25,"#48aaff","fighter","AMOS 舰载机掩护");}
+ }
+ if(time>=37&&time<=53)train(clamp((time-37)/15,0,1),"#e9c56c","AMOS 重型铁路炮列车",time>=42&&time<=49);
+ if(time>=87&&time<=105)train(clamp((time-87)/18,0,1),"#48aaff","狼牙峰反攻炮列车",time>=92&&time<=101);
+ if(time>=40&&time<=50){
+  const k=clamp((time-40)/10,0,1);
+  [[810,470],[845,510],[785,535]].forEach((p,i)=>{const x=p[0],y=p[1];svg("path",{d:"M"+(x-12)+" "+(y-5)+"q22 -25 45 -12",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3",fill:"none",opacity:k});if(k>.5)svg("circle",{cx:x,cy:y,r:5+4*k,fill:"#e9c56c",opacity:.12,stroke:"#f5ce82"},g);});
+ }
+}
+/* ======================================================
+   持续性战场环境：设施起火、烟柱与残骸
+   所有效果由战役时间确定性重建，不改变单位状态或控制权。
+====================================================== */
+function drawEnvironmentalAftermath(time){
+ if(scene!=="strategic")return;
+ const g=group(world,"environmental-aftermath");
+ function burningSite(x,y,level,id){
+  if(level<=0)return;
+  const fire=svg("g",{"data-aftermath":id,"data-fire-level":level},g);
+  svg("ellipse",{cx:x,cy:y+10,rx:23+level*8,ry:10+level*3,fill:"#080b0d",opacity:.72},fire);
+  for(let i=0;i<5;i++){
+   const phase=time*1.7+i*1.31+(id.length%5);
+   const dx=Math.sin(phase)*((i%3)*5+3);
+   const rise=(phase*7)%22;
+   const height=15+(i%3)*5+level*3;
+   const width=4+(i%2)*2;
+   const d=`M${x+dx-width} ${y+8-rise} Q${x+dx-width*1.7} ${y-rise-height*.55} ${x+dx} ${y-rise-height} Q${x+dx+width*1.6} ${y-rise-height*.48} ${x+dx+width} ${y+8-rise} Z`;
+   svg("path",{d,fill:i%2?"#e46b3f":"#ffad55",stroke:"#ffd08a","stroke-width":.8,opacity:.55+((Math.sin(phase)+1)*.16)},fire);
+  }
+  for(let i=0;i<6;i++){
+   const age=(time*1.9+i*3.7)%22;
+   const drift=Math.sin(time*.22+i*1.7)*8+age*.55;
+   const radius=5+age*.72+(i%2)*2;
+   const opacity=(.16*(1-age/22))*(level>=2?1:.72);
+   svg("ellipse",{cx:x+drift+(i%3-1)*7,cy:y-22-age*2.1,rx:radius,ry:radius*.72,fill:i%2?"#78848a":"#9ba3a4",opacity},fire);
+  }
+  svg("path",{d:`M${x-22} ${y+5} l-12 8 M${x+17} ${y+6} l15 9 M${x+2} ${y+8} l-3 12`,stroke:"#6e6258","stroke-width":2,opacity:.7},fire);
+ }
+ function smolderingSite(x,y,id){
+  const residue=svg("g",{"data-aftermath-residue":id},g);
+  svg("ellipse",{cx:x,cy:y+10,rx:38,ry:13,fill:"#080b0d",opacity:.68},residue);
+  for(let i=0;i<5;i++){
+   const age=(time*.72+i*4.1)%24;
+   const drift=Math.sin(time*.12+i*1.9)*11+age*.42;
+   const radius=5+age*.65;
+   svg("ellipse",{cx:x+drift+(i%3-1)*8,cy:y-12-age*1.65,rx:radius,ry:radius*.7,fill:"#858e91",opacity:.13*(1-age/24)},residue);
+  }
+  svg("path",{d:`M${x-25} ${y+5} l-13 10 M${x+20} ${y+7} l16 9`,stroke:"#665e57","stroke-width":2,opacity:.65},residue);
+ }
+ if(time>=31&&time<58){
+  const level=time<34?3:time<43?2:1;
+  burningSite(1065,470,level,"fuel-reserve");
+ }else if(time>=58&&time<94)smolderingSite(1065,470,"fuel-reserve");
+ if(time>=47&&time<61)burningSite(840,530,time<53?2:1,"factory-complex");
+ else if(time>=61&&time<82)smolderingSite(840,530,"factory-complex");
+ if(time>=76&&time<88){
+  burningSite(955,235,time<82?2:1,"shipyard-drydock");
+  burningSite(985,250,time<82?2:1,"shipyard-engineering");
+ }else if(time>=88&&time<108){
+  smolderingSite(955,235,"shipyard-drydock");
+  smolderingSite(985,250,"shipyard-engineering");
+ }
+}
+ 
 function render(){
  world.replaceChildren();
 
@@ -2815,12 +3152,16 @@ function render(){
   safeMapLayer("基地地形",()=>drawBase());
   safeMapLayer("地理标注",()=>drawTerrain());
   safeMapLayer("防御阵地",()=>drawDefenses(t));
+  safeMapLayer("前线阵地控制权",()=>drawFrontControl(t));
   safeMapLayer("障碍物",()=>drawObstacles(t));
   safeMapLayer("部队路线",()=>drawRoutes(t));
   safeMapLayer("交战区域",()=>drawCombat(t));
   safeMapLayer("海上登陆编队",()=>drawLandingFleet(t));
    safeMapLayer("联合火力支援",()=>drawCombinedSupport(t));
+  safeMapLayer("海空力量与铁路炮兵",()=>drawOperationalAssets(t));
   safeMapLayer("战场损毁",()=>drawDamage(t));
+  safeMapLayer("持续燃烧与环境烟尘",()=>drawEnvironmentalAftermath(t));
+  safeMapLayer("战略设施控制权",()=>drawFacilityControl(t));
   safeMapLayer("作战单位",()=>drawUnits(t));
   safeMapLayer("返航舰队",()=>drawFleetReturn(t));
   safeMapLayer("战役停顿标记",()=>drawPauseMarker(t));
@@ -2860,14 +3201,39 @@ function render(){
 /* ======================================================
    时间轴
 ====================================================== */
-function setTime(value){
+function playBattleCue(kind){
+ if(!soundEnabled||!battleAudio)return;
+ try{
+  const ctx=battleAudio,now=ctx.currentTime;
+  const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+  const profile=kind==="air"?[240,95,.28,.018,"triangle"]:kind==="naval"?[150,65,.34,.025,"sawtooth"]:kind==="impact"?[105,42,.42,.055,"sine"]:[78,31,.62,.07,"sawtooth"];
+  osc.type=profile[4];osc.frequency.setValueAtTime(profile[0],now);osc.frequency.exponentialRampToValueAtTime(profile[1],now+profile[2]);
+  filter.type="lowpass";filter.frequency.setValueAtTime(kind==="air"?850:420,now);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(profile[3],now+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+profile[2]);
+  osc.connect(filter);
+  if(kind!=="air"){
+   const duration=profile[2],buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate),samples=buffer.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(1-i/samples.length);
+   const noise=ctx.createBufferSource();noise.buffer=buffer;noise.connect(filter);noise.start(now);noise.stop(now+duration);
+  }
+  filter.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+profile[2]+.03);
+ }catch(e){}
+}
+function updateBattleAudio(oldTime,newTime){
+ if(!soundEnabled||newTime<=oldTime)return;
+ const cues=[[16,"air"],[18,"impact"],[22,"impact"],[31,"impact"],[40,"artillery"],[45,"artillery"],[47,"impact"],[56,"artillery"],[59,"artillery"],[63,"impact"],[72,"naval"],[76,"naval"],[82,"impact"],[92,"artillery"],[98,"artillery"],[108,"impact"]];
+ for(const cue of cues)if(oldTime<cue[0]&&newTime>=cue[0])playBattleCue(cue[1]);
+}
+function setTime(value,source="manual"){
+ const previous=t;
  t=clamp(value,0,120);
+ if(source==="playback")updateBattleAudio(previous,t);
  render();
  const ch=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
  if(Math.abs(t-ch.t)<.15)toast(ch.name);
 }
 function stopPlayback(){
- playing=false;last=0;
+ playing=false;last=0;playbackAccumulator=0;
  if(raf)cancelAnimationFrame(raf);
  raf=0;
  $("play").textContent="▶ 播放";
@@ -2883,9 +3249,13 @@ function animate(now){
  if(!last)last=now;
  const dt=Math.min((now-last)/1000,.1);
  last=now;
- const selectedSpeed=Number($("speed").value);
- const viewRate=scenePlaybackRate();
- setTime(t+dt*selectedSpeed*.85*viewRate);
+ playbackAccumulator+=dt;
+ /* 复杂 SVG 战场以 30fps 更新即可；降低手机端重复建节点的负担。 */
+ if(playbackAccumulator>=1/30){
+  const elapsed=playbackAccumulator;playbackAccumulator=0;
+  const selectedSpeed=Number($("speed").value),viewRate=scenePlaybackRate();
+  setTime(t+elapsed*selectedSpeed*.85*viewRate,"playback");
+ }
  if(t>=120){stopPlayback();return}
  raf=requestAnimationFrame(animate);
 }
@@ -2893,7 +3263,7 @@ function playToggle(){
  if(playing)stopPlayback();
  else{
   if(t>=120)setTime(0);
-  playing=true;last=0;
+  playing=true;last=0;playbackAccumulator=0;
   $("play").textContent="Ⅱ 暂停";
   raf=requestAnimationFrame(animate);
  }
@@ -2906,6 +3276,21 @@ chapters.forEach(c=>{
  $("chapterbar").appendChild(button);
 });
 $("play").addEventListener("click",playToggle);
+$("soundToggle").addEventListener("click",async()=>{
+ soundEnabled=!soundEnabled;
+ if(soundEnabled){
+  const AudioCtor=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtor){soundEnabled=false;toast("当前浏览器不支持战场音效");}
+  else{
+   try{if(!battleAudio)battleAudio=new AudioCtor();if(battleAudio.state==="suspended")await battleAudio.resume();}
+   catch(e){soundEnabled=false;toast("音效初始化失败");}
+  }
+ }
+ if(!soundEnabled&&battleAudio&&battleAudio.state==="running"){try{await battleAudio.suspend();}catch(e){}}
+ $("soundToggle").textContent="音效："+(soundEnabled?"开":"关");
+ $("soundToggle").setAttribute("aria-pressed",String(soundEnabled));
+ if(soundEnabled)toast("战场音效已开启 · 播放战役时触发");
+});
 $("range").addEventListener("input",e=>{stopPlayback();setTime(Number(e.target.value)/10)});
 $("prev").addEventListener("click",()=>{
  stopPlayback();

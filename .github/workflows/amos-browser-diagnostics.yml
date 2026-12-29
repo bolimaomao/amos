@@ -101,7 +101,15 @@ jobs:
                 await page.waitForTimeout(350);
                 const inner=await page.evaluate(()=>{const w=document.querySelector('#world'),b=w.getBBox();return {label:document.querySelector('#maplabel').textContent,children:w.childElementCount,bbox:{x:b.x,y:b.y,width:b.width,height:b.height},command:[...w.querySelectorAll('text')].map(x=>x.textContent).find(x=>x.includes('FACTORY INTERNAL'))||null};});
                 await page.screenshot({path:'diagnostics/'+vp.name+'-factory-interior.png',fullPage:true});
-                factoryTest={outer,inner};
+                /* Phase 2 regression: impacts remain after the bombardment window and at later campaign dates. */
+                await page.locator('#range').evaluate(el=>{el.value='560';el.dispatchEvent(new Event('input',{bubbles:true}));});
+                await page.waitForTimeout(200);
+                const damageAtEnd=await page.locator('#world [data-damage-id]').count();
+                await page.locator('#range').evaluate(el=>{el.value='1200';el.dispatchEvent(new Event('input',{bubbles:true}));});
+                await page.waitForTimeout(200);
+                const damageLater=await page.locator('#world [data-damage-id]').count();
+                if(damageAtEnd<2||damageLater!==damageAtEnd)throw new Error(vp.name+' factory impact damage did not persist: '+JSON.stringify({damageAtEnd,damageLater}));
+                factoryTest={outer,inner,damageAtEnd,damageLater};
                 for(const [name,v] of [['exterior',outer],['interior',inner]]){
                   if(!v.label.includes('HEAVY INDUSTRIAL')||v.children<1||v.bbox.width<500||v.bbox.height<300||!v.command)throw new Error(vp.name+' factory '+name+' map failed to render: '+JSON.stringify(v));
                 }
@@ -133,8 +141,145 @@ jobs:
               if(!initial.worldChildren) throw new Error(vp.name+' initial map did not render');
               if(!drag||drag.before===drag.after) throw new Error(vp.name+' strategic map drag did not move');
               if(!localFacility||!localFacility.label.includes('LOCAL TACTICAL MAP')) throw new Error(vp.name+' facility tactical map did not open');
-              if(localFacility.before===localFacility.after) throw new Error(vp.name+' facility map drag did not move');
-              results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,errors});
+              if(localFacility.children<1||!localFacility.viewBox) throw new Error(vp.name+' facility tactical map failed after navigation');
+
+              /* Return to the strategic map for deterministic Phase 2 state-engine regressions. */
+              await page.locator('#sceneBreadcrumb button').first().click({force:true});
+              await page.waitForTimeout(180);
+              const setT=async value=>{await page.locator('#range').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},Math.round(value*10));await page.waitForTimeout(100);};
+              await setT(11.1);
+              const suppressed=page.locator('#world [data-unit-id="U-001"]');
+              const suppressionStart=await suppressed.getAttribute('data-suppressed');
+              const suppressedBox1=await suppressed.boundingBox();
+              await setT(11.4);
+              const suppressedBox2=await page.locator('#world [data-unit-id="U-001"]').boundingBox();
+              await setT(12);
+              const suppressionEnded=await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-suppressed');
+              if(suppressionStart!=='true'||suppressionEnded!=='false'||!suppressedBox1||!suppressedBox2||
+                Math.abs(suppressedBox1.x-suppressedBox2.x)>.2||Math.abs(suppressedBox1.y-suppressedBox2.y)>.2)
+                throw new Error(vp.name+' suppression pause/resume regression failed: '+JSON.stringify({suppressionStart,suppressedBox1,suppressedBox2,suppressionEnded}));
+
+              await setT(27.2);
+              const retreat1=await page.locator('#world [data-unit-id="U-001"]').evaluate(el=>({state:el.getAttribute('data-unit-state'),box:el.getBBox().x}));
+              await setT(28.2);
+              const retreat2=await page.locator('#world [data-unit-id="U-001"]').evaluate(el=>({state:el.getAttribute('data-unit-state'),box:el.getBBox().x}));
+              if(!retreat1.state.includes('撤退')||!retreat2.state.includes('撤退')||Math.abs(retreat1.box-retreat2.box)<1)
+                throw new Error(vp.name+' retreat movement regression failed: '+JSON.stringify({retreat1,retreat2}));
+
+              await setT(12);
+              const strengthEarly=Number(await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-personnel-loss'));
+              await setT(35);
+              const strengthLate=Number(await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-personnel-loss'));
+              if(!(strengthLate>=strengthEarly&&strengthLate>0))throw new Error(vp.name+' personnel loss did not accumulate: '+JSON.stringify({strengthEarly,strengthLate}));
+              await setT(30);
+              const deadAt30=await page.locator('#world [data-unit-id="U-002"]').count();
+              await setT(100);
+              const deadAt100=await page.locator('#world [data-unit-id="U-002"]').count();
+              if(deadAt30!==1||deadAt100!==1)throw new Error(vp.name+' destroyed unit disappeared or resurrected: '+JSON.stringify({deadAt30,deadAt100}));
+
+              await setT(20);
+              const northOwnerEarly=await page.locator('#world [data-control-site="北岸观察哨"]').getAttribute('data-control-owner');
+              await setT(30);
+              const northOwnerLate=await page.locator('#world [data-control-site="北岸观察哨"]').getAttribute('data-control-owner');
+              if(northOwnerEarly!=='amos'||northOwnerLate!=='mil')throw new Error(vp.name+' frontline ownership transition failed: '+JSON.stringify({northOwnerEarly,northOwnerLate}));
+
+              const owners={};
+              for(const [facility,time] of [['factory',40],['factory',48],['ammo',60],['ammo',63],['shipyard',80],['shipyard',82]]){
+                await setT(time);
+                owners[facility+'-'+time]=await page.locator('#world [data-control-facility="'+facility+'"]').getAttribute('data-control-owner');
+              }
+              if(owners['factory-40']!=='amos'||owners['factory-48']!=='mil'||owners['ammo-60']!=='contested'||
+                owners['ammo-63']!=='destroyed'||owners['shipyard-80']!=='contested'||owners['shipyard-82']!=='mil')
+                throw new Error(vp.name+' facility ownership timeline failed: '+JSON.stringify(owners));
+
+              const inheritedPower={};
+              for(const time of [43,48,64,83]){
+                await setT(time);
+                inheritedPower[time]=Number(await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-combat-power'));
+              }
+              if(!(inheritedPower[43]>=inheritedPower[48]&&inheritedPower[48]>=inheritedPower[64]&&inheritedPower[64]>=inheritedPower[83]))
+                throw new Error(vp.name+' campaign inheritance did not reduce later combat power: '+JSON.stringify(inheritedPower));
+
+              /* Phase 3: every strategic location has an explicit final fate and ownership. */
+              await setT(120);
+              const finalLocations=await page.locator('#world [data-control-facility]').evaluateAll(nodes=>
+                Object.fromEntries(nodes.map(n=>[n.getAttribute('data-control-facility'),n.getAttribute('data-control-owner')])));
+              const locationMarkers=await page.locator('#world [data-facility-id]').count();
+              const expectedLocations={ammo:'destroyed',factory:'mil',shipyard:'mil',power:'amos',airbase:'amos',fuel:'amos',
+                logistics:'mil',radar:'amos',medical:'amos',water:'amos',maintenance:'amos',research:'amos',
+                residential:'amos',food:'amos',heating:'amos',rescue:'amos',icebreaker:'mil',materials:'amos'};
+              if(locationMarkers!==18||Object.keys(finalLocations).length!==18||
+                !Object.keys(expectedLocations).every(key=>finalLocations[key]===expectedLocations[key]))
+                throw new Error(vp.name+' final strategic location fates mismatch: '+JSON.stringify({locationMarkers,finalLocations}));
+              const finalNarrative=await page.locator('#eventline').textContent();
+              if(!finalNarrative.includes('最终结局')||!finalNarrative.includes('AMOS控制'))
+                throw new Error(vp.name+' campaign final narrative missing: '+finalNarrative);
+
+              /* Phase 4: differentiated branch glyphs, aircraft, warships and rail artillery. */
+              await setT(20);
+              const branchGlyphs=await page.locator('#world [data-branch-glyph]').count();
+              const aircraftCount=await page.locator('#world [data-asset-type="fighter"],#world [data-asset-type="bomber"],#world [data-asset-type="transport"]').count();
+              if(branchGlyphs<20||aircraftCount<2)
+                throw new Error(vp.name+' Phase 4 unit/aircraft symbols missing: '+JSON.stringify({branchGlyphs,aircraftCount}));
+              await setT(43);
+              const railgunEarly=await page.locator('#world [data-asset-type="rail-artillery"]').count();
+              if(railgunEarly!==1)throw new Error(vp.name+' early rail artillery train missing');
+              await setT(74);
+              const navalCount=await page.locator('#world [data-asset-type="destroyer"],#world [data-asset-type="patrol"],#world [data-asset-type="landing-ship"],#world [data-asset-type="support-ship"]').count();
+              if(navalCount!==4)throw new Error(vp.name+' naval task force missing: '+navalCount);
+              await setT(94);
+              const railgunLate=await page.locator('#world [data-asset-type="rail-artillery"]').count();
+              if(railgunLate!==1)throw new Error(vp.name+' counteroffensive rail artillery train missing');
+              /* Phase 4: deterministic facility fires and lingering smoke residue. */
+              await setT(32);
+              const fuelFire=await page.locator('#world [data-aftermath="fuel-reserve"]').count();
+              await setT(60);
+              const fuelResidue=await page.locator('#world [data-aftermath-residue="fuel-reserve"]').count();
+              await setT(50);
+              const factoryFire=await page.locator('#world [data-aftermath="factory-complex"]').count();
+              await setT(70);
+              const factoryResidue=await page.locator('#world [data-aftermath-residue="factory-complex"]').count();
+              await setT(80);
+              const shipyardFire=await page.locator('#world [data-aftermath="shipyard-drydock"],#world [data-aftermath="shipyard-engineering"]').count();
+              await setT(95);
+              const shipyardResidue=await page.locator('#world [data-aftermath-residue="shipyard-drydock"],#world [data-aftermath-residue="shipyard-engineering"]').count();
+              await setT(70);
+              const residueBefore=await page.locator('#world [data-aftermath-residue="factory-complex"]').count();
+              await setT(50);
+              await setT(70);
+              const residueAfter=await page.locator('#world [data-aftermath-residue="factory-complex"]').count();
+              if(fuelFire!==1||fuelResidue!==1||factoryFire!==1||factoryResidue!==1||
+                shipyardFire!==2||shipyardResidue!==2||residueBefore!==residueAfter)
+                throw new Error(vp.name+' persistent environmental aftermath regression failed: '+JSON.stringify({
+                  fuelFire,fuelResidue,factoryFire,factoryResidue,shipyardFire,shipyardResidue,residueBefore,residueAfter}));
+              await page.locator('#soundToggle').click({force:true});
+              const soundOn=await page.locator('#soundToggle').getAttribute('aria-pressed');
+              await page.locator('#soundToggle').click({force:true});
+              const soundOff=await page.locator('#soundToggle').getAttribute('aria-pressed');
+              if(soundOn!=='true'||soundOff!=='false')throw new Error(vp.name+' sound toggle failed');
+              await setT(120);
+
+              await page.locator('#resetView').click({force:true});
+              const labelBefore=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
+              const iconBefore=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
+              await page.locator('#zoomIn').click({force:true});
+              const labelAfter=await page.locator('#world text[data-counter-scaled]').first().getAttribute('transform');
+              const iconAfter=await page.locator('#world [data-counter-icon]').first().getAttribute('transform');
+              const factor=t=>Number((t||'').match(/scale\(([^)]+)\)/)?.[1]||NaN);
+              const zoomFactor=1/Math.pow(1.2,1.5);
+              if(Math.abs(factor(labelBefore)-1)>.001||Math.abs(factor(labelAfter)-zoomFactor)>.001||
+                Math.abs(factor(iconBefore)-1)>.001||Math.abs(factor(iconAfter)-zoomFactor)>.001)
+                throw new Error(vp.name+' inverse zoom marker scaling failed: '+JSON.stringify({labelBefore,labelAfter,iconBefore,iconAfter}));
+
+              await page.locator('#world [data-facility-id="research"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              const facilityDetail=await page.locator('#detail').textContent();
+              if(!facilityDetail.includes('当前控制方')||!facilityDetail.includes('地下样本库封存保全'))
+                throw new Error(vp.name+' facility fate detail missing: '+facilityDetail);
+
+              results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
+                phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
+                  northOwnerEarly,northOwnerLate,owners,inheritedPower},
+                phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
