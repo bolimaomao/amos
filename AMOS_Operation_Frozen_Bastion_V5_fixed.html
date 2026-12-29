@@ -487,7 +487,7 @@ const campaignNavigationDays=[...new Set([
 window.__amosCampaignTimeDiagnostics=Object.freeze({
  campaignDayFromLegacy,legacyFromCampaignDay,
  anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases,navigationDays:campaignNavigationDays,
- operationAtDay:campaignOperationAtDay,facilityMilestones(){return Object.fromEntries(Object.entries(facilityCampaign).map(([id,c])=>[id,{contact:c.contact?campaignDayFromLegacy(c.contact):null,assault:c.assault?campaignDayFromLegacy(c.assault):null,finish:c.finish?campaignDayFromLegacy(c.finish):null}]))},
+ operationAtDay:campaignOperationAtDay,setLegacyTimeForDiagnostics(value){setTime(value,"diagnostic");},facilityMilestones(){return Object.fromEntries(Object.entries(facilityCampaign).map(([id,c])=>[id,{contact:c.contact?campaignDayFromLegacy(c.contact):null,assault:c.assault?campaignDayFromLegacy(c.assault):null,finish:c.finish?campaignDayFromLegacy(c.finish):null}]))},
  snapshot(day){
   const legacy=legacyFromCampaignDay(day);
   return {day,legacy,operation:campaignOperationAtDay(day).title,
