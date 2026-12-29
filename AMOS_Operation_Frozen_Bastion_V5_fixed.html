@@ -1278,7 +1278,7 @@ function drawCombinedSupport(time){
  if(time>=27&&time<=32){
   const k=clamp((time-27)/3,0,1);
   [[1010,430],[1040,455],[1065,470]].forEach((q,i)=>impact(q[0],q[1],k*.65,"#e9c56c"));
-  label(g,1065,410,"Origin远程火力 · 燃料管廊遭打击","#e9c56c");
+  label(g,1065,410,"Origin远程火力 · 燃料管廊遭打击",9,"#e9c56c");
  }
  if(time>=38&&time<=50){
   const targets=time<44?[[770,380],[650,470],[700,390]]:[[840,530],[840,500],[790,485]];
