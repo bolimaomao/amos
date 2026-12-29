@@ -2924,9 +2924,11 @@ function updateUI(){
  if(t>=63)inherited.push("弹药库爆炸：炮兵与装甲弹药保障下降");
  if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
  const story=campaignNarrativeAt(t),locationCounts=campaignControlCounts(t);
- $("eventline").textContent=ch.name+" —— "+ch.desc+
-  (inherited.length?" ｜ 战役继承影响："+inherited.join("；"):"")+
-  " ｜ "+story+" ｜ 战区设施态势：AMOS控制 "+locationCounts.amos+" 处 / 争夺 "+locationCounts.contested+" 处 / 敌军控制 "+locationCounts.mil+" 处 / 毁灭 "+locationCounts.destroyed+" 处";
+ $("eventline").textContent=ch.name+" ｜ "+story+
+  " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
+  " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
+  (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
+ $("eventline").title=ch.desc;
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
