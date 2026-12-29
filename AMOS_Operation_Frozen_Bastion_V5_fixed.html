@@ -482,7 +482,14 @@ function campaignOperationAtDay(day){return [...campaignOperations].reverse().fi
 /* Read-only diagnostics hook used by the automated browser acceptance suite. */
 window.__amosCampaignTimeDiagnostics=Object.freeze({
  campaignDayFromLegacy,legacyFromCampaignDay,
- anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases
+ anchors:campaignTimeAnchors,operations:campaignOperations,phases:campaignPhases,
+ operationAtDay:campaignOperationAtDay,
+ snapshot(day){
+  const legacy=legacyFromCampaignDay(day);
+  return {day,legacy,operation:campaignOperationAtDay(day).title,
+   dead:countDead(legacy),combat:countCombat(legacy),
+   facilities:campaignControlCounts(legacy)};
+ }
 });
 
 const intermissions=[
@@ -3266,7 +3273,7 @@ function updateUI(){
  if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
  const story=campaignNarrativeAt(t),locationCounts=campaignControlCounts(t);
  const campaignDay=campaignDayFromLegacy(t),phase=campaignPhaseAtDay(campaignDay),operation=campaignOperationAtDay(campaignDay);
- $("eventline").textContent="【"+phase.name+"】 "+operation.title+" ｜ "+chapterSummary+" ｜ "+story+
+ $("eventline").textContent="【"+phase.name+"】 "+operation.title+" · "+operation.area+" · "+operation.effect+" ｜ "+chapterSummary+" ｜ "+story+
   " ｜ 设施态势：AMOS控制 "+locationCounts.amos+" / 争夺 "+locationCounts.contested+
   " / 敌军控制 "+locationCounts.mil+" / 毁灭 "+locationCounts.destroyed+
   (inherited.length?" ｜ 战役继承："+inherited.join("；"):"");
