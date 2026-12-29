@@ -1470,6 +1470,7 @@ function drawStrategicUnitClusters(time,parent){
   /* Faction color distinguishes the formation; its number remains the only strategic-scale text. */
   node.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
+   if(region)focus(region.center[0],region.center[1],1.48);
    selectItem({kind:"formation",data:{region:region?.name||b.region,faction:b.faction,units:b.units,alive:b.alive,dead:b.dead}});
   });
  });
