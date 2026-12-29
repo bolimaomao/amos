@@ -74,3 +74,20 @@ Draft review: https://github.com/bolimaomao/amos/pull/3
 - Updated the browser workflow to use D+ calendar values and test the 0→D+1 / 120→D+210 mapping, all anchor round-trips, six phase ranges, and 25 operations.
 
 **Important limitation:** the reversible adapter still exists because V5's battle-state rules are authored against its original 0–120 scenario clock. Step 3 is not complete until every relevant old/new event relationship has been reconciled and the new operation records produce observable, deterministic campaign state changes. Steps 4–7 will bind movement, combat, logistics and consequences to this campaign schedule. This milestone must not be represented as a finished 210-day simulation.
+
+
+## Second implementation milestone — operational record depth
+
+- Replaced generated placeholder causes/actions with 25 individually authored records. Each now has a distinct campaign day, operational area, participating formations, causal trigger, concrete action, result and stated battlefield consequence.
+- The current timeline strip now surfaces the operation's area and consequence directly, so mobile users are not dependent on desktop hover tooltips to understand what is happening. The full cause / forces / action / result / effect record remains available in the event-line detail tooltip.
+- Previous / next navigation now traverses the combined set of V5 headline chapter dates and intermediate operation dates, deduplicating shared dates. It no longer skips all 25 intermediate operations.
+- Expanded the read-only test diagnostics with campaign-state snapshots at seven representative dates.
+
+### New acceptance coverage
+- All 25 operational records must be strictly ordered and contain complete location, force, cause, action, result and effect fields.
+- The six phase windows must be contiguous and cover D+1 through D+210.
+- Campaign-state snapshots at D+1, 30, 65, 105, 145, 180 and 210 must be identical when sampled in forward and reverse order.
+- Previous / next navigation must move from D+1 to the first intermediate event (D+4), then return to D+1.
+- D+150 must visibly show its operation title, multi-axis area and concrete campaign effect.
+
+Browser validation for this milestone is running in GitHub Actions run [52595109975](https://github.com/bolimaomao/amos/actions/runs/52595109975). Do not mark this milestone validated until the job completes successfully.
