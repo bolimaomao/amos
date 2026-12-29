@@ -15,6 +15,24 @@ Base: `phase-5-map-visual-hierarchy` (no changes to `main`)
 | D+146–D+180 | General counteroffensive and multi-front changes | Several coordinated axes, screening forces, armor/infantry/artillery cooperation, enemy withdrawals and counterattacks |
 | D+181–D+210 | Final decisive battles and campaign conclusion | Final defensive belts, command-and-control contest, encirclement/relief attempts, decisive assault, surrender/escape/resistance and post-battle stabilization |
 
+## Canonical campaign-day migration map
+
+V5 currently has a scenario clock from 0 to 120. Its `fmtDay(v) = floor(v * 38)` display is not a valid campaign calendar. The new timeline uses D+1 through D+210 as the user-facing and event-scheduling calendar.
+
+To preserve V5's deterministic state rules while they are migrated in later steps, the first timeline implementation will use an explicit, reversible compatibility adapter. This is a migration bridge, not permission to leave two undocumented clocks in the finished V6. Each old time point must map to exactly one campaign day and each campaign day must map back to one old scenario position. All new events are authored directly in campaign days. The bridge and its remaining dependencies must be documented and tested; later state-system steps will progressively remove legacy-time dependencies.
+
+| V5 scenario clock | Campaign calendar | Operational period |
+|---:|---:|---|
+| 0 | D+1 | Opening deployment |
+| 22 | D+30 | Landing / outer-line collapse |
+| 50 | D+65 | Defense in depth / facility battles |
+| 68 | D+105 | Attrition front begins |
+| 88 | D+145 | Counteroffensive preparation |
+| 104 | D+180 | General counteroffensive |
+| 120 | D+210 | Final decisive battle / campaign end |
+
+Between anchors, mapping is linear and reversible. The duplicate V5 event timestamp at t=22 remains a simultaneous pair of separately listed events; it must not be silently overwritten. Existing facility outcome thresholds are not shifted independently from the scenario clock.
+
 ## Step 3 engineering sequence
 
 1. Establish a single, explicit D+ campaign-day scale and a reversible compatibility mapping for the V5 0–120 scenario clock. Do not change only the range maximum or the date formatter.
