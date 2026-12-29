@@ -1062,23 +1062,33 @@ function unitState(u,time,freezeDead=true){
   state=time<97?"预备队集结 / 向出发地域靠拢":time<depart?"完成集结 / 等待投入":time<arrival?"预备队投入战场 / 沿内陆路线推进":time<120?"抵达指挥区外围 / 展开攻坚阵地":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
- if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route){
+ if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route&&u.moveStart<35){
   const id=Number(String(u.id).replace("U-",""))||1;
-  const landAt=Math.max(3,u.moveStart-2.4+(id%3)*.22),landEnd=landAt+1.55,advanceEnd=landEnd+2.6;
   const east=u.x>900;
   const beach=east?[1080,clamp(u.y,185,430)+(id%3-1)*13]:[clamp(u.x,105,1080),112+(id%4)*11];
   const sea=east?[1245,beach[1]]:[beach[0],-55];
+  const seaDistance=Math.hypot(beach[0]-sea[0],beach[1]-sea[1]);
+  const landDuration=seaDistance*1.5/28;
+  const landAt=Math.max(0,u.moveStart-landDuration),landEnd=landAt+landDuration;
+  const plan=unitMovementTiming(u),target=plan.route[plan.route.length-1];
+  const rally=formationRallyPoints.get(u.id)||target;
+  const advanceRoute=[beach,rally,target],advanceDistance=pathLength(advanceRoute);
+  const speedByBranch={inf:22,armor:30,art:13,recon:26,log:16,med:12,hq:10};
+  const advanceDuration=advanceDistance*1.5/(speedByBranch[u.branch]||18);
+  let advanceEnd=landEnd+advanceDuration;
+  for(let i=0;i<32&&activeDuration(landEnd,advanceEnd,u)<advanceDuration;i++)
+   advanceEnd+=advanceDuration-activeDuration(landEnd,advanceEnd,u)+.01;
+  advanceEnd=Math.max(advanceEnd,plan.end);
   if(time<landAt)return {x:sea[0],y:sea[1],state:"海上运输 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
   if(time<landEnd){
-   const p=smooth((time-landAt)/(landEnd-landAt));
-   x=mix(sea[0],beach[0],p);y=mix(sea[1],beach[1],p);
+   const p=activeProgress(landAt,landEnd,time,u);
+   [x,y]=pathPosition([sea,beach],smooth(p));
    return {x,y,state:"沿岸登陆 / 登陆艇靠岸卸载",dead:false,surrendered:false,escaped:false,combat:false,moving:false,landing:true};
   }
   if(time<advanceEnd){
-   const p=smooth((time-landEnd)/(advanceEnd-landEnd));
-   const target=baseUnitPosition(u,Math.max(time,u.moveStart));
-   x=mix(beach[0],target[0],p);y=mix(beach[1],target[1],p);
-   return {x,y,state:"建立滩头阵地 / 向内陆推进",dead:false,surrendered:false,escaped:false,combat:false,moving:true,landing:true};
+   const p=activeProgress(landEnd,advanceEnd,time,u);
+   [x,y]=pathPosition(advanceRoute,smooth(p));
+   return {x,y,state:"建立滩头阵地 / 集结后向内陆展开",dead:false,surrendered:false,escaped:false,combat:false,moving:true,landing:true};
   }
  }
  if(u.insertion==="airdrop"){
