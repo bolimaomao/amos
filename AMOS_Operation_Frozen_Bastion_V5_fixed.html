@@ -2077,7 +2077,61 @@ function openShipyard(){
  const shipyard=facilities.find(f=>f.id==="shipyard");
  if(shipyard)selectItem({kind:"facility",data:shipyard});
 }
-function openEnemyHQ(){enterScene("enemy-hq-exterior");}
+function openNewFacility(id){
+ const f=facilities.find(x=>x.id===id);if(!f)return;
+ enterScene("facility-"+id);selectItem({kind:"facility",data:f});
+}
+function drawNewFacilityTactical(f){
+ const g=group(world,"facility-tactical");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.7},g);
+ svg("path",{d:"M55 115 L240 65 480 85 720 60 980 95 1140 210 1110 570 990 710 700 740 390 710 110 625 45 370Z",fill:"#293840",stroke:"#72838a","stroke-width":3},g);
+ svg("path",{d:"M120 170 L310 125 520 145 760 115 1010 165 1060 310 1010 555 875 650 650 680 390 640 160 575 100 380Z",fill:"#1a2931",stroke:"#536b75","stroke-width":2},g);
+ label(g,600,75,f.name.toUpperCase()+" · LOCAL TACTICAL MAP",14,"#dce7ed");
+ const layouts={
+  fuel:[["燃料罐区 A",240,300,190,120],["燃料罐区 B",490,280,190,120],["泵站与分装区",760,420,150,90],["安全隔离区",930,260,100,70]],
+  logistics:[["集装箱堆场",230,300,250,150],["车辆调度场",560,300,190,120],["仓储大厅",800,430,180,100],["装卸区",180,500,170,65]],
+  radar:[["远程雷达阵地",500,170,170,100],["通信机房",440,400,180,100],["卫星通信站",780,270,100,100],["备用发电站",800,500,120,75]],
+  medical:[["急救与分诊中心",270,300,190,120],["手术住院楼",520,300,220,140],["医疗物资库",800,460,150,85]],
+  water:[["海水取水泵站",180,460,150,75],["反渗透处理厂",430,330,250,140],["净水与储水罐",780,300,180,120]],
+  maintenance:[["车辆检修车间",250,330,210,120],["装甲装备维修库",520,300,220,145],["零件仓库",820,440,160,90]],
+  research:[["极地实验楼",260,320,190,120],["冰层观测站",550,190,130,85],["气象雷达塔",800,300,70,130],["数据中心",750,500,160,90]],
+  residential:[["地下居住区入口",280,350,190,100],["生活保障大厅",540,300,200,120],["避难区通道",820,450,170,90]],
+  food:[["食品加工车间",260,330,220,130],["冷藏库 A",540,300,180,110],["冷藏库 B",770,450,180,100]],
+  heating:[["锅炉主厂房",300,320,210,125],["热交换站",600,350,170,100],["管网控制中心",850,470,140,80]],
+  rescue:[["消防车库",270,350,180,100],["工程救援仓库",540,300,220,130],["应急调度中心",820,470,150,90]],
+  icebreaker:[["破冰船泊位",180,160,330,110],["港务维修棚",580,330,190,100],["船舶补给区",850,500,160,80]],
+  materials:[["钢材堆场",220,300,230,130],["结构件加工棚",520,330,220,120],["工程设备集结区",820,470,170,90]]
+ };
+ if(f.id==="airbase"){
+  for(let i=0;i<4;i++){const y=160+i*83;svg("rect",{x:95,y,width:740,height:48,fill:"#39464a",stroke:"#b9c7cc","stroke-width":2},g);label(g,465,y+29,"RUNWAY 0"+(i+1),9,"#e2e8e9");}
+  svg("path",{d:"M840 160 L900 160 L940 240 L900 290 L840 290Z",fill:"#30444e",stroke:"#9eb4bd","stroke-width":2},g);label(g,890,220,"滑行道",10,"#d2e0e5");
+  svg("rect",{x:785,y:390,width:70,height:100,fill:"#455b64",stroke:"#e1c77c","stroke-width":2},g);svg("line",{x1:820,y1:390,x2:820,y2:330,stroke:"#e1c77c","stroke-width":5},g);label(g,820,318,"空管塔台",10,"#e9d28c");
+  if(t>=120){[1,2].forEach(i=>{const y=160+i*83;svg("path",{d:`M105 ${y} l700 48 M105 ${y+48} l700 -48`,stroke:"#ff7770","stroke-width":4,opacity:.85},g);});svg("path",{d:"M785 390 l55 45 -42 25 48 35",stroke:"#ff6f69","stroke-width":5,fill:"none"},g);label(g,600,590,"四条跑道中两条被毁 · 塔台摧毁",12,"#ff8880");}
+  else label(g,600,590,"四条跑道 / 滑行道 / 机库 / 空管塔台",12,"#d2e1e7");
+  [["机坪与停机区",875,165,190,125],["一号大型机库",260,520,180,90],["二号运输机库",470,520,180,90],["航空维修区",690,520,170,90],["航空燃料区",900,390,130,75]].forEach(b=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],fill:"#263b45",stroke:"#9eb3bc","stroke-width":2},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],10,"#d7e3e8");});
+ }else{
+  (layouts[f.id]||[[f.name,400,320,300,150]]).forEach((b,i)=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],rx:3,fill:"#263b45",stroke:"#9eb3bc","stroke-width":2},g);svg("rect",{x:b[1]+8,y:b[2]+8,width:b[3]-16,height:b[4]-16,fill:"#1b2b34",stroke:"#526c78","stroke-width":1},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],11,"#d7e3e8");});
+ }
+ ["M150 250 L300 250 L390 285 L470 285","M190 560 L350 560 L440 510 L520 510","M720 230 L700 285 L780 330 L920 330","M900 560 L790 540 L710 575 L610 575"].forEach(d=>{svg("path",{d,fill:"none",stroke:"#a4b5ad","stroke-width":8,opacity:.18},g);svg("path",{d,fill:"none",stroke:"#9aafa5","stroke-width":2,"stroke-dasharray":"6 4",opacity:.8},g);});
+ [[180,300],[420,210],[700,210],[970,300],[1010,510],[800,620],[500,610],[250,520],[600,430],[900,420]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","防御支撑点-"+(i+1),1));
+ if(layers.units&&f.id!=="maintenance"){
+  [[230,260],[370,250],[520,250],[690,255],[870,265],[980,420],[800,560],[560,610]].forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],"amos",false,"设施守备分队-"+(i+1)));
+  if(f.id==="airbase"&&t>=16){const p=tacticalProgress(16,24,t);[[-20,250],[-20,320],[-20,390],[1220,270],[1220,340],[1220,410]].forEach((q,i)=>{const z=[[150,280],[300,310],[420,340],[1020,270],[900,320],[780,360]][i];drawTacticalUnit(g,mix(q[0],z[0],p),mix(q[1],z[1],p),i%3===2?"origin":"mil",t>=24+i*.2,"机场突击分队-"+(i+1));});label(g,600,700,t<24?"机场遭受攻击 · AMOS 守军抵抗 / 空中支援暂停":"机场严重受损 · 空中支援能力大幅下降",12,"#ff9a8f");}
+ }
+ if(f.id==="maintenance")label(g,600,700,"未被发现 · 未交战 · 设施保持完整",11,"#a9bec8");
+ if(f.id==="airbase"){
+  const a=svg("g",{class:"scene-marker"},g);a.style.cursor="pointer";svg("rect",{x:770,y:485,width:120,height:42,rx:4,fill:"#e9c56c",opacity:.16,stroke:"#e9c56c","stroke-width":2},a);label(a,830,511,"进入机库内部 →",10,"#f1d58d");svg("rect",{x:760,y:478,width:140,height:58,fill:"#fff",opacity:.001},a);a.addEventListener("pointerdown",e=>e.stopPropagation());a.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("airbase-interior");});
+ }
+}
+function drawAirbaseInterior(){
+ const g=group(world,"airbase-interior");svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.7},g);svg("path",{d:"M70 120 L1120 120 L1120 690 L70 690Z",fill:"#27363d",stroke:"#73848a","stroke-width":3},g);label(g,600,75,"NORTHERN AIRBASE · HANGAR / AIR OPERATIONS COMPLEX",14,"#dce7ed");
+ [[120,190,260,170,"一号大型机库"],[420,190,260,170,"二号运输机库"],[740,190,300,170,"航空维修与备件区"],[120,430,220,150,"地勤保障与装卸区"],[390,430,250,150,"空管与通信机房"],[700,430,340,150,"航空燃料隔离 / 消防区"]].forEach(r=>{svg("rect",{x:r[0],y:r[1],width:r[2],height:r[3],fill:"#1c2c34",stroke:"#9aafb8","stroke-width":2},g);label(g,r[0]+r[2]/2,r[1]+r[3]/2,r[4],12,"#dce7ed");});
+ [[180,160],[480,160],[820,160],[1080,410],[680,620],[360,620],[90,380],[1100,620]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","机库警戒点-"+(i+1),1.1));
+ if(layers.units){[[210,370],[470,380],[760,380],[970,380],[350,610],[850,610]].forEach((p,i)=>drawTacticalUnit(g,p[0],p[1],"amos",t>=120,"机场守备分队-"+(i+1)));if(t>=16){const p=tacticalProgress(16,24,t);[[-20,250],[-20,300],[-20,350],[1220,260],[1220,320],[1220,380]].forEach((q,i)=>{const z=[[150,280],[300,310],[420,340],[1020,270],[900,320],[780,360]][i];drawTacticalUnit(g,mix(q[0],z[0],p),mix(q[1],z[1],p),i%3===2?"origin":"mil",t>=24+i*.3,"机场突击分队-"+(i+1));});}}
+ label(g,600,650,t>=120?"机场内部设施严重受损 · 塔台失效":"机场机库、地勤与空管内部防御 · 共用全局战役时间轴",11,t>=120?"#ff8982":"#b7cbd4");
+}
+
 
 /* ======================================================
    情报面板
