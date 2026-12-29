@@ -502,7 +502,7 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    reserveCount:units.filter(u=>u.reserve).length,
    movingCount:plans.filter(x=>x.plan.distance>1).length,
    speedViolations:plans.filter(x=>x.plan.averageSpeed>x.plan.nominalSpeed+.15).map(x=>({id:x.id,actual:x.plan.averageSpeed,planned:x.plan.nominalSpeed})),
-   stageSamples:units.slice(0,Math.min(40,units.length)).map(u=>({id:u.id,reserve:u.reserve,
+   stageSamples:units.map(u=>({id:u.id,reserve:u.reserve,
     before:unitState(u,Math.max(0,u.moveStart-.1)).state,
     assembly:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*unitMovementTiming(u).rallyFraction*.45).state,
     deployment:unitState(u,u.moveStart+(unitMovementTiming(u).end-u.moveStart)*Math.min(.9,unitMovementTiming(u).rallyFraction+.2)).state,
