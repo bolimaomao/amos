@@ -53,6 +53,27 @@ jobs:
                 timeModel.anchors.some(a=>Math.abs(a.roundTrip-a.legacy)>1e-7)||
                 timeModel.phases.length!==6)
                 throw new Error(vp.name+' D+210 campaign clock / reversible mapping failed: '+JSON.stringify(timeModel));
+              const operationAudit = await page.evaluate(() => {
+                const d=window.__amosCampaignTimeDiagnostics,ops=d.operations;
+                return {
+                  ordered:ops.every((e,i)=>i===0||ops[i-1].day<e.day),
+                  complete:ops.every(e=>e.day>=1&&e.day<=210&&e.title&&e.area&&e.forces&&e.cause&&e.action&&e.result&&e.effect),
+                  phaseCoverage:d.phases[0].from===1&&d.phases[5].to===210&&d.phases.every((p,i)=>i===0||d.phases[i-1].to+1===p.from),
+                  samples:[1,30,65,105,145,180,210].map(day=>d.snapshot(day))
+                };
+              });
+              if(!operationAudit.ordered||!operationAudit.complete||!operationAudit.phaseCoverage)
+                throw new Error(vp.name+' campaign operation metadata / phase coverage failed: '+JSON.stringify(operationAudit));
+              const forwardSnapshots=operationAudit.samples;
+              const reverseSnapshots=await page.evaluate(() => [210,180,145,105,65,30,1].map(day=>window.__amosCampaignTimeDiagnostics.snapshot(day)).reverse());
+              if(JSON.stringify(forwardSnapshots)!==JSON.stringify(reverseSnapshots))
+                throw new Error(vp.name+' reverse-scrub campaign state is not deterministic');
+              await page.locator('#range').evaluate(el=>{el.value='150';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(80);
+              const longCampaignLine=await page.locator('#eventline').textContent();
+              if(!longCampaignLine.includes('多方向反攻展开')||!longCampaignLine.includes('西翼 / 中央 / 东南')||
+                !longCampaignLine.includes('三条进攻轴线同时进入作战'))
+                throw new Error(vp.name+' D+150 operation area/effect not visible: '+longCampaignLine);
               await page.locator('#range').evaluate(el=>{el.value='30';el.dispatchEvent(new Event('input',{bubbles:true}));});
               await page.waitForTimeout(80);
               const simultaneousEvents={line:await page.locator('#eventline').textContent(),stage:await page.locator('#infoStage').textContent()};
