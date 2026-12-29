@@ -683,7 +683,7 @@ function unitState(u,time){
  const pause=isIntermission(time);
  if(pause&&time>=u.moveStart&&time<u.moveEnd&&time<u.combatStart)state="整补 / 暂停机动";
  if(u.isolatedAt!==null&&u.isolatedAt!==undefined&&time>=u.isolatedAt)state="孤立";
- if(u.retreatAt!==null&&u.retreatAt!==undefined&&time>=u.retreatAt)state="撤退";
+ if(u.retreatAt!==null&&u.retreatAt!==undefined&&time>=u.retreatAt&&!suppressed&&!retreatEligible)state="撤退";
  if(dead){state="被歼灭 / 失能";suppressed=false;}
  if(time>=63&&(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))){dead=true;state="弹药库爆炸中失能";}
  if(time>=82&&u.name.startsWith("港区防卫群")){dead=true;state="造船厂失守";}
