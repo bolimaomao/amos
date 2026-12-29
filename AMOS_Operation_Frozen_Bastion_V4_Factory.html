@@ -161,7 +161,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
 
  <div class="map-tools">
   <button id="zoomIn">＋</button><button id="zoomOut">－</button>
-  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button>
+  <button id="resetView">全局视图</button><button id="focusBattle">当前战区</button><button id="factoryInteriorAction" style="display:none">进入车间内部</button><button id="powerInteriorAction" style="display:none">进入核电站内部</button>
  </div>
  <div id="sceneBreadcrumb" class="scene-breadcrumb" style="display:none"></div>
  <div id="sceneHint" class="scene-hint" style="display:none"></div>
@@ -279,7 +279,7 @@ const chapters=[
  {t:22,title:"防线崩溃",name:"外围主防线出现连续缺口",desc:"第一道和第二道防线多个支撑点失去联系。部分守军坚守，部分单位开始向纵深撤退。",cam:[440,350,1.2]},
  {t:29,title:"纵深收缩",name:"AMOS 放弃外围孤立阵地，向内陆节点收缩",desc:"AMOS 指挥部调整防御重心，后续阵地接替前线。敌军推进速度受到地形、补给和抵抗影响。",cam:[600,410,1]},
  {t:36,title:"战线整补",name:"双方在中央纵深地带重组战线",desc:"前线出现阶段性停顿。AMOS 整理撤退部队、补充弹药并调整预备队；敌军也需要重新组织补给与指挥。",cam:[600,410,1]},
- {t:40,title:"发电站争夺",name:"敌军试图夺取能源节点",desc:"发电站遭到攻击。外围输电设施受损，部分周边设施进入降级运行状态。",cam:[770,380,1.5]},
+ {t:40,title:"中央核电站争夺",name:"敌军向中央核电站能源核心推进",desc:"远征军从东部与南侧多路逼近核电站。AMOS 依托外围警戒区、冷却设施、控制区和纵深支撑点抵抗；战斗威胁到中央供电，但反应堆核心并非一触即毁。",cam:[770,380,1.5]},
  {t:45,title:"工厂争夺",name:"工厂区爆发激烈战斗",desc:"AMOS 守军依托厂房、交通壕和内部支撑点抵抗。撤退前，工程人员开始拆除关键机床。",cam:[840,530,1.55]},
  {t:50,title:"战线停顿",name:"工厂与中央防区进入短暂整补阶段",desc:"双方重新部署。工厂关键生产设备遭到破坏，中央弹药库外围守军开始加固最后防御层。",cam:[700,390,1.2]},
  {t:56,title:"弹药库外围战",name:"敌军开始向中央弹药库外围阵地推进",desc:"外围警戒阵地接敌，AMOS 守军逐步收缩至弹药库多层防御圈。",cam:[570,210,1.6]},
@@ -339,7 +339,7 @@ const facilities=[
  {id:"ammo",name:"中央弹药库",x:570,y:210,type:"弹药库",desc:"南极核心弹药储存与分发设施。设有外围警戒区、独立防御阵地、主入口、地下储存区和大型仓储厂房。点击进入独立的弹药库战术地图。"},
  {id:"factory",name:"AMOS 重型制造工厂",x:840,y:530,type:"军工厂",desc:"拥有装配车间、关键机床、仓储区和地下工程通道。撤退阶段主动破坏关键生产设备。"},
  {id:"shipyard",name:"南部造船厂",x:970,y:240,type:"造船厂",desc:"包含船坞、维修区、港口设施和岸防阵地。弹药库战役结束后成为最后一个主要战略设施战场。"},
- {id:"power",name:"中央发电站",x:770,y:380,type:"发电站",desc:"核心能源节点。受损后周边设施供电能力下降，影响工厂、通信和港区运行。"}
+ {id:"power",name:"中央核电站",x:770,y:380,type:"核电设施",desc:"南极核心能源设施，包含外围警戒区、反应堆厂房、汽轮机大厅、冷却系统、开关站与控制中心。核电站受损后，中央工业区和通信网络将进入能源降级状态。"}
 ];
 
 const defenses=[
@@ -556,7 +556,8 @@ function facilityState(f,time){
  if(f.id==="factory"&&time>=45.8)return "厂区交战 / 设备自毁准备";
  if(f.id==="factory"&&time>=45)return "外围遭到攻击 / 守军抵抗";
  if(f.id==="shipyard"&&time>=82)return "失守 / 严重毁坏";
- if(f.id==="power"&&time>=40)return "受损 / 供电下降";
+ if(f.id==="power"&&time>=43)return "外围防线失守 / 能源系统受损";
+ if(f.id==="power"&&time>=40)return "核电站遭到攻击 / 进入战备";
  return "运行 / 防御中";
 }
 
@@ -674,6 +675,10 @@ function drawFacilities(time){
    }
    if(f.id==="factory"){
     openFactory();
+    return;
+   }
+   if(f.id==="power"){
+    openPowerPlant();
     return;
    }
    selectItem({kind:"facility",data:f});
@@ -991,11 +996,11 @@ function drawFactoryExterior(){
   label(g,600,710,"工厂核心生产能力已被摧毁 · 厂区失守",14,"#ff8b82");
  }
  /* 主车间入口：可进入独立内部地图 */
- const gate=svg("g",{class:"scene-marker"},g);
+ const gate=svg("g",{class:"scene-marker","data-scene-target":"factory-interior"},g);
  gate.style.cursor="pointer";gate.style.pointerEvents="all";
  svg("rect",{x:555,y:505,width:90,height:28,rx:4,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},gate);
  label(gate,600,525,t>=47?"车间入口已毁":"进入装配车间内部 →",10,t>=47?"#ff8888":"#f0d68e");
- svg("rect",{x:545,y:495,width:110,height:48,fill:"#fff",opacity:.001,stroke:"none"},gate);
+ svg("rect",{x:520,y:485,width:160,height:72,fill:"#fff",opacity:.001,stroke:"none"},gate);
  gate.addEventListener("pointerdown",e=>e.stopPropagation());
  gate.addEventListener("click",e=>{
   e.preventDefault();e.stopPropagation();
@@ -1089,6 +1094,211 @@ function drawFactoryInterior(){
  svg("rect",{x:535,y:85,width:130,height:55,fill:"#fff",opacity:.001,stroke:"none"},exit);
  exit.addEventListener("pointerdown",e=>e.stopPropagation());
  exit.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("factory-exterior")});
+}
+
+
+/* ======================================================
+   中央核电站：外围防御区与反应堆厂房
+====================================================== */
+function drawPowerExterior(){
+ const g=group(world,"power-exterior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.7},g);
+ svg("path",{d:"M75 115 L280 65 520 90 760 60 1035 105 1135 260 1100 565 965 710 690 745 390 710 120 635 45 375Z",fill:"#28363b",stroke:"#6c8088","stroke-width":3},g);
+ svg("path",{d:"M135 165 L330 125 545 145 770 115 990 160 1050 300 1000 545 880 650 670 680 405 645 175 575 105 380Z",fill:"#1a282e",stroke:"#536a74","stroke-width":2},g);
+ label(g,600,72,"CENTRAL NUCLEAR POWER STATION · OUTER SECURITY ZONE",15,"#dce7ed");
+
+ /* 多层警戒与纵深防御：外围警戒、主防线、反应堆核心保护圈 */
+ const rings=[
+  {d:"M145 205 L330 155 560 170 790 145 965 195 1030 340 975 555 825 650 600 680 360 635 165 545 115 365Z",c:"#91a8b2",w:2,txt:"外围警戒与巡逻线"},
+  {d:"M225 255 L405 210 585 225 785 195 930 250 965 375 900 520 765 600 585 625 405 585 245 500 195 365Z",c:"#66afd0",w:3,txt:"第一道主防线"},
+  {d:"M330 310 L470 275 610 285 760 260 860 315 885 410 820 510 690 560 565 570 430 535 335 465 300 365Z",c:"#9ac9d8",w:3,txt:"反应堆区纵深防线"}
+ ];
+ rings.forEach((r,i)=>{
+  svg("path",{d:r.d,fill:"none",stroke:r.c,"stroke-width":r.w,"stroke-dasharray":i===0?"10 7":"none",opacity:.9},g);
+  label(g,600,190+i*43,r.txt,10,r.c);
+ });
+
+ /* 交通壕连接各支撑点，形成互相支援而非孤立的防御点 */
+ const trenches=[
+  "M180 340 L300 340 L390 385 L480 385",
+  "M230 500 L360 500 L445 455 L520 455",
+  "M390 245 L430 315 L535 350",
+  "M790 220 L750 300 L820 365 L925 365",
+  "M900 500 L790 475 L700 515 L610 515",
+  "M455 585 L505 530 L575 500",
+  "M600 255 L600 340 L650 405 L650 505"
+ ];
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#9aafa5","stroke-width":9,opacity:.2},g));
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#a7b9ad","stroke-width":2,"stroke-dasharray":"6 4",opacity:.85},g));
+
+ const strongpoints=[[250,320],[405,235],[575,225],[790,225],[940,325],[880,500],[700,550],[445,540],[300,475],[585,410],[760,420],[485,340]];
+ strongpoints.forEach((p,i)=>{
+  svg("rect",{x:p[0]-17,y:p[1]-12,width:34,height:24,rx:3,fill:"#34464d",stroke:"#b2c4ca","stroke-width":2},g);
+  svg("path",{d:`M${p[0]-10} ${p[1]} H${p[0]+10}`,stroke:"#d5e0e3","stroke-width":3},g);
+  label(g,p[0],p[1]+27,"核防-"+String(i+1).padStart(2,"0"),8,"#aebfc6");
+ });
+
+ /* 冷却塔、反应堆厂房、汽轮机大厅、开关站、控制中心 */
+ [[245,260],[315,245]].forEach((p,i)=>{
+  svg("path",{d:`M${p[0]-28} ${p[1]+28} L${p[0]-18} ${p[1]-30} Q${p[0]} ${p[1]-42} ${p[0]+18} ${p[1]-30} L${p[0]+28} ${p[1]+28}Z`,fill:"#34464b",stroke:"#a8bbc3","stroke-width":2},g);
+  label(g,p[0],p[1]+45,"冷却塔-"+(i+1),9,"#c2d0d5");
+ });
+ svg("rect",{x:450,y:325,width:300,height:205,fill:"#293b43",stroke:"#d0dce1","stroke-width":4},g);
+ svg("rect",{x:470,y:345,width:260,height:165,fill:"#1a2a32",stroke:"#7e98a4","stroke-width":2},g);
+ label(g,600,390,"反应堆厂房",19,"#e2edf2");
+ label(g,600,414,"REACTOR BUILDING",10,"#9fb4c0");
+ svg("rect",{x:790,y:335,width:180,height:145,fill:"#293b43",stroke:"#9fb4bf","stroke-width":3},g);
+ label(g,880,395,"汽轮机大厅",13,"#dce7ed");
+ label(g,880,418,"TURBINE HALL",9,"#9fb4c0");
+ svg("rect",{x:385,y:555,width:155,height:72,fill:"#263a42",stroke:"#91a8b4","stroke-width":2},g);
+ label(g,462,585,"主控制中心",11,"#d4e0e5");
+ svg("rect",{x:700,y:555,width:160,height:72,fill:"#263a42",stroke:"#91a8b4","stroke-width":2},g);
+ label(g,780,585,"开关站 / 输电区",10,"#d4e0e5");
+ svg("rect",{x:545,y:585,width:110,height:42,fill:"#273b45",stroke:"#e9c56c","stroke-width":2},g);
+ label(g,600,611,"地下应急通道",9,"#f0d68e");
+
+ /* 进攻不再只有左右两条直线：正面牵制、东翼迂回、南侧渗透，逐步压迫核心圈 */
+ const assault=tacticalProgress(40,42.5,t);
+ if(t>=40){
+  const a=.2+.8*assault;
+  svg("path",{d:"M25 385 L135 385 L235 405 L330 405 L430 420",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:a},g);
+  label(g,185,365,"军方正面牵制群",10,"#ff8588");
+  svg("path",{d:"M1175 220 L1085 260 L1010 320 L940 380 L890 420",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:a},g);
+  label(g,1050,205,"Origin 东翼迂回群",10,"#d59aff");
+  svg("path",{d:"M700 790 L700 710 L675 650 L650 590 L630 535",fill:"none",stroke:"#ff9b64","stroke-width":4,"stroke-dasharray":"8 6",opacity:a},g);
+  label(g,755,710,"南侧渗透分队",10,"#ffb184");
+ }
+ const encirclement=tacticalProgress(41.3,43,t);
+ if(t>=41.3){
+  svg("path",{d:"M395 300 C470 245 710 245 815 320 C900 390 870 520 760 585 C640 655 455 600 380 500 C330 425 330 350 395 300Z",fill:"#ff5555",opacity:.018+.035*encirclement,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"8 6"},g);
+  label(g,600,650,"核心区外层包围压力逐步形成",11,"#ff9999");
+ }
+ if(layers.units){
+  const defenders=[[250,320],[405,235],[575,225],[790,225],[940,325],[880,500],[700,550],[445,540],[300,475],[585,410],[760,420],[485,340]];
+  defenders.forEach((p,i)=>{
+   const dead=t>=Math.min(44,42.7+(i%6)*.16);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"核电站守备-"+String(i+1).padStart(2,"0"));
+  });
+  if(t>=40){
+   const from=[[-30,360],[-30,390],[-30,420],[-30,450],[1230,205],[1230,240],[1230,275],[710,825],[680,825],[740,825]];
+   const to=[[120,360],[200,390],[280,405],[360,420],[1090,245],[1030,300],[970,355],[710,700],[680,660],[740,640]];
+   to.forEach((p,i)=>{
+    const k=tacticalProgress(40,42.6,t);
+    const x=mix(from[i][0],p[0],k),y=mix(from[i][1],p[1],k);
+    const dead=t>=Math.min(44,42.8+(i%5)*.17);
+    drawTacticalUnit(g,x,y,i<4?"mil":"origin",dead,(i<4?"军方突击分队-":"Origin 迂回分队-")+(i+1));
+   });
+  }
+  if(t>=41.1){
+   const reinf=tacticalProgress(41.1,42.8,t);
+   const from=[[180,690],[240,700],[300,710],[360,690]];
+   const to=[[410,560],[470,585],[530,600],[590,610]];
+   to.forEach((p,i)=>{
+    const x=mix(from[i][0],p[0],reinf),y=mix(from[i][1],p[1],reinf);
+    drawTacticalUnit(g,x,y,"amos",false,"中央预备队-"+(i+1));
+   });
+  }
+ }
+ if(t>=42.5){
+  const damage=tacticalProgress(42.5,44,t);
+  svg("path",{d:"M450 325 L750 530 M750 325 L450 530",stroke:"#ff8a70","stroke-width":2+3*damage,opacity:.15+.45*damage},g);
+  label(g,600,700,"外围设备与输电设施受损 · 反应堆保护系统保持隔离",11,"#ffad86");
+ }
+ if(t>=44){
+  svg("ellipse",{cx:600,cy:425,rx:260,ry:185,fill:"#ff563d",opacity:.035,stroke:"#ff8b69","stroke-width":2,"stroke-dasharray":"9 7"},g);
+  label(g,600,745,"核电站失去外围完整防御 · 反应堆核心进入安全停堆状态",12,"#ffb08e");
+ }
+
+ /* 反应堆厂房入口：大面积可点击，另有固定工具栏入口按钮 */
+ const entrance=svg("g",{class:"scene-marker","data-scene-target":"power-interior"},g);
+ entrance.style.cursor="pointer";entrance.style.pointerEvents="all";
+ svg("rect",{x:540,y:505,width:120,height:34,rx:4,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},entrance);
+ label(entrance,600,527,"进入反应堆厂房 →",10,"#f0d68e");
+ svg("rect",{x:510,y:490,width:180,height:65,fill:"#fff",opacity:.001,stroke:"none"},entrance);
+ entrance.addEventListener("pointerdown",e=>e.stopPropagation());
+ entrance.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("power-interior")});
+}
+
+/* ======================================================
+   中央核电站：反应堆厂房内部战术地图
+====================================================== */
+function drawPowerInterior(){
+ const g=group(world,"power-interior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#101820"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#floorGrid)"},g);
+ svg("rect",{x:55,y:75,width:1090,height:650,fill:"#202d35",stroke:"#9aadb8","stroke-width":5},g);
+ svg("rect",{x:75,y:95,width:1050,height:610,fill:"#17242d",stroke:"#506773","stroke-width":2},g);
+ label(g,600,55,"CENTRAL NUCLEAR POWER STATION · INTERNAL FACILITY MAP",15,"#dce7ed");
+
+ /* 厚重隔墙与分区：控制区、汽轮机区、辅助系统区和应急通道 */
+ [[385,95,12,610],[810,95,12,610],[75,315,310,12],[397,315,413,12],[822,315,303,12],[75,535,310,12],[397,535,413,12],[822,535,303,12]].forEach(a=>svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],fill:"#647780",stroke:"#9aabb2","stroke-width":1},g));
+ label(g,225,130,"A 区 · 安全与门禁控制",12,"#dce7ed");
+ label(g,600,130,"B 区 · 反应堆辅助大厅",13,"#dce7ed");
+ label(g,970,130,"C 区 · 汽轮机与发电机组",12,"#dce7ed");
+ label(g,225,350,"D 区 · 冷却水处理",12,"#dce7ed");
+ label(g,600,350,"E 区 · 中央管廊",13,"#dce7ed");
+ label(g,970,350,"F 区 · 电气与开关设备",12,"#dce7ed");
+ label(g,225,570,"G 区 · 应急柴油机房",12,"#dce7ed");
+ label(g,600,570,"H 区 · 安全控制室",12,"#dce7ed");
+ label(g,970,570,"I 区 · 消防与维修站",12,"#dce7ed");
+
+ function plantRoom(x,y,w,h,id,title){
+  svg("rect",{x,y,width:w,height:h,rx:2,fill:"#344650",stroke:"#9aafb9","stroke-width":1.5},g);
+  label(g,x+w/2,y+h/2+4,title,8,"#c5d2d8");
+  label(g,x+w/2,y+h+13,id,8,"#9fb1ba");
+ }
+ [
+  [115,165,210,105,"A-01","门禁与安检"],[435,165,330,105,"B-01","辅助系统与屏蔽区"],[850,165,245,105,"C-01","汽轮发电机组"],
+  [115,390,210,105,"D-01","冷却水泵组"],[435,390,330,105,"E-01","管廊 / 阀门区"],[850,390,245,105,"F-01","开关柜与变压设备"],
+  [115,590,210,85,"G-01","应急电源"],[435,590,330,85,"H-01","主控室"],[850,590,245,85,"I-01","消防与维修"]
+ ].forEach(a=>plantRoom(...a));
+
+ /* 中央安全壳示意为独立封闭区域，不把反应堆核心画成普通可穿越房间 */
+ svg("circle",{cx:600,cy:255,r:68,fill:"#263a43",stroke:"#d3e0e5","stroke-width":4},g);
+ svg("circle",{cx:600,cy:255,r:52,fill:"#182831",stroke:"#83a4b2","stroke-width":2},g);
+ label(g,600,250,"安全壳",13,"#e0e9ed");
+ label(g,600,270,"隔离区",9,"#9fb4c0");
+ svg("path",{d:"M600 95 V705 M75 425 H1125",stroke:"#e9c56c","stroke-width":3,"stroke-dasharray":"12 7",opacity:.45},g);
+ label(g,600,300,"中央设备运输通道",10,"#e9c56c");
+ label(g,600,520,"横向维护廊道",10,"#e9c56c");
+ svg("rect",{x:430,y:640,width:340,height:34,fill:"#273b45",stroke:"#e9c56c","stroke-width":2},g);
+ label(g,600,662,"地下应急疏散与备用供电通道",10,"#e9c56c");
+
+ if(layers.units){
+  const guards=[[225,300],[325,300],[470,300],[730,300],[900,300],[1040,300],[300,510],[700,510],[1000,510],[600,625]];
+  guards.forEach((p,i)=>{
+   const dead=t>=Math.min(44,42.9+(i%5)*.17);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"反应堆守备-"+String(i+1).padStart(2,"0"));
+  });
+  if(t>=41){
+   const from=[[600,710],[560,710],[640,710],[520,700],[680,700],[490,690],[710,690],[450,680]];
+   const to=[[225,425],[325,425],[470,425],[730,425],[900,425],[1040,425],[600,300],[970,300]];
+   const k=tacticalProgress(41,43,t);
+   to.forEach((p,i)=>{
+    const x=mix(from[i][0],p[0],k),y=mix(from[i][1],p[1],k);
+    const dead=t>=Math.min(44,43.05+(i%4)*.16);
+    drawTacticalUnit(g,x,y,i<5?"mil":"origin",dead,"厂房突入分队-"+(i+1));
+   });
+  }
+ }
+ if(t>=42.5){
+  const k=tacticalProgress(42.5,44,t);
+  svg("path",{d:"M410 110 L790 700 M790 110 L410 700",stroke:"#ff8069","stroke-width":2+3*k,opacity:.12+.45*k},g);
+  label(g,600,750,"厂房外围设施受损 · 安全系统启动隔离程序",11,"#ffad86");
+ }
+ if(t>=44){
+  svg("rect",{x:75,y:95,width:1050,height:610,fill:"#e9c56c",opacity:.035,stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"10 7"},g);
+  label(g,600,400,"反应堆已安全停堆 · 核心区隔离",20,"#f0d68e");
+  label(g,600,435,"主要损失为外围供电与辅助设施，避免将核事故作为默认结局",10,"#c9b994");
+ }
+ const exit=svg("g",{class:"scene-marker","data-scene-target":"power-exterior"},g);
+ exit.style.cursor="pointer";exit.style.pointerEvents="all";
+ svg("rect",{x:540,y:95,width:120,height:34,rx:4,fill:"#48aaff",opacity:.18,stroke:"#48aaff","stroke-width":2},exit);
+ label(exit,600,117,"返回核电站外围",10,"#83caff");
+ svg("rect",{x:520,y:85,width:160,height:55,fill:"#fff",opacity:.001,stroke:"none"},exit);
+ exit.addEventListener("pointerdown",e=>e.stopPropagation());
+ exit.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("power-exterior")});
 }
 
 /* ======================================================
@@ -1244,7 +1454,7 @@ function resetDetailOverview(){
   <div class="stat"><span>战略设施</span><b>4 处</b></div>`;
 }
 function enterScene(next){
- if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior"].includes(next))return;
+ if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior","power-exterior","power-interior"].includes(next))return;
 
  scene=next;
  selected=null;
@@ -1272,6 +1482,18 @@ function enterScene(next){
   $("sceneHint").style.display="block";
   $("sceneHint").textContent="弹药库内部：储存分区、货架、运输通道、装卸平台与内部交战区域。";
   toast("已进入弹药库内部地图");
+ }else if(scene==="power-exterior"){
+  $("maplabel").textContent="CENTRAL NUCLEAR POWER STATION · OUTER TACTICAL MAP";
+  $("sceneBreadcrumb").style.display="flex";
+  $("sceneHint").style.display="block";
+  $("sceneHint").textContent="中央核电站外围：多层警戒、交通壕、冷却塔、反应堆厂房、汽轮机大厅与开关站。点击反应堆厂房入口进入内部。";
+  toast("已切换至中央核电站外围战术地图");
+ }else if(scene==="power-interior"){
+  $("maplabel").textContent="CENTRAL NUCLEAR POWER STATION · INTERNAL FACILITY MAP";
+  $("sceneBreadcrumb").style.display="flex";
+  $("sceneHint").style.display="block";
+  $("sceneHint").textContent="核电站内部：安全壳隔离区、辅助系统大厅、汽轮机组、冷却水处理、主控室与应急供电。";
+  toast("已进入中央核电站内部地图");
  }else if(scene==="factory-exterior"){
   $("maplabel").textContent="AMOS HEAVY INDUSTRIAL COMPLEX · OUTER TACTICAL MAP";
   $("sceneBreadcrumb").style.display="flex";
@@ -1290,6 +1512,9 @@ function enterScene(next){
  render();
 }
 function updateBreadcrumb(){
+ const factoryAction=$("factoryInteriorAction"),powerAction=$("powerInteriorAction");
+ if(factoryAction)factoryAction.style.display=scene==="factory-exterior"?"inline-block":"none";
+ if(powerAction)powerAction.style.display=scene==="power-exterior"?"inline-block":"none";
  const b=$("sceneBreadcrumb");
  if(scene==="strategic"){b.style.display="none";return}
  b.innerHTML="";
@@ -1306,7 +1531,13 @@ function updateBreadcrumb(){
  };
  add("南极战略地图",()=>enterScene("strategic"),false);
  b.appendChild(document.createTextNode(" / "));
- if(scene==="depot-exterior"||scene==="depot-interior"){
+ if(scene==="power-exterior"||scene==="power-interior"){
+  add("中央核电站外围",()=>enterScene("power-exterior"),scene==="power-exterior");
+  if(scene==="power-interior"){
+   b.appendChild(document.createTextNode(" / "));
+   add("反应堆厂房内部",()=>{},true);
+  }
+ }else if(scene==="depot-exterior"||scene==="depot-interior"){
   add("弹药库外围",()=>enterScene("depot-exterior"),scene==="depot-exterior");
   if(scene==="depot-interior"){
    b.appendChild(document.createTextNode(" / "));
@@ -1329,6 +1560,11 @@ function openFactory(){
  enterScene("factory-exterior");
  const factory=facilities.find(f=>f.id==="factory");
  if(factory)selectItem({kind:"facility",data:factory});
+}
+function openPowerPlant(){
+ enterScene("power-exterior");
+ const power=facilities.find(f=>f.id==="power");
+ if(power)selectItem({kind:"facility",data:power});
 }
 
 /* ======================================================
@@ -1368,6 +1604,13 @@ function selectItem(item){
    button.textContent="进入工厂外围战术地图 →";
    d.appendChild(button);
    button.addEventListener("click",openFactory);
+  }else if(f.id==="power"){
+   const button=document.createElement("button");
+   button.className="detail-action";
+   button.id="openPowerButton";
+   button.textContent="进入中央核电站战术地图 →";
+   d.appendChild(button);
+   button.addEventListener("click",openPowerPlant);
   }
  }else if(item.kind==="tactical"){
   const u=item.data;
@@ -1423,6 +1666,10 @@ function render(){
   drawFactoryExterior();
  }else if(scene==="factory-interior"){
   drawFactoryInterior();
+ }else if(scene==="power-exterior"){
+  drawPowerExterior();
+ }else if(scene==="power-interior"){
+  drawPowerInterior();
  }
 
  updateUI();
@@ -1503,6 +1750,8 @@ document.querySelectorAll("#leftPanel input[data-layer]").forEach(input=>{
 $("zoomIn").addEventListener("click",()=>zoom(1.2));
 $("zoomOut").addEventListener("click",()=>zoom(.83));
 $("resetView").addEventListener("click",resetCamera);
+$("factoryInteriorAction").addEventListener("click",()=>enterScene("factory-interior"));
+$("powerInteriorAction").addEventListener("click",()=>enterScene("power-interior"));
 $("focusBattle").addEventListener("click",()=>{
  if(scene!=="strategic")return;
  const c=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
