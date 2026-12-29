@@ -762,6 +762,25 @@ addFront("origin","Origin 狼牙峰侧翼群","inf",[[900,700],[970,680],[1040,6
  {role:a[1]==="hq"?"指挥节点":a[1]==="log"?"后勤单位":a[1]==="med"?"医疗单位":"支援单位"});
 });
 
+/* Build stable, formation-level rally areas once. Each formation closes on a dispersed
+   assembly footprint before its members fan out to their individual deployment positions. */
+const formationRallyPoints=new Map();
+const formationGroups=new Map();
+units.forEach(u=>{
+ if(!formationGroups.has(u.formationId))formationGroups.set(u.formationId,[]);
+ formationGroups.get(u.formationId).push(u);
+});
+formationGroups.forEach(group=>{
+ const count=group.length,cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
+ const sx=group.reduce((v,u)=>v+u.x,0)/count,sy=group.reduce((v,u)=>v+u.y,0)/count;
+ const ex=group.reduce((v,u)=>v+u.ex,0)/count,ey=group.reduce((v,u)=>v+u.ey,0)/count;
+ const center=[mix(sx,ex,.28),mix(sy,ey,.28)];
+ group.forEach((u,i)=>{
+  const col=i%cols,row=Math.floor(i/cols);
+  const offsetX=(col-(cols-1)/2)*11,offsetY=(row-(rows-1)/2)*11;
+  formationRallyPoints.set(u.id,[clamp(center[0]+offsetX,28,1215),clamp(center[1]+offsetY,28,735)]);
+ });
+});
 /* ======================================================
    单位状态：确定性时间演算
 ====================================================== */
@@ -797,7 +816,8 @@ function unitMovementTiming(u){
  else if(direct<1)route=[start,rawEnd];
  else{
   const nx=-dy/direct,ny=dx/direct,lane=(id%7)-3;
-  const rally=[start[0]+dx*.28+nx*lane*2.8,start[1]+dy*.28+ny*lane*2.8];
+  const rally=formationRallyPoints.get(u.id)||
+   [start[0]+dx*.28+nx*lane*2.8,start[1]+dy*.28+ny*lane*2.8];
   const end=[clamp(rawEnd[0]+nx*lane*2.2,28,1215),clamp(rawEnd[1]+ny*lane*2.2,28,735)];
   route=[start,rally,end];
  }
