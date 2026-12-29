@@ -540,6 +540,10 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    });
    return {time,visible,occupiedCells:cells.size,maxCellOccupancy:Math.max(0,...cells.values())};
   });
+ },
+ movementSnapshot(time){
+  return units.map(u=>{const s=unitState(u,time);return {id:u.id,x:Number(s.x.toFixed(4)),y:Number(s.y.toFixed(4)),
+   state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time)};});
  }
 });
 
