@@ -385,9 +385,10 @@ const routes=[
  {name:"东部登陆推进路线",pts:[[1080,100],[1010,170],[930,230],[860,300],[790,360]],from:10,to:38,owner:"origin"},
  {name:"AMOS 纵深撤退路线",pts:[[310,270],[390,340],[500,400],[610,455],[680,550]],from:20,to:40,owner:"amos"},
  {name:"弹药库进攻轴线",pts:[[420,190],[465,200],[510,210],[550,210]],from:53,to:63,owner:"mil"},
- {name:"狼牙峰合围路线",pts:[[380,480],[470,540],[570,590],[690,610],[800,580]],from:84,to:94,owner:"amos"},
- {name:"AMOS 南向反攻轴线",pts:[[470,590],[540,620],[640,650],[760,680],[870,690]],from:87,to:98,owner:"amos"},
- {name:"敌军南部退却路线",pts:[[880,470],[820,540],[760,610],[690,680],[640,730]],from:88,to:98,owner:"mil"}
+ {name:"狼牙峰西南纵深行军路线",pts:[[350,470],[405,545],[430,620],[555,690],[700,635]],from:88,to:92,owner:"amos"},
+ {name:"AMOS 狼牙峰反攻轴线",pts:[[430,620],[555,690],[700,635],[820,610],[930,620]],from:91,to:96,owner:"amos"},
+ {name:"敌军南部反包围路线",pts:[[880,470],[820,540],[760,610],[690,680],[640,730]],from:91,to:96,owner:"mil"},
+ {name:"AMOS 重整部队迂回突击路线",pts:[[230,610],[470,735],[930,735],[1010,430],[900,210],[720,80]],from:97,to:100,owner:"amos"}
 ];
 
 /* ======================================================
@@ -543,8 +544,8 @@ function unitState(u,time){
   else if(time<routeStart+3.0)state="狼牙峰外围集结";
   else state="进入狼牙峰攻击部署";
  }
- if(isWolfFangGarrison&&time>=92){
-  const collapseAt=95+(Number(String(u.id).replace("U-",""))%6)*.22;
+ if((isWolfFangGarrison||redeployToWolfFang)&&time>=92){
+  const collapseAt=95+(Number(String(u.id).replace("U-",""))%7)*.2;
   if(time>=collapseAt){dead=true;state="狼牙峰主力被歼灭";}
   else state="狼牙峰阵地遭包围 / 逐步失守";
  }
