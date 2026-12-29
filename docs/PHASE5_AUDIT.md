@@ -242,3 +242,64 @@ Phase 4 开发分支在正式合并前的浏览器诊断曾通过；正式合并
 建议开发顺序仍按正式计划书的八步执行，但第二步视觉重构需要优先落实 A-01 至 A-03；第三步时间轴重构必须先解决 A-04 和 A-05；长期模拟机制的扩展应以 A-06 至 A-09 的审计结果为依据。
 
 **本次审计未修改正式 HTML，未删除任何据点，未改变任何战役事件或 main 分支。**
+
+
+## Phase 5 Step 2 implementation and validation record
+
+**Development branch:** phase-5-map-visual-hierarchy  
+**Draft review:** https://github.com/bolimaomao/amos/pull/2
+
+### Implemented
+
+- Strategic view aggregates the 52 defense sites into eight geographic defense-region clusters. The audited distribution remains: North 9, West 5, Central 7, East 3, Port 10, Ammunition 6, Factory 7, Wolf Ridge 5.
+- Strategic units aggregate by region and faction. The initial campaign state produces 11 formation clusters; clicking one zooms into its regional deployment and opens a formation detail panel.
+- Regional view restores all 52 individual defense-site markers. Clicking a region lists every site in that region with control counts; clicking a site shows its region, tier, type, owner, and original coordinates.
+- Local view restores trenches and detailed fortifications, and shows labels only for sites in the visible map area. Site labels use backing plates, collision-aware placement, leader lines when displaced, viewport-aware scaling, and safe in-map margins.
+- Site tiers are explicitly distinguished: major positions / key fire nodes, ordinary support points, and temporary observation / warning positions.
+- Core strategic facilities retain persistent names. Non-core facility abbreviations are deferred to local view. Unit names and detailed state text appear on selection; branch-specific unit glyphs remain visible.
+- The label-layer toggle hides ordinary site labels. A dedicated LOD badge identifies strategic, regional, and local views.
+- Fixed a mobile horizontal overflow caused by the timeline's long text forcing the map wider than the 905px viewport.
+- Fixed reset-view event handling so the camera reset also redraws the correct strategic LOD.
+
+### Preservation check
+
+The following source-data blocks were compared byte-for-byte with the V5 main branch and are unchanged:
+- defenseSites
+- facilities
+- defenses
+- chapters
+- unitBuild
+
+No defense site, strategic facility, chapter, campaign event, coordinate, or unit-build definition was removed or rewritten by Step 2. This step changes presentation and selection behavior only.
+
+### Automated validation
+
+Successful GitHub Actions runs:
+- Pull-request run: https://github.com/bolimaomao/amos/actions/runs/52587841400
+- Push run: https://github.com/bolimaomao/amos/actions/runs/52587833500
+
+Both run the browser diagnostics at 905×411 mobile landscape and 1440×900 desktop.
+
+| Metric | Mobile landscape | Desktop |
+|---|---:|---:|
+| Document width | 905px | 1440px |
+| Map width | 905px | 960px |
+| Strategic region clusters | 8 | 8 |
+| Strategic formation clusters | 11 | 11 |
+| Defense sites represented | 52 | 52 |
+| Strategic non-numeric name labels | 13 | 21 |
+| Regional individual site markers | 52 | 52 |
+| Local individual site markers | 52 | 52 |
+| Visible local site labels | 12 | 14 |
+| Minimum local label height | 16.4px | 16.4px |
+| Site-label overlaps | 0 | 0 |
+| Site labels clipped by map viewport | 0 | 0 |
+| Site labels remaining with label layer off | 0 | 0 |
+
+The strict browser diagnostic also passed with no captured browser console or page errors.
+
+### Acceptance status
+
+**Automated and screenshot review: passed. Real-device phone review: pending.**
+
+Do not mark Step 2 fully accepted and do not start Step 3 until the user has checked the development-branch preview on their phone in landscape and approved the map hierarchy. Keep main unchanged.
