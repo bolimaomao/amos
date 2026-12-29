@@ -127,7 +127,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <div class="legend"><i class="dot" style="background:var(--blue)"></i> AMOS 防卫军</div>
   <div class="legend"><i class="dot" style="background:var(--red)"></i> 军方远征军</div>
   <div class="legend"><i class="dot" style="background:var(--purple)"></i> Origin 作战部队</div>
-  <div class="legend"><i class="dot" style="background:#b5c4d0"></i> 未识别 / 中立 / 待定战略地标</div>
+  <div class="legend"><i class="dot" style="background:#b5c4d0"></i> 基地设施 / 保障节点</div>
   <div class="legend"><i class="dot" style="background:#9bc4d6"></i> 永备掩体 / 观察所 / 火力支撑点</div>
   <div class="legend"><i class="dot" style="background:#e9c56c"></i> 反装甲阵地 / 岸防炮位 / 指挥节点</div>
  </div>
@@ -357,20 +357,20 @@ const facilities=[
  {id:"factory",name:"AMOS 重型制造工厂",x:840,y:530,type:"军工厂",desc:"拥有装配车间、关键机床、仓储区和地下工程通道。撤退阶段主动破坏关键生产设备。",level:"一级",mark:"F"},
  {id:"shipyard",name:"南部造船厂",x:970,y:240,type:"造船厂",desc:"AMOS 南部海军工业基地，包含大型干船坞、舰艇总装船台、维修船坞、港池、燃料码头、岸防炮位和地下船舶维修区。弹药库战役结束后成为最后一个主要战略设施战场。",level:"一级",mark:"⚓"},
  {id:"power",name:"中央核电站",x:770,y:380,type:"核电设施",desc:"南极核心能源设施，包含外围警戒区、反应堆厂房、汽轮机大厅、冷却系统、开关站与控制中心。核电站受损后，中央工业区和通信网络将进入能源降级状态。",level:"一级",mark:"P"},
- {id:"airbase",name:"北部航空基地",x:315,y:465,type:"航空与运输",level:"二级",mark:"AIR",status:"待编入战役",desc:"综合航空枢纽，设有四条跑道、滑行道、机库、运输机坪、航空燃料区、地勤维修区和空管塔台。机场受袭期间空中支援中断；战后两条跑道被毁、塔台摧毁，空中支援能力明显下降。"},
- {id:"fuel",name:"东部燃料储备基地",x:1065,y:470,type:"能源与储备",level:"二级",mark:"F",status:"待编入战役",desc:"集中储存柴油、航空燃料和舰船燃料，并设有分装、管线与安全隔离区。可作为航空、海军、地面运输和基地能源保障的共同后勤节点。"},
- {id:"logistics",name:"南部综合物流港区",x:1080,y:330,type:"交通与后勤",level:"二级",mark:"LOG",status:"待编入战役",desc:"连接港口装卸、集装箱堆场、车辆调度、仓储和陆上运输通道的综合物流枢纽。未来可与海上运输、登陆增援和基地补给系统衔接。"},
- {id:"radar",name:"北部通信与雷达中心",x:505,y:92,type:"指挥与通信",level:"二级",mark:"R",status:"待编入战役",desc:"包含远程雷达、无线电中继、卫星通信和战区通信机房。为侦察情报、海空交通管理和跨区域指挥提供基础设施。"},
- {id:"medical",name:"西南综合医疗中心",x:300,y:640,type:"医疗与救援",level:"三级",mark:"MED",status:"待编入战役",desc:"大型医疗与伤员后送枢纽，包含急救、手术、住院、医疗物资储备和隔离区域。其具体战时功能与命运暂不写入时间轴。"},
- {id:"water",name:"南部淡水处理中心",x:690,y:700,type:"生活保障",level:"三级",mark:"W",status:"待编入战役",desc:"通过海水淡化、净水处理和储水设施向基地供应淡水，并连接主要供水管网。"},
- {id:"maintenance",name:"东南装备维修中心",x:910,y:620,type:"工业与保障",level:"二级",mark:"MRO",status:"待编入战役",desc:"负责车辆、工程机械、地面装备和通用设备的检修、零件更换与恢复保障。"},
- {id:"research",name:"西部极地科研中心",x:170,y:500,type:"科研与环境",level:"三级",mark:"SCI",status:"待编入战役",desc:"承担气象、冰层、地质、环境监测和极地工程研究，设有观测站、实验室与数据中心。"},
- {id:"residential",name:"中央地下居住区",x:535,y:680,type:"生活保障",level:"三级",mark:"HAB",status:"待编入战役",desc:"大型居住与生活保障区域，包含地下生活空间、公共设施、避难区和日常物资储备。"},
- {id:"food",name:"西南食品加工与冷藏库",x:410,y:680,type:"生活保障",level:"三级",mark:"FOOD",status:"待编入战役",desc:"负责食品加工、冷链储存和基地日常食品分配，设有冷藏仓库、加工车间和运输装卸区。"},
- {id:"heating",name:"中央集中供热站",x:650,y:470,type:"能源与生活保障",level:"三级",mark:"HEAT",status:"待编入战役",desc:"向居住区、医疗区和工业建筑提供集中供热，包含锅炉、热交换和管网控制设施。"},
- {id:"rescue",name:"南部消防与工程救援站",x:870,y:680,type:"救援与工程",level:"三级",mark:"SAR",status:"待编入战役",desc:"负责火灾处置、事故救援、道路抢修、工程机械调度和大型设施应急处置。"},
- {id:"icebreaker",name:"外港破冰船保障站",x:1060,y:560,type:"海事与港务",level:"三级",mark:"ICE",status:"待编入战役",desc:"为破冰船、港务拖船和近岸保障船只提供停泊、补给、维护与调度条件。"},
- {id:"materials",name:"中央材料加工与工程储备场",x:735,y:535,type:"工业与工程",level:"三级",mark:"MAT",status:"待编入战役",desc:"储备钢材、结构件、工程建材和常用维修材料，并提供基础切割、加工与工程设备集结能力。"}
+ {id:"airbase",name:"北部航空基地",x:315,y:465,type:"航空与运输",level:"二级",mark:"AIR",desc:"综合航空枢纽，设有四条跑道、滑行道、机库、运输机坪、航空燃料区、地勤维修区和空管塔台。机场受袭期间空中支援中断；战后两条跑道被毁、塔台摧毁，空中支援能力明显下降。"},
+ {id:"fuel",name:"东部燃料储备基地",x:1065,y:470,type:"能源与储备",level:"二级",mark:"F",desc:"集中储存柴油、航空燃料和舰船燃料，并设有分装、管线与安全隔离区。战役初期遭到空袭，燃料储罐与输送管线受损，后续补给能力大幅下降。"},
+ {id:"logistics",name:"南部综合物流港区",x:1080,y:330,type:"交通与后勤",level:"二级",mark:"LOG",desc:"连接港口装卸、集装箱堆场、车辆调度、仓储和陆上运输通道的综合物流枢纽。登陆期间承担港口装卸与车辆调度；后期港区遭到攻击，部分仓储和装卸设施损毁。"},
+ {id:"radar",name:"北部通信与雷达中心",x:505,y:92,type:"指挥与通信",level:"二级",mark:"R",desc:"包含远程雷达、无线电中继、卫星通信和战区通信机房。战役初期遭到远程打击，雷达与通信中继失效，北部预警能力中断。"},
+ {id:"medical",name:"西南综合医疗中心",x:300,y:640,type:"医疗与救援",level:"三级",mark:"MED",desc:"大型医疗与伤员后送枢纽，包含急救、手术、住院、医疗物资储备和隔离区域。负责战区伤员救治、手术和后送，战役后期遭受空袭破坏。"},
+ {id:"water",name:"南部淡水处理中心",x:690,y:700,type:"生活保障",level:"三级",mark:"W",desc:"通过海水淡化、净水处理和储水设施向基地供应淡水，并连接主要供水管网。"},
+ {id:"maintenance",name:"东南装备维修中心",x:910,y:620,type:"工业与保障",level:"二级",mark:"MRO",desc:"负责车辆、工程机械、地面装备和通用设备的检修、零件更换与恢复保障。"},
+ {id:"research",name:"西部极地科研中心",x:170,y:500,type:"科研与环境",level:"三级",mark:"SCI",desc:"承担气象、冰层、地质、环境监测和极地工程研究，设有观测站、实验室与数据中心。"},
+ {id:"residential",name:"中央地下居住区",x:535,y:680,type:"生活保障",level:"三级",mark:"HAB",desc:"大型居住与生活保障区域，包含地下生活空间、公共设施、避难区和日常物资储备。"},
+ {id:"food",name:"西南食品加工与冷藏库",x:410,y:680,type:"生活保障",level:"三级",mark:"FOOD",desc:"负责食品加工、冷链储存和基地日常食品分配，设有冷藏仓库、加工车间和运输装卸区。"},
+ {id:"heating",name:"中央集中供热站",x:650,y:470,type:"能源与生活保障",level:"三级",mark:"HEAT",desc:"向居住区、医疗区和工业建筑提供集中供热，包含锅炉、热交换和管网控制设施。"},
+ {id:"rescue",name:"南部消防与工程救援站",x:870,y:680,type:"救援与工程",level:"三级",mark:"SAR",desc:"负责火灾处置、事故救援、道路抢修、工程机械调度和大型设施应急处置。"},
+ {id:"icebreaker",name:"外港破冰船保障站",x:1060,y:560,type:"海事与港务",level:"三级",mark:"ICE",desc:"为破冰船、港务拖船和近岸保障船只提供停泊、补给、维护与调度条件。"},
+ {id:"materials",name:"中央材料加工与工程储备场",x:735,y:535,type:"工业与工程",level:"三级",mark:"MAT",desc:"储备钢材、结构件、工程建材和常用维修材料，并提供基础切割、加工与工程设备集结能力。"}
 ];
 
 const defenses=[
@@ -392,13 +392,28 @@ const defenseSites=[
 {x:700,y:390,k:"art",n:"中央炮兵掩体阵地"},{x:810,y:160,k:"op",n:"东部观察哨"},{x:925,y:205,k:"bunker",n:"东部永备火力点"},{x:1040,y:265,k:"at",n:"东部反装甲支撑点"},
 {x:500,y:170,k:"bunker",n:"弹药库外围掩体"},{x:625,y:235,k:"mg",n:"弹药库交叉火力点"},{x:785,y:485,k:"bunker",n:"工厂外围掩体"},{x:900,y:555,k:"cp",n:"工厂地下指挥节点"},
 {x:940,y:205,k:"coast",n:"港区岸防炮位-01"},{x:1040,y:285,k:"coast",n:"港区岸防炮位-02"},{x:1080,y:350,k:"op",n:"南部海岸观察所"},
-{x:520,y:575,k:"bunker",n:"狼牙峰西侧支撑点"},{x:650,y:545,k:"op",n:"狼牙峰北侧观察所"},{x:790,y:570,k:"bunker",n:"狼牙峰东侧永备阵地"},{x:730,y:660,k:"at",n:"狼牙峰南侧反装甲阵地"}
+{x:520,y:575,k:"heavy",n:"狼牙峰西侧重型永备堡"},{x:650,y:545,k:"op",n:"狼牙峰北侧观察所"},{x:790,y:570,k:"heavy",n:"狼牙峰东侧重型永备阵地"},{x:730,y:660,k:"at",n:"狼牙峰南侧反装甲阵地"},
+{x:115,y:145,k:"heavy",n:"北岸一号钢筋混凝土堡"},{x:205,y:115,k:"mg",n:"北岸机枪火力点-02"},{x:315,y:125,k:"art",n:"北岸迫击炮掩体"},{x:405,y:145,k:"heavy",n:"北岸二号永备堡"},
+{x:125,y:265,k:"mg",n:"北岸侧射火力点"},{x:300,y:285,k:"heavy",n:"北岸交通壕支撑堡"},{x:465,y:300,k:"at",n:"北岸反装甲炮位-02"},
+{x:160,y:370,k:"heavy",n:"西翼地下支撑堡"},{x:330,y:345,k:"mg",n:"西翼交叉火力点-02"},{x:470,y:365,k:"art",n:"中央迫击炮阵地"},
+{x:575,y:390,k:"heavy",n:"中央地下指挥堡"},{x:665,y:425,k:"flak",n:"中央高射炮阵地"},{x:760,y:365,k:"mg",n:"中央东翼火力点"},
+{x:800,y:120,k:"heavy",n:"东岸一号永备堡"},{x:960,y:135,k:"art",n:"东岸岸防炮位-03"},{x:1090,y:185,k:"heavy",n:"东岸二号钢筋混凝土堡"},
+{x:1090,y:255,k:"mg",n:"东岸侧射火力点"},{x:850,y:255,k:"at",n:"东岸反装甲炮位-02"},
+{x:470,y:145,k:"heavy",n:"弹药库北侧重型堡"},{x:680,y:235,k:"art",n:"弹药库外围榴弹炮阵地"},{x:540,y:290,k:"mg",n:"弹药库南侧火力点"},
+{x:750,y:470,k:"heavy",n:"工厂北侧永备堡"},{x:950,y:485,k:"art",n:"工厂外围迫击炮阵地"},{x:825,y:610,k:"heavy",n:"工厂南侧地下堡"},
+{x:900,y:150,k:"coast",n:"港区西岸重型岸炮"},{x:1080,y:310,k:"coast",n:"港区东岸重型岸炮"},
+{x:560,y:610,k:"mg",n:"狼牙峰西南侧射火力点"},{x:680,y:585,k:"art",n:"狼牙峰炮兵支援阵地"},{x:840,y:625,k:"heavy",n:"狼牙峰南翼地下堡"}
 ];
 const trenches=[
- [145,205,70,18],[255,180,85,16],[345,245,90,15],[190,290,90,15],
+ [115,180,100,20],[145,205,70,18],[255,180,85,16],[345,245,90,15],[190,290,90,15],
  [430,380,95,16],[510,390,75,15],[720,385,85,16],[795,485,65,14],
  [525,175,70,12],[580,255,65,12],[930,205,70,12],[980,275,60,12],
- [505,570,75,15],[640,550,90,14],[760,555,75,14]
+ [505,570,75,15],[640,550,90,14],[760,555,75,14],
+ [90,235,130,18],[235,245,120,18],[365,195,105,16],[405,285,100,16],
+ [155,345,115,18],[280,385,120,17],[420,420,120,17],[545,365,105,17],
+ [675,405,110,17],[780,220,120,17],[900,245,125,18],[1000,330,95,17],
+ [470,145,110,16],[590,285,100,16],[735,455,115,17],[850,535,105,17],
+ [475,610,110,17],[605,590,110,17],[740,625,110,17]
 ];
 const obstacles=[
  {x:170,y:220,w:105,h:17,type:"铁丝网"},
@@ -412,7 +427,16 @@ const obstacles=[
  {x:780,y:450,w:100,h:18,type:"铁丝网"},
  {x:920,y:180,w:110,h:15,type:"雷区"},
  {x:550,y:610,w:120,h:18,type:"障碍带"},
- {x:720,y:600,w:105,h:18,type:"反坦克障碍"}
+ {x:720,y:600,w:105,h:18,type:"反坦克障碍"},
+ {x:90,y:165,w:130,h:20,type:"混凝土龙齿障碍"},
+ {x:255,y:225,w:125,h:18,type:"多层铁丝网"},
+ {x:390,y:330,w:115,h:20,type:"反坦克拒止带"},
+ {x:560,y:315,w:120,h:18,type:"混凝土龙齿障碍"},
+ {x:740,y:155,w:125,h:18,type:"多层铁丝网"},
+ {x:965,y:220,w:125,h:20,type:"反坦克拒止带"},
+ {x:815,y:395,w:120,h:18,type:"多层铁丝网"},
+ {x:430,y:545,w:120,h:18,type:"反步兵障碍"},
+ {x:635,y:650,w:130,h:20,type:"混凝土龙齿障碍"}
 ];
 const routes=[
  {name:"北岸突破路线",pts:[[130,150],[250,190],[355,240],[470,300],[570,350]],from:8,to:32,owner:"mil"},
@@ -630,15 +654,23 @@ function unitState(u,time){
   state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<108?"抵达指挥区外围 / 建立攻击阵地":time<120?"开始攻坚 / 逐步拆除通信与指挥设施":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
- if(u.faction!=="amos"){
+ if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"){
   const id=Number(String(u.id).replace("U-",""))||1;
-  const landAt=Math.max(3,u.moveStart-2.4+(id%3)*.22),landEnd=landAt+1.55;
-  if(time<landAt)return {x:u.x,y:u.y,state:"海上运输 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
+  const landAt=Math.max(3,u.moveStart-2.4+(id%3)*.22),landEnd=landAt+1.55,advanceEnd=landEnd+2.6;
+  const east=u.x>900;
+  const beach=east?[1080,clamp(u.y,185,430)+(id%3-1)*13]:[clamp(u.x,105,1080),112+(id%4)*11];
+  const sea=east?[1245,beach[1]]:[beach[0],-55];
+  if(time<landAt)return {x:sea[0],y:sea[1],state:"海上运输 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
   if(time<landEnd){
-   const from=u.x>900?[1245,clamp(u.y,80,700)]:[clamp(u.x,70,1120),-55];
    const p=smooth((time-landAt)/(landEnd-landAt));
-   x=mix(from[0],u.x,p);y=mix(from[1],u.y,p);
-   return {x,y,state:"登陆艇靠岸 / 部队与装备卸载",dead:false,surrendered:false,escaped:false,combat:false,moving:false,landing:true};
+   x=mix(sea[0],beach[0],p);y=mix(sea[1],beach[1],p);
+   return {x,y,state:"沿岸登陆 / 登陆艇靠岸卸载",dead:false,surrendered:false,escaped:false,combat:false,moving:false,landing:true};
+  }
+  if(time<advanceEnd){
+   const p=smooth((time-landEnd)/(advanceEnd-landEnd));
+   const target=baseUnitPosition(u,Math.max(time,u.moveStart));
+   x=mix(beach[0],target[0],p);y=mix(beach[1],target[1],p);
+   return {x,y,state:"建立滩头阵地 / 向内陆推进",dead:false,surrendered:false,escaped:false,combat:false,moving:true,landing:true};
   }
  }
  if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="被敌军从地堡后方迂回 / 岸防炮群失守";
@@ -647,27 +679,38 @@ function unitState(u,time){
 function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
 function facilityState(f,time){
- if(f.id==="maintenance")return "未被发现 / 未交战 / 未受损";
- if(f.id==="fuel"&&time>=5)return "开局遭到轰炸 / 燃料储备受损";
- if(f.id==="radar"&&time>=5)return "遭受攻击 / 位于敌方总部邻近区域";
- if(f.id==="airbase"&&time>=24&&time<120)return "机场严重受损 / 空中支援能力明显下降（受袭节点暂定）";
- if(f.id==="airbase"&&time>=16&&time<24)return "机场遭受攻击 / 空中支援暂停（受袭节点暂定）";
+ const outcomes={
+  airbase:"战役结局：严重受损 / 四条跑道两条被毁 / 塔台摧毁 / 空中支援能力大幅下降",
+  fuel:"战役结局：燃料储罐与输送管线遭毁 / 剩余储备无法正常调配",
+  logistics:"战役结局：港区仓储与装卸设施严重损毁 / 海陆补给枢纽瘫痪",
+  radar:"战役结局：远程雷达与通信中继被摧毁 / 北部预警网失效",
+  medical:"战役结局：医疗中心遭空袭破坏 / 医疗与后送能力严重下降",
+  water:"战役结局：净水设备与主供水管线受损 / 基地供水进入限量状态",
+  maintenance:"战役结局：维修中心保留主体结构 / 设备与备件转入战后抢修",
+  research:"战役结局：科研中心遭敌军洗劫 / 数据与实验设施严重损失",
+  residential:"战役结局：地下居住区部分坍塌 / 幸存人员完成疏散",
+  food:"战役结局：食品加工与冷藏系统受损 / 储备损失严重",
+  heating:"战役结局：核电站受损导致供热降级 / 多个区域停止集中供热",
+  rescue:"战役结局：救援站在连续作业后受损 / 工程救援能力大幅下降",
+  icebreaker:"战役结局：外港破冰船保障站被敌军占领",
+  materials:"战役结局：工程储备大量消耗 / 加工场部分受损"
+ };
+ if(f.id==="airbase"&&time>=24)return "严重受损 / 两条跑道被毁 / 塔台失效";
+ if(f.id==="airbase"&&time>=16)return "遭到空袭 / 跑道受损 / 空中支援暂停";
+ if(f.id==="fuel"&&time>=5)return "遭到空袭 / 储罐与管线起火";
+ if(f.id==="radar"&&time>=5)return "雷达站遭打击 / 预警与通信中断";
+ if(f.id==="medical"&&time>=100)return "遭到空袭 / 医疗区部分损毁";
+ if(f.id==="logistics"&&time>=72)return "港区遭到攻击 / 装卸能力下降";
+ if(f.id==="logistics"&&time>=18)return "港口进入战时管制 / 持续保障登陆与运输";
+ if(f.id==="research"&&time>=88)return "敌军撤退途中洗劫科研中心";
+ if(f.id==="food"&&time>=88)return "食品加工与冷藏区遭破坏";
+ if(f.id==="residential"&&time>=100)return "地下居住区受冲击 / 人员转入避难区";
+ if(f.id==="water"&&time>=100)return "供水设施遭破坏 / 主干管网受损";
+ if(f.id==="rescue"&&time>=100)return "救援站连续作业后遭到破坏";
+ if(f.id==="maintenance"&&time>=88)return "维修中心转入战时抢修 / 主体仍可使用";
+ if(f.id==="materials"&&time>=88)return "工程储备投入反攻 / 加工场遭到波及";
+ if(f.id==="heating"&&time>=43)return "核电站能源受损 / 集中供热降级";
  if(f.id==="icebreaker"&&time>=82)return "被敌军占领";
- if((f.id==="water"||f.id==="rescue")&&time>=100)return "狼牙峰附近集结阶段遭破坏";
- if((f.id==="food"||f.id==="residential")&&time>=88)return "敌军撤退狼牙峰时遭破坏";
- if(time>=120){
-  const outcomes={
-   airbase:"严重受损 / 四条跑道中两条被毁 / 塔台摧毁 / 空中支援能力大幅下降",
-   research:"遭敌军洗劫 / 友军赶到时设施已一片狼藉",
-   icebreaker:"被敌军占领",
-   water:"狼牙峰附近集结阶段遭破坏",
-   rescue:"狼牙峰附近集结阶段遭破坏",
-   food:"敌军撤退狼牙峰时遭破坏",
-   residential:"敌军撤退狼牙峰时遭破坏",
-   medical:"遭空袭破坏"
-  };
-  if(outcomes[f.id])return outcomes[f.id];
- }
  if(f.id==="factory"&&time>=47)return "关键设备已自毁 / 工厂失守";
  if(f.id==="factory"&&time>=45.8)return "厂区交战 / 设备自毁准备";
  if(f.id==="factory"&&time>=45)return "外围遭到攻击 / 守军抵抗";
@@ -675,7 +718,8 @@ function facilityState(f,time){
  if(f.id==="shipyard"&&time>=72)return "港区遭到攻击 / 船厂进入战时运转";
  if(f.id==="power"&&time>=43)return "外围防线失守 / 能源系统受损";
  if(f.id==="power"&&time>=40)return "核电站遭到攻击 / 进入战备";
- if(f.status)return f.status+" / 归属与结局待定";
+ if(time>=120&&outcomes[f.id])return outcomes[f.id];
+ if(f.id==="maintenance"||f.id==="materials")return "完好 / 正在保障基地防御";
  return "运行 / 防御中";
 }
 
@@ -706,15 +750,38 @@ function drawTerrain(){
 }
 
 function drawFortificationSymbol(g,x,y,type,name,z){
- const stroke=type==="at"||type==="cp"||type==="coast"?"#e9c56c":"#9bc4d6";
- const fill="#172b38";z=z||1;
- if(type==="bunker"){svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:fill,stroke:stroke,"stroke-width":1.7},g);svg("line",{x1:x-5*z,y1:y,x2:x+5*z,y2:y,stroke:stroke,"stroke-width":1.5},g);}
- else if(type==="op"){svg("path",{d:"M"+x+" "+(y-9*z)+" L"+(x+8*z)+" "+(y+7*z)+" L"+(x-8*z)+" "+(y+7*z)+" Z",fill:fill,stroke:stroke,"stroke-width":1.6},g);}
- else if(type==="mg"){svg("circle",{cx:x,cy:y,r:7*z,fill:fill,stroke:stroke,"stroke-width":1.6},g);svg("line",{x1:x-5*z,y1:y,x2:x+5*z,y2:y,stroke:stroke,"stroke-width":1.5},g);}
- else if(type==="at"){svg("line",{x1:x-8*z,y1:y-7*z,x2:x+8*z,y2:y+7*z,stroke:stroke,"stroke-width":2.2},g);svg("line",{x1:x+8*z,y1:y-7*z,x2:x-8*z,y2:y+7*z,stroke:stroke,"stroke-width":2.2},g);}
- else if(type==="art"||type==="coast"){svg("circle",{cx:x,cy:y,r:8*z,fill:fill,stroke:stroke,"stroke-width":1.6},g);svg("line",{x1:x,y1:y,x2:x+9*z,y2:y-7*z,stroke:stroke,"stroke-width":2.5},g);}
- else if(type==="cp"){svg("rect",{x:x-8*z,y:y-8*z,width:16*z,height:16*z,fill:fill,stroke:stroke,"stroke-width":1.8},g);label(g,x,y+3*z,"C",8*z,stroke);}
- if(layers.labels)label(g,x,y+17*z,name,7.5*z,"#a9c2cf","middle");
+ z=z||1;
+ const heavy=["bunker","heavy","cp"].includes(type),artillery=["art","coast","mortar","flak"].includes(type);
+ const stroke=type==="at"||type==="cp"||type==="coast"||type==="art"||type==="flak"?"#e9c56c":"#9bc4d6";
+ const fill=heavy?"#253944":"#172b38";
+ if(type==="bunker"||type==="heavy"){
+  const w=(type==="heavy"?34:27)*z,h=(type==="heavy"?25:19)*z;
+  svg("path",{d:`M${x-w*.72} ${y+h*.38} L${x-w*.58} ${y-h*.42} L${x-w*.28} ${y-h*.68} L${x+w*.38} ${y-h*.68} L${x+w*.66} ${y-h*.32} L${x+w*.72} ${y+h*.4}Z`,fill:"#52636a",stroke:"#a8bac0","stroke-width":1.4*z},g);
+  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2*z,fill:fill,stroke:stroke,"stroke-width":2*z},g);
+  svg("rect",{x:x-w*.27,y:y-h*.08,width:w*.54,height:h*.22,fill:"#07131b",stroke:"#9fb5bf","stroke-width":1*z},g);
+  svg("line",{x1:x-w*.4,y1:y+h*.34,x2:x+w*.4,y2:y+h*.34,stroke:"#718994","stroke-width":2*z},g);
+  if(type==="heavy")svg("path",{d:`M${x-w*.6} ${y-h*.6} L${x-w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*1.05} L${x+w*.6} ${y-h*.6}`,fill:"none",stroke:"#c0cbd0","stroke-width":2*z},g);
+ }else if(type==="op"){
+  svg("path",{d:`M${x} ${y-13*z} L${x+12*z} ${y+9*z} L${x-12*z} ${y+9*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},g);
+  svg("circle",{cx:x,cy:y-2*z,r:3*z,fill:stroke},g);
+ }else if(type==="mg"){
+  svg("path",{d:`M${x-13*z} ${y+7*z} L${x-10*z} ${y-7*z} L${x+10*z} ${y-7*z} L${x+13*z} ${y+7*z}Z`,fill:fill,stroke:stroke,"stroke-width":2*z},g);
+  svg("circle",{cx:x,cy:y-1*z,r:5*z,fill:"#07131b",stroke:stroke,"stroke-width":1.5*z},g);
+  svg("path",{d:`M${x} ${y-1*z} L${x+17*z} ${y-8*z}`,stroke:stroke,"stroke-width":3*z},g);
+ }else if(type==="at"){
+  svg("path",{d:`M${x-12*z} ${y-8*z} L${x+12*z} ${y+8*z} M${x+12*z} ${y-8*z} L${x-12*z} ${y+8*z}`,stroke:stroke,"stroke-width":3*z},g);
+  svg("circle",{cx:x,cy:y,r:4*z,fill:fill,stroke:stroke,"stroke-width":1.5*z},g);
+ }else if(artillery){
+  svg("circle",{cx:x,cy:y,r:12*z,fill:fill,stroke:stroke,"stroke-width":2*z},g);
+  svg("circle",{cx:x,cy:y,r:6*z,fill:"#0b1720",stroke:stroke,"stroke-width":1.2*z},g);
+  svg("path",{d:`M${x} ${y} L${x+19*z} ${y-13*z}`,stroke:stroke,"stroke-width":4*z,"stroke-linecap":"round"},g);
+  svg("path",{d:`M${x-10*z} ${y+10*z} L${x-17*z} ${y+17*z} M${x+10*z} ${y+10*z} L${x+17*z} ${y+17*z}`,stroke:"#879ca5","stroke-width":2*z},g);
+ }else if(type==="cp"){
+  svg("rect",{x:x-14*z,y:y-12*z,width:28*z,height:24*z,rx:2*z,fill:"#263c48",stroke:stroke,"stroke-width":2.2*z},g);
+  svg("rect",{x:x-8*z,y:y-6*z,width:16*z,height:12*z,fill:"#08151e",stroke:"#8da8b4","stroke-width":1*z},g);
+  label(g,x,y+4*z,"C",9*z,stroke);
+ }
+ if(layers.labels)label(g,x,y+(type==="heavy"?30:25)*z,name,8*z,"#b5cbd5","middle");
 }
 function drawSceneFortifications(g,key){
  if(!layers.defenses)return;
@@ -739,7 +806,8 @@ function drawDefenses(time){
  defenses.forEach(d=>{
   if(time<d.from||time>d.to)return;
   const fade=time>d.to-3?clamp((d.to-time)/3,.15,1):1;
-  svg("polyline",{points:d.pts,fill:"none",stroke:"#65a8ce","stroke-width":d.kind==="设施防线"?3:2,"stroke-dasharray":d.kind==="警戒线"?"5 5":"none",opacity:fade},g);
+  svg("polyline",{points:d.pts,fill:"none",stroke:"#344f5c","stroke-width":d.kind==="设施防线"?13:d.kind==="主防线"?10:7,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.58*fade},g);
+  svg("polyline",{points:d.pts,fill:"none",stroke:d.kind==="警戒线"?"#c7b27c":"#83b6ca","stroke-width":d.kind==="设施防线"?3.5:2.8,"stroke-dasharray":d.kind==="警戒线"?"7 6":"none","stroke-linecap":"round","stroke-linejoin":"round",opacity:fade},g);
   const points=d.pts.split(" ").map(p=>p.split(",").map(Number));
   points.forEach((p,i)=>{if(i%2===0)svg("rect",{x:p[0]-3,y:p[1]-3,width:6,height:6,fill:"#9bc7df",opacity:fade},g)});
   if(layers.labels)label(g,points[0][0]+8,points[0][1]-9,d.name,9,"#8fb3c8","start");
@@ -747,7 +815,8 @@ function drawDefenses(time){
  defenseSites.forEach(p=>drawFortificationSymbol(g,p.x,p.y,p.k,p.n,1));
  trenches.forEach((a,i)=>{
   if(time>22&&i<4)return;
-  svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],rx:3,fill:"none",stroke:"#8da5a8","stroke-width":1,opacity:.65},g);
+  svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],rx:3,fill:"#263a3d",stroke:"#a5b6ae","stroke-width":2,opacity:.78},g);
+  svg("line",{x1:a[0]+5,y1:a[1]+a[3]*.5,x2:a[0]+a[2]-5,y2:a[1]+a[3]*.5,stroke:"#c1cec4","stroke-width":1.2,"stroke-dasharray":"5 4",opacity:.65},g);
  });
 }
 function drawObstacles(time){
@@ -796,7 +865,8 @@ function drawFacilities(time){
  facilities.forEach(f=>{
   const state=facilityState(f,time),destroyed=state.includes("毁灭")||state.includes("失守");
   const core=["ammo","factory","shipyard","power"].includes(f.id),size=core?25:19;
-  const col=destroyed?"#ff6868":f.id==="power"&&time>=40?"#e9c56c":f.status?"#b5c4d0":"#6ec4ff";
+  const damaged=/受损|遭到|遭受|失效|瘫痪|降级|起火|损毁|洗劫|被敌军占领|失守|被毁|破坏/.test(state);
+  const col=destroyed||state.includes("被敌军占领")?"#ff6868":damaged?"#e9c56c":"#62d6a1";
   const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
   marker.style.cursor="pointer";marker.style.pointerEvents="all";
   svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},marker);
