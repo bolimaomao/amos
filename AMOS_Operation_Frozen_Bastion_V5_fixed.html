@@ -1059,14 +1059,14 @@ function unitState(u,time,freezeDead=true){
  }
  if(u.name.startsWith("狼牙峰防御群")&&time>=96&&!dead)state="占领制高点 / 封锁敌军退路";
  /* 指挥部突击与狼牙峰围歼并行启动：从内陆直接推进，不绕地图边缘；抵达后等待主战场清理，再发起最终攻坚。 */
- if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=92){
+ if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=80){
   const id=Number(String(u.id).replace("U-",""))||1;
-  const start=baseUnitPosition(u,92);
+  const start=baseUnitPosition(u,80);
   const rally=[390+(id%4)*12,520+(id%3)*9];
   const assemblyRoute=[start,rally],assemblyEnd=97+(id%4)*.25;
   const route=[rally,[480+(id%4)*10,420],[570+(id%4)*8,310],[650+(id%4)*6,200],[720,90]];
   const depart=assemblyEnd,duration=pathLength(route)/30,arrival=depart+duration;
-  if(time<97)[x,y]=pathPosition(assemblyRoute,(time-92)/5);
+  if(time<97)[x,y]=pathPosition(assemblyRoute,(time-80)/17);
   else if(time<depart)[x,y]=rally.slice();
   else [x,y]=pathPosition(route,(time-depart)/duration);
   state=time<97?"预备队集结 / 向出发地域靠拢":time<depart?"完成集结 / 等待投入":time<arrival?"预备队投入战场 / 沿内陆路线推进":time<120?"抵达指挥区外围 / 展开攻坚阵地":"敌军指挥部已攻克";
