@@ -1680,10 +1680,12 @@ function drawStrategicUnitClusters(time,parent){
  const factionColors={amos:"#48aaff",mil:"#ff6268",origin:"#c17aff"};
  buckets.forEach(b=>{
   const x=b.x/b.units.length,y=b.y/b.units.length,region=mapRegions.find(r=>r.id===b.region);
-  const node=svg("g",{"data-unit-cluster":b.region,"data-unit-faction":b.faction,"data-unit-count":b.units.length},parent);
+  const node=svg("g",{"data-unit-cluster":b.region,"data-unit-faction":b.faction,
+   "data-unit-count":b.alive,"data-unit-total":b.units.length,"data-unit-dead":b.dead},parent);
   node.style.cursor="pointer";node.style.pointerEvents="all";
   svg("circle",{cx:x,cy:y,r:17,fill:"#0b1822",stroke:factionColors[b.faction],"stroke-width":2.4},node);
-  label(node,x,y+4,String(b.units.length),10,"#f2f6f8");
+  /* Strategic formation strength reflects surviving units; selected details retain alive/total/dead counts. */
+  label(node,x,y+4,String(b.alive),10,"#f2f6f8");
   /* Faction color distinguishes the formation; its number remains the only strategic-scale text. */
   node.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
