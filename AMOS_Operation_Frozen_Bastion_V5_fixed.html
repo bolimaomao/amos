@@ -3018,6 +3018,63 @@ function drawLocalFireEffects(){
   label(g,x,y-31,caption,8,"#ffbd93");
  });
 }
+
+function drawOperationalAssets(time){
+ if(!layers.assets)return;
+ const g=group(world,"operational-assets");
+ function aircraft(x,y,angle,color,kind,name){
+  const v=svg("g",{"data-asset-type":kind,transform:"translate("+x+" "+y+") rotate("+angle+")"},g);
+  const d=kind==="bomber"?"M-24 0L-7 -5L-2 -18L3 -18L4 -5L23 0L4 5L3 18L-2 18L-7 5Z":"M-17 0L-5 -4L1 -13L5 -13L4 -4L17 0L4 4L5 13L1 13L-5 4Z";
+  svg("path",{d,fill:"#172631",stroke:color,"stroke-width":1.8},v);
+  svg("path",{d:"M-7 0H9",stroke:color,"stroke-width":1},v);
+  if(name)label(g,x,y-19,name,8,color);
+ }
+ function vessel(x,y,angle,color,type,name){
+  const v=svg("g",{"data-asset-type":type,transform:"translate("+x+" "+y+") rotate("+angle+")"},g);
+  svg("path",{d:"M-31 -7L21 -7L33 0L21 7L-31 7L-37 0Z",fill:"#172631",stroke:color,"stroke-width":2},v);
+  svg("rect",{x:-8,y:-13,width:16,height:6,fill:"#455e6b",stroke:color,"stroke-width":1},v);
+  svg("rect",{x:-3,y:-17,width:3,height:5,fill:"#82949b"},v);
+  svg("path",{d:"M-22 -10L-22 -15L-15 -15L-15 -10 M15 -10L15 -15L22 -15L22 -10",stroke:color,"stroke-width":1.4,fill:"none"},v);
+  svg("path",{d:"M-40 0L-52 -4M-40 0L-52 4",stroke:"#8ba6b5","stroke-width":1,opacity:.5},v);
+  label(g,x,y+21,name,8,color);
+ }
+ function train(progress,color,title,fire){
+  const route=[[230,610],[340,570],[455,525],[575,480],[700,430],[830,375]];
+  const p=pathPosition(route,progress),prev=pathPosition(route,Math.max(0,progress-.025));
+  const angle=Math.atan2(p[1]-prev[1],p[0]-prev[0])*180/Math.PI;
+  const v=svg("g",{"data-asset-type":"rail-artillery","data-progress":progress,transform:"translate("+p[0]+" "+p[1]+") rotate("+angle+")"},g);
+  svg("path",{d:"M-105 15H105",stroke:"#6b7880","stroke-width":2},v);
+  for(let i=0;i<5;i++){
+   const x=-76+i*36;
+   svg("rect",{x:x-15,y:-8,width:30,height:16,rx:2,fill:"#1c2b35",stroke:color,"stroke-width":1.7},v);
+   svg("circle",{cx:x-9,cy:10,r:3,fill:"#8d9ba1"},v);svg("circle",{cx:x+9,cy:10,r:3,fill:"#8d9ba1"},v);
+   if(i===0){svg("rect",{x:x-12,y:-15,width:24,height:8,fill:"#3d515c",stroke:color},v);svg("path",{d:"M"+(x-4)+" -14L"+(x+18)+" -22L"+(x+21)+" -19L"+(x-2)+" -11",fill:"#263b47",stroke:color,"stroke-width":1.5},v);}
+   else if(i===2||i===4){svg("path",{d:"M"+(x-9)+" -5L"+(x+5)+" -5L"+(x+19)+" -16L"+(x+23)+" -14L"+(x+11)+" -2L"+(x-9)+" -2Z",fill:"#263b47",stroke:color,"stroke-width":1.4},v);svg("circle",{cx:x,cy:-3,r:3,fill:color},v);}
+  }
+  label(g,p[0],p[1]-30,title,9,color);
+  if(fire){svg("path",{d:"M"+(p[0]+20)+" "+(p[1]-22)+"q24 -30 58 -16",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"4 3",fill:"none"},g);svg("circle",{cx:p[0]+80,cy:p[1]-38,r:9,fill:"#ff9a61",opacity:.25,stroke:"#ffb078"},g);}
+ }
+ if(time>=14&&time<=29){
+  const p=clamp((time-14)/12,0,1),q=pathPosition([[1160,70],[980,75],[790,95],[600,125],[430,175]],p);
+  aircraft(q[0],q[1],-12,"#ff777d","bomber","敌军舰载攻击机");
+  if(time>=16){const a=pathPosition([[80,370],[200,340],[350,300],[500,255]],clamp((time-16)/9,0,1));aircraft(a[0],a[1],-12,"#48aaff","fighter","AMOS 截击机");}
+  if(time>=18){const a=pathPosition([[1050,20],[900,80],[760,130],[620,180]],clamp((time-18)/8,0,1));aircraft(a[0],a[1],-20,"#d59aff","transport","敌军空降运输机");}
+ }
+ if(time>=70&&time<=84){
+  const p=clamp((time-70)/13,0,1);
+  vessel(mix(1170,990,p),mix(100,190,p),-20,"#48aaff","destroyer","AMOS 护卫舰编队");
+  vessel(mix(1190,1080,p),mix(220,260,p),-8,"#48aaff","patrol","AMOS 巡逻舰");
+  vessel(mix(1140,1050,p),mix(350,330,p),-10,"#ff6268","landing-ship","敌军两栖攻击舰");
+  vessel(mix(1090,1120,p),mix(420,380,p),-12,"#c17aff","support-ship","Origin 海上支援舰");
+  if(time>=75){const k=clamp((time-75)/7,0,1);aircraft(mix(1120,900,k),mix(90,240,k),-25,"#48aaff","fighter","AMOS 舰载机掩护");}
+ }
+ if(time>=37&&time<=53)train(clamp((time-37)/15,0,1),"#e9c56c","AMOS 重型铁路炮列车",time>=42&&time<=49);
+ if(time>=87&&time<=105)train(clamp((time-87)/18,0,1),"#48aaff","狼牙峰反攻炮列车",time>=92&&time<=101);
+ if(time>=40&&time<=50){
+  const k=clamp((time-40)/10,0,1);
+  [[810,470],[845,510],[785,535]].forEach((p,i)=>{const x=p[0],y=p[1];svg("path",{d:"M"+(x-12)+" "+(y-5)+"q22 -25 45 -12",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3",fill:"none",opacity:k});if(k>.5)svg("circle",{cx:x,cy:y,r:5+4*k,fill:"#e9c56c",opacity:.12,stroke:"#f5ce82"},g);});
+ }
+}
 function render(){
  world.replaceChildren();
 
