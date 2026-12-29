@@ -1021,10 +1021,14 @@ function unitState(u,time){
  if(!dead&&u.faction==="amos"&&u.name.startsWith("AMOS 重整突击群")&&time>=92){
   const id=Number(String(u.id).replace("U-",""))||1;
   const start=baseUnitPosition(u,92);
-  const route=[start,[330+(id%4)*9,590],[415+(id%4)*8,520],[500+(id%4)*7,430],[575+(id%4)*6,330],[650+(id%4)*5,225],[710,125],[720,90]];
-  const depart=92+(id%4)*.45,duration=pathLength(route)/48;
-  [x,y]=pathPosition(route,(time-depart)/duration);
-  state=time<depart?"指挥部突击分队集结":time<depart+duration?"沿内陆道路向敌军指挥部推进":time<108?"抵达指挥区外围 / 建立攻击阵地":time<120?"开始攻坚 / 逐步拆除通信与指挥设施":"敌军指挥部已攻克";
+  const rally=[390+(id%4)*12,520+(id%3)*9];
+  const assemblyRoute=[start,rally],assemblyEnd=97+(id%4)*.25;
+  const route=[rally,[480+(id%4)*10,420],[570+(id%4)*8,310],[650+(id%4)*6,200],[720,90]];
+  const depart=assemblyEnd,duration=pathLength(route)/30,arrival=depart+duration;
+  if(time<97)[x,y]=pathPosition(assemblyRoute,(time-92)/5);
+  else if(time<depart)[x,y]=rally.slice();
+  else [x,y]=pathPosition(route,(time-depart)/duration);
+  state=time<97?"预备队集结 / 向出发地域靠拢":time<depart?"完成集结 / 等待投入":time<arrival?"预备队投入战场 / 沿内陆路线推进":time<120?"抵达指挥区外围 / 展开攻坚阵地":"敌军指挥部已攻克";
  }
  if(enemyHQ&&time>=120)state="指挥部被摧毁";
  if(u.faction!=="amos"&&!enemyHQ&&u.branch!=="log"&&u.branch!=="hq"&&u.insertion!=="airdrop"&&!u.route){
