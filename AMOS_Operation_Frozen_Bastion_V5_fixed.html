@@ -804,7 +804,7 @@ function unitMovementTiming(u){
  const distance=pathLength(route);
  const speedByBranch={inf:22,armor:30,art:13,recon:26,log:16,med:12,hq:10};
  const nominalSpeed=speedByBranch[u.branch]||18;
- const minimumDuration=distance/nominalSpeed;
+ const minimumDuration=distance*1.5/nominalSpeed;
  let end=Math.max(u.moveEnd,u.moveStart+minimumDuration);
  /* Extend calendar duration for intermissions and engagements that suspend marching;
     the active movement rate therefore never exceeds the branch's planned rate. */
@@ -918,17 +918,20 @@ function unitState(u,time){
  const retreatEligible=u.faction==="amos"&&u.retreatAt!==null&&u.retreatAt!==undefined&&
   !u.facility&&!["hq","log","med","recon"].includes(u.branch)&&
   !u.name.includes("狼牙峰")&&!u.name.includes("重整突击群")&&!u.name.includes("司令部");
- if(retreatEligible&&time>=u.retreatAt&&!dead){
+ if(retreatEligible&&time>=u.retreatAt){
   const retreatStart=u.retreatAt>=suppressionStart&&u.retreatAt<suppressionEnd?suppressionEnd:u.retreatAt;
   const start=baseUnitPosition(u,retreatStart),route=retreatRouteFor(u,start);
   const id=Number(String(u.id).replace("U-",""))||1;
   const duration=pathLength(route)/(34+(id%5)*3.2);
-  const paused=Math.max(0,Math.min(time,suppressionEnd)-Math.max(retreatStart,suppressionStart));
-  const effectiveElapsed=Math.max(0,time-retreatStart-paused);
+  /* A unit killed during withdrawal remains at its actual loss location; it must not snap
+     back to its pre-retreat route when the casualty flag becomes active. */
+  const retreatTime=dead&&u.deadAt!==null?Math.min(time,u.deadAt):time;
+  const paused=Math.max(0,Math.min(retreatTime,suppressionEnd)-Math.max(retreatStart,suppressionStart));
+  const effectiveElapsed=Math.max(0,retreatTime-retreatStart-paused);
   const progress=clamp(effectiveElapsed/duration,0,1);
   [x,y]=pathPosition(route,progress);
   const reorgEnd=retreatStart+paused+duration+2.2+(id%4)*.45;
-  state=progress<1?"有序撤退 / 向纵深预备阵地机动":time<reorgEnd?"抵达纵深阵地 / 休整与重新编组":"完成重新编组 / 保持既有战损与战斗力";
+  state=progress<1?"有序撤退 / 向纵深预备阵地机动":retreatTime<reorgEnd?"抵达纵深阵地 / 休整与重新编组":"完成重新编组 / 保持既有战损与战斗力";
  }
  if(suppressed)state="遭受火力压制 / 暂停推进";
  if(time>u.combatEnd&&!retreatEligible){
