@@ -127,7 +127,9 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   <div class="legend"><i class="dot" style="background:var(--blue)"></i> AMOS 防卫军</div>
   <div class="legend"><i class="dot" style="background:var(--red)"></i> 军方远征军</div>
   <div class="legend"><i class="dot" style="background:var(--purple)"></i> Origin 作战部队</div>
-  <div class="legend"><i class="dot" style="background:#b5c4d0"></i> 未识别 / 中立</div>\n  <div class="legend"><i class="dot" style="background:#9bc4d6"></i> 永备掩体 / 观察所 / 火力支撑点</div>\n  <div class="legend"><i class="dot" style="background:#e9c56c"></i> 反装甲阵地 / 岸防炮位 / 指挥节点</div>
+  <div class="legend"><i class="dot" style="background:#b5c4d0"></i> 未识别 / 中立</div>
+  <div class="legend"><i class="dot" style="background:#9bc4d6"></i> 永备掩体 / 观察所 / 火力支撑点</div>
+  <div class="legend"><i class="dot" style="background:#e9c56c"></i> 反装甲阵地 / 岸防炮位 / 指挥节点</div>
  </div>
  <div class="section">
   <div class="section-title">地图说明</div>
@@ -678,7 +680,8 @@ function drawSceneFortifications(g,key){
  };
  (sets[key]||[]).forEach(p=>drawFortificationSymbol(g,p[0],p[1],p[2],p[3],key==="shipyard-exterior"?1.15:1));
 }
-\nfunction drawDefenses(time){
+
+function drawDefenses(time){
  if(!layers.defenses)return;
  const g=group(world,"defenses");
  defenses.forEach(d=>{
@@ -689,7 +692,8 @@ function drawSceneFortifications(g,key){
   points.forEach((p,i)=>{if(i%2===0)svg("rect",{x:p[0]-3,y:p[1]-3,width:6,height:6,fill:"#9bc7df",opacity:fade},g)});
   if(layers.labels)label(g,points[0][0]+8,points[0][1]-9,d.name,9,"#8fb3c8","start");
  });
- defenseSites.forEach(p=>drawFortificationSymbol(g,p.x,p.y,p.k,p.n,1));\n trenches.forEach((a,i)=>{
+ defenseSites.forEach(p=>drawFortificationSymbol(g,p.x,p.y,p.k,p.n,1));
+ trenches.forEach((a,i)=>{
   if(time>22&&i<4)return;
   svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],rx:3,fill:"none",stroke:"#8da5a8","stroke-width":1,opacity:.65},g);
  });
