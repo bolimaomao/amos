@@ -1116,6 +1116,7 @@ function defenseLabelPositions(){
    const screenLeft=rect.left*scale+tx,screenRight=rect.right*scale+tx;
    const screenTop=rect.top*scale+ty,screenBottom=rect.bottom*scale+ty;
    const inside=screenLeft>=24&&screenRight<=vb.width-24&&screenTop>=24&&screenBottom<=vb.height-24;
+   /* Leave a safe inset so labels cannot be cut off by the SVG edge on narrow screens. */
    if(inside&&placed.every(q=>rect.right+pad<q.left||rect.left-pad>q.right||rect.bottom+pad<q.top||rect.top-pad>q.bottom)){
     placed.push(rect);result.set(p.n,c);break;
    }
