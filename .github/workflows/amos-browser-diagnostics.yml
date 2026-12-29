@@ -529,7 +529,42 @@ jobs:
                 throw new Error(vp.name+' facility campaign milestone labels were not converted to D+ dates: '+JSON.stringify({ammo:milestoneLabels.ammo,shipyard:milestoneLabels.shipyard}));
               if(errors.length)throw new Error(vp.name+' browser console errors: '+errors.slice(0,12).join(' | '));
 
-              results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
+              /* Phase 5 Step 8: release-level cross-system audit and long-playback stability. */
+              const releaseStarted=await page.evaluate(()=>performance.now());
+              const releaseAudit=await page.evaluate(()=>window.__amosCampaignTimeDiagnostics.releaseAudit());
+              const releaseElapsed=await page.evaluate(t=>performance.now()-t,releaseStarted);
+              if(releaseAudit.campaignStart!==1||releaseAudit.campaignEnd!==210||
+                releaseAudit.unitCount<150||releaseAudit.formationCount<20||releaseAudit.facilityCount!==18||
+                releaseAudit.operationCount!==25||releaseAudit.phaseCount!==6||releaseAudit.incidentCount<10||
+                releaseAudit.engagementCount<9||!releaseAudit.phaseCoverage||!releaseAudit.operationsOrdered||
+                !releaseAudit.incidentsComplete||!releaseAudit.deterministic||
+                releaseAudit.activeIncidentIds.length<8||releaseAudit.finalState.day!==210||
+                releaseElapsed>2500)
+                throw new Error(vp.name+' release-level cross-system audit failed: '+JSON.stringify({releaseAudit,releaseElapsed}));
+              const scrubDays=[1,30,65,105,145,180,210,90,15,195,45,120,210,1];
+              const scrubStarted=Date.now();
+              for(const day of scrubDays){
+                await page.locator('#range').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},day);
+                await page.waitForTimeout(28);
+              }
+              await page.waitForTimeout(120);
+              const scrubElapsed=Date.now()-scrubStarted;
+              const finalScrub=await page.evaluate(()=>({
+                day:Number(document.querySelector('#range').value),
+                label:document.querySelector('#timeLabel').textContent,
+                mapChildren:document.querySelector('#world').childElementCount,
+                mapRect:document.querySelector('#map').getBoundingClientRect().toJSON(),
+                scrollWidth:document.documentElement.scrollWidth,
+                viewportWidth:document.documentElement.clientWidth
+              }));
+              if(finalScrub.day!==1||!finalScrub.label.includes('D+001')||finalScrub.mapChildren<1||
+                finalScrub.scrollWidth>vp.width+1||finalScrub.mapRect.width>vp.width+1||scrubElapsed>5000)
+                throw new Error(vp.name+' long-playback / repeated-scrub stability failed: '+JSON.stringify({finalScrub,scrubElapsed}));
+              await page.locator('#range').evaluate(el=>{el.value='210';el.dispatchEvent(new Event('input',{bubbles:true}));});
+              await page.waitForTimeout(160);
+              await page.screenshot({path:'diagnostics/'+vp.name+'-release-d210.png',fullPage:true});
+              if(errors.length)throw new Error(vp.name+' release acceptance browser errors: '+errors.slice(0,12).join(' | '));
+              results.push({viewport:vp,release:{releaseAudit,releaseElapsed,scrubElapsed,finalScrub},initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
                 phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
                   northOwnerEarly,northOwnerLate,owners,inheritedPower},
                 phase3:{locationMarkers,finalLocations,finalNarrative,labelBefore,labelAfter,iconBefore,iconAfter,facilityDetail},
