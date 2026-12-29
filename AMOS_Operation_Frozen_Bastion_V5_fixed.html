@@ -986,7 +986,7 @@ function battleAttrition(u,time){
   const exposure=engagementExposure(u,b);
   if(exposure<=.18||time<=b.contact)return;
   const progress=clamp((time-b.contact)/(b.end-b.contact),0,1);
-  const phaseFactor=time<b.prepStart?.18:time<b.assaultStart?.42:time<b.decision?.82:1;
+  const phaseFactor=time < b.prepStart ? 0.18 : time < b.assaultStart ? 0.42 : time < b.decision ? 0.82 : 1;
   total+=b.severity*exposure*progress*phaseFactor;
  });
  return Math.min(26,total);
@@ -1012,7 +1012,7 @@ function battlePressure(u,time){
   const e=engagementExposure(u,b);
   if(e<=.2||time<b.prepStart||time>=b.end)return;
   const phase=battlePhaseAt(b,time);
-  pressure=Math.max(pressure,e*(phase==="炮火准备"?.8:phase==="持续交战"?1:.55));
+  pressure=Math.max(pressure,e*(phase==="炮火准备" ? 0.8 : phase==="持续交战" ? 1 : 0.55));
  });
  return pressure;
 }
