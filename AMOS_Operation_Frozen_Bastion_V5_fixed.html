@@ -236,13 +236,13 @@ const layers={
 let currentMapLOD="strategic";
 const mapRegions=[
  {id:"north",name:"北部沿岸防区",short:"北岸",center:[260,175]},
- {id:"west",name:"西部外围防区",short:"西翼",center:[260,380]},
- {id:"central",name:"中央纵深地带",short:"中央",center:[600,405]},
- {id:"east",name:"东部登陆区域",short:"东岸",center:[900,300]},
- {id:"ammo",name:"中央弹药库防区",short:"弹药库",center:[580,225]},
- {id:"factory",name:"重型工厂防区",short:"工厂",center:[850,535]},
- {id:"port",name:"南部港区防线",short:"港区",center:[1010,250]},
- {id:"wolf",name:"狼牙峰纵深阵地",short:"狼牙峰",center:[680,625]}
+ {id:"west",name:"西部外围防区",short:"西翼",center:[220,390]},
+ {id:"central",name:"中央纵深地带",short:"中央",center:[620,320]},
+ {id:"east",name:"东部登陆区域",short:"东岸",center:[880,310]},
+ {id:"ammo",name:"中央弹药库防区",short:"弹药库",center:[650,300]},
+ {id:"factory",name:"重型工厂防区",short:"工厂",center:[760,610]},
+ {id:"port",name:"南部港区防线",short:"港区",center:[1110,410]},
+ {id:"wolf",name:"狼牙峰纵深阵地",short:"狼牙峰",center:[580,625]}
 ];
 function regionForPoint(p){
  const x=p.x,y=p.y;
@@ -1047,7 +1047,7 @@ function drawDefenses(time){
   defenseSites.forEach(p=>{
    const marker=drawFortificationSymbol(g,p.x,p.y,p.k,p.n,1,p.n,labelPositions.get(p.n));
    marker.style.cursor="pointer";marker.style.pointerEvents="all";
-   marker.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();selectItem({kind:"defense",data:p});});
+   marker.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();selectItem({kind:"defense",data:p});render();});
    if(selected?.kind==="defense"&&selected.data.n===p.n)
     svg("circle",{cx:p.x,cy:p.y,r:20,fill:"none",stroke:"#f3d47b","stroke-width":2.5,"stroke-dasharray":"4 3"},g);
   });
@@ -1094,7 +1094,7 @@ function drawObstacles(time){
   }else{
    for(let x=o.x+5;x<o.x+o.w;x+=13)svg("path",{d:`M${x} ${o.y} l7 ${o.h} M${x+7} ${o.y} l-7 ${o.h}`,stroke:"#d0b17a","stroke-width":1},g);
   }
-  if(layers.labels&&i%2===0)label(g,o.x+o.w/2,o.y-4,o.type,8,"#d2b47f");
+  if(layers.labels&&mapLOD()==="local"&&i%2===0)label(g,o.x+o.w/2,o.y-4,o.type,8,"#d2b47f");
  });
 }
 function drawRoutes(time){
@@ -1118,7 +1118,7 @@ function drawRoutes(time){
   }
   if(drawn.length>1)svg("polyline",{points:drawn.join(" "),fill:"none",stroke:colors[r.owner],"stroke-width":3.5,opacity:.9},g);
   const end=points[points.length-1];
-  if(layers.labels)label(g,end[0]+10,end[1]-8,r.name,9,colors[r.owner],"start");
+  if(layers.labels&&mapLOD()==="local")label(g,end[0]+10,end[1]-8,r.name,9,colors[r.owner],"start");
  });
 }
 
@@ -1404,7 +1404,7 @@ function drawUnit(u,time,g){
   label(box,x+15*k,y-13*k,u.name,8,"#d5e0e8","start");
   if(personnelLoss>=12)label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"%",7,"#e9c56c","start");
  }
- box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u})});
+ box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u});render();});
  box.style.cursor="pointer";
 }
 function drawStrategicUnitClusters(time,parent){
@@ -3156,8 +3156,14 @@ function updateUI(){
   if(old.kind==="unit")selectItem(old);
   else if(old.kind==="facility")selectItem(old);
   else if(old.kind==="defense")selectItem(old);
-  else if(old.kind==="region")selectItem(old);
-  else if(old.kind==="formation")selectItem(old);
+  else if(old.kind==="region"){
+   const base=mapRegions.find(r=>r.id===old.data.id);
+   if(base)selectItem({kind:"region",data:regionDetailData({...base,sites:defenseSites.filter(p=>regionForPoint(p)===base.id)},t)});
+  }else if(old.kind==="formation"){
+   const unitsInFormation=old.data.units||[];
+   const alive=unitsInFormation.filter(u=>!unitState(u,t).dead&&!unitState(u,t).hidden).length;
+   selectItem({kind:"formation",data:{...old.data,alive,dead:unitsInFormation.length-alive}});
+  }
  }
 }
 
