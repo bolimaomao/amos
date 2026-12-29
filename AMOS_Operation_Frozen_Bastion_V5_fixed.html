@@ -519,18 +519,18 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    plans};
  },
  continuityAudit(){
-  const sample=[...units.filter(u=>u.reserve),...units.filter(u=>u.branch==="inf"||u.branch==="armor"||u.branch==="art")].slice(0,24);
+  const sample=units;
   let maxJump=0,worst=null;
   for(const u of sample){
    let previous=null;
-   for(let time=0;time<=120.0001;time+=.25){
+   for(let time=0;time<=120.0001;time+=.5){
     const s=unitState(u,time),point=[s.x,s.y];
     if(previous){const jump=Math.hypot(point[0]-previous.point[0],point[1]-previous.point[1]);
      if(jump>maxJump){maxJump=jump;worst={id:u.id,name:u.name,from:previous.time,to:time,jump};}}
     previous={time,point};
    }
   }
-  return {sampledUnits:sample.length,step:.25,maxJump,worst};
+  return {sampledUnits:sample.length,step:.5,maxJump,worst};
  },
  congestionAudit(){
   return [20,40,65,90,110,119].map(time=>{
@@ -952,7 +952,7 @@ function retreatRouteFor(u,start){
  const mid2=[mix(start[0],target[0],.68),mix(start[1],target[1],.72)];
  return [start,mid1,mid2,target];
 }
-function unitState(u,time){
+function unitState(u,time,freezeDead=true){
  let [x,y]=baseUnitPosition(u,time);
  let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false,suppressed=false;
  const [suppressionStart,suppressionEnd]=unitSuppressionWindow(u);
@@ -1021,7 +1021,8 @@ function unitState(u,time){
    else if(outcome===1||outcome===2){
     const escape=wolfEscapeRoute(u,[x,y]),escapeDuration=pathLength(escape)/(outcome===1?24:28);
     const ep=clamp((elapsed-.7)/escapeDuration,0,1);
-    [x,y]=pathPosition(escape,ep);
+    const escapeProgress=outcome===1?Math.min(ep,.78):ep;
+    [x,y]=pathPosition(escape,escapeProgress);
     if(outcome===1&&ep>=.78){dead=true;state="突围途中被追兵截住 / 歼灭";}
     else if(outcome===2&&ep>=1){escaped=true;state="突围成功 / 抵达冰盖边缘";}
     else state="组织突围 / 与追击部队交战";
@@ -1088,6 +1089,19 @@ function unitState(u,time){
  }
  if(u.name==="AMOS 岸防炮兵群"&&time>=82)state="港区外围失守 / 岸防炮兵群战斗力耗尽";
  const movement=unitMovementTiming(u);
+ /* Freeze fixed and scripted casualties at their actual loss-time coordinates. Re-evaluate
+    just before the loss instant with freezing disabled so route-specific retreats and
+    landings are preserved without recursive state mutation. */
+ if(freezeDead){
+  let frozenAt=u.deadAt;
+  if(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))frozenAt=frozenAt===null?63:Math.min(frozenAt,63);
+  if(u.name.startsWith("港区防卫群"))frozenAt=frozenAt===null?82:Math.min(frozenAt,82);
+  if(u.faction==="mil"&&u.branch==="hq")frozenAt=frozenAt===null?120:Math.min(frozenAt,120);
+  if(frozenAt!==null&&time>=frozenAt){
+   const atLoss=unitState(u,Math.max(0,frozenAt-1e-6),false);
+   x=atLoss.x;y=atLoss.y;
+  }
+ }
  return {x,y,state,dead,surrendered,escaped,suppressed,combat:time>=u.combatStart&&time<=u.combatEnd&&!dead&&!suppressed,
   moving:time>=movement.start&&time<movement.end&&!pause&&!(time>=u.combatStart&&time<=u.combatEnd)&&!dead&&!suppressed,
   movementPhase:unitMovementStage(u,time),formationId:u.formationId,plannedArrival:movement.end};
