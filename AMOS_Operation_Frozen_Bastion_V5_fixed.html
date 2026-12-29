@@ -241,8 +241,16 @@ function svg(tag,attrs={},parent=world){
 function group(parent,id){
  return svg("g",{"data-layer-group":id},parent);
 }
+function markerCounterScale(){
+ return clamp(1/(scale*scale),.22,2.2);
+}
+function counterTransform(x,y){
+ const k=markerCounterScale();
+ return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
+}
 function label(parent,x,y,value,size=11,color="#b7c8d5",anchor="middle"){
- const node=svg("text",{x,y,fill:color,"font-size":size,"text-anchor":anchor},parent);
+ const node=svg("text",{x,y,fill:color,"font-size":size,"text-anchor":anchor,
+  transform:counterTransform(x,y),"data-counter-scaled":"true"},parent);
  node.textContent=value;
  return node;
 }
@@ -315,6 +323,7 @@ const chapters=[
  {t:120,title:"敌军指挥部覆灭",name:"AMOS 摧毁敌军远征指挥中枢，战役结束",desc:"经过狼牙峰围歼、战场清理和重新整补，AMOS 最后的突击部队进入敌军指挥设施，摧毁作战指挥厅与通信中枢。南极战役以惨重代价结束。",cam:[720,80,1.9]}
 ];
 
+chapters.sort((a,b)=>a.t-b.t);
 const intermissions=[
  {a:22,b:25,name:"外围战线重组"},
  {a:34,b:37,name:"纵深阵地整补"},
@@ -896,7 +905,8 @@ function drawFrontControl(time){
  defenseSites.forEach((p,i)=>{
   const owner=defenseSiteControl(p,time);
   const node=svg("g",{"data-control-site":p.n,"data-control-owner":owner},g);
-  svg("circle",{cx:p.x,cy:p.y,r:8,fill:"none",stroke:color[owner],"stroke-width":2,"stroke-dasharray":owner==="contested"?"2 2":"none",opacity:.9},node);
+  const k=markerCounterScale();
+  svg("circle",{cx:p.x,cy:p.y,r:8*k,fill:"none",stroke:color[owner],"stroke-width":2*k,"stroke-dasharray":owner==="contested"?"2 2":"none",opacity:.9},node);
  });
 }
 function drawDefenses(time){
@@ -959,25 +969,50 @@ function drawRoutes(time){
 
 /* 关键修复：弹药库设施标记直接进入外围场景 */
 function facilityControl(f,time){
- const id=f.id;
- if(id==="power")return {owner:"amos",label:time<40?"AMOS 控制":time<44?"AMOS 坚守 / 核心受威胁":"AMOS 控制 / 能源严重降级"};
- if(id==="factory")return time<42?{owner:"amos",label:"AMOS 控制"}:time<47?{owner:"contested",label:"争夺中"}:{owner:"mil",label:"敌军占领 / 生产设施已破坏"};
- if(id==="ammo")return time<59?{owner:"amos",label:"AMOS 控制"}:time<63?{owner:"contested",label:"最后争夺"}:{owner:"destroyed",label:"设施毁灭 / 无有效控制"};
- if(id==="shipyard")return time<72?{owner:"amos",label:"AMOS 控制"}:time<78?{owner:"contested",label:"港区争夺中"}:time<82?{owner:"mil",label:"敌军突破港区"}:{owner:"mil",label:"敌军占领 / 造船厂失守"};
- if(id==="airbase")return {owner:"amos",label:time<27?"AMOS 控制":"AMOS 控制 / 起降能力受损"};
- if(id==="fuel"&&time>=31)return {owner:"amos",label:"AMOS 控制 / 储罐与管线受损"};
- return {owner:"amos",label:"AMOS 控制"};
+ const c=facilityCampaign[f.id];
+ if(!c)return {owner:"amos",label:"AMOS 控制"};
+ const contested=["factory","ammo","shipyard","logistics","icebreaker","maintenance","research"];
+ const captured=["factory","shipyard","logistics","icebreaker"];
+ if(time<c.contact)return {owner:"amos",label:"AMOS 控制"};
+ if(contested.includes(f.id)&&c.assault>0&&time>=c.assault&&time<c.finish)
+  return {owner:"contested",label:"交战 / 控制权争夺"};
+ if(time>=c.finish&&f.id==="ammo")return {owner:"destroyed",label:"设施毁灭 / 无有效控制"};
+ if(time>=c.finish&&captured.includes(f.id))return {owner:"mil",label:"敌军占领 / AMOS失去控制"};
+ const state=facilityState(f,time);
+ const damaged=/受损|失效|瘫痪|降级|起火|损毁|洗劫|中断|损失|停止使用/.test(state);
+ return {owner:"amos",label:damaged?"AMOS控制 / 设施受损":"AMOS控制"};
 }
 function drawFacilityControl(time){
  if(!layers.territory)return;
  const g=group(world,"facility-control");
  const stroke={amos:"#48aaff",mil:"#ff6268",contested:"#e9c56c",destroyed:"#a6aeb5"};
- facilities.filter(f=>["ammo","factory","shipyard","power","airbase","fuel"].includes(f.id)).forEach(f=>{
+ facilities.forEach(f=>{
   const c=facilityControl(f,time);
   const mark=svg("g",{"data-control-facility":f.id,"data-control-owner":c.owner},g);
-  svg("circle",{cx:f.x,cy:f.y,r:34,fill:stroke[c.owner],opacity:c.owner==="destroyed"?.035:.07,stroke:stroke[c.owner],"stroke-width":2,"stroke-dasharray":c.owner==="contested"?"4 4":"none"},mark);
+  const icon=svg("g",{transform:counterTransform(f.x,f.y),"data-counter-icon":"control"},mark);
+  svg("circle",{cx:f.x,cy:f.y,r:34,fill:stroke[c.owner],opacity:c.owner==="destroyed"?.035:.07,stroke:stroke[c.owner],"stroke-width":2,"stroke-dasharray":c.owner==="contested"?"4 4":"none"},icon);
   label(mark,f.x,f.y+43,c.label,7.5,stroke[c.owner]);
  });
+}
+function campaignControlCounts(time){
+ const counts={amos:0,contested:0,mil:0,destroyed:0};
+ facilities.forEach(f=>{const owner=facilityControl(f,time).owner;counts[owner]=(counts[owner]||0)+1;});
+ return counts;
+}
+function campaignNarrativeAt(time){
+ if(time<8)return "敌军海上运输梯队仍在集结，AMOS保持完整岸防部署，尚未形成陆上决战。";
+ if(time<22)return "多方向登陆与北部空袭同时展开；雷达受压制、机场遭袭，但机场守军击退空降突击，仍保留有限起降能力。";
+ if(time<36)return "外围防线出现连续缺口，指挥部投入机动预备队接替关键通道；孤立前沿逐步撤向中央纵深，敌军也必须停下来整补。";
+ if(time<45)return "中央核电站成为第一处战略核心决战；核防部队、消防抢修力量和纵深预备队投入，最终保住主控与反应堆安全链，能源系统转入降级运行。";
+ if(time<53)return "重型制造工厂陷入多方向争夺，工程人员拆除关键机床并转移技术资料；工厂最终失守，敌军得到的是被破坏的生产设施。";
+ if(time<63)return "中央弹药库成为双方最后的中央枢纽争夺；守军逐层收缩，最终引爆主体储存区，爆炸同时摧毁守军阵地和进入毁伤区的敌方进攻力量。";
+ if(time<72)return "弹药库爆炸造成双方指挥链断裂；残余部队重新集结，敌军中央进攻方面军失去战斗力，AMOS也必须用有限预备力量重建防线。";
+ if(time<82)return "南部造船厂成为最后一处主要战略设施战场；海战、港区登陆和船坞争夺同时进行，敌军最终夺取港区，AMOS舰队主力损失殆尽。";
+ if(time<88)return "造船厂失守后，残存舰艇脱离港区；AMOS放弃恢复完整海军战斗群的企图，转为保存可用舰艇和地面机动力量。";
+ if(time<100)return "AMOS把装甲、步兵和炮兵预备力量投入狼牙峰方向反攻，分路追击敌军撤退纵队，逐段夺取道路、高地与两翼封锁节点。";
+ if(time<108)return "狼牙峰包围圈逐步闭合；敌军出现投降、突围和继续抵抗等不同结局，AMOS分区追击，没有把所有部队瞬间拉到同一地点。";
+ if(time<120)return "主战场进入清理、俘虏收容和伤员后送阶段；最终突击群沿既定路线攻击敌军指挥区，逐步摧毁外围警戒、通信和作战中枢。";
+ return "最终结局：AMOS摧毁敌军远征指挥中枢并结束南极战役，但付出极其惨重的代价；核电站安全停堆并保住主控链，重型工厂、中央弹药库和南部造船厂不再具备原有战略功能，港口与工业体系遭到重创，部分医疗、生活与工程保障设施仍然保全。";
 }
 function drawFacilities(time){
  if(!layers.facilities)return;
@@ -989,8 +1024,9 @@ function drawFacilities(time){
   const col=destroyed||state.includes("被敌军占领")?"#ff6868":damaged?"#e9c56c":"#62d6a1";
   const marker=svg("g",{class:"scene-marker","data-facility-id":f.id},g);
   marker.style.cursor="pointer";marker.style.pointerEvents="all";
-  svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},marker);
-  svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},marker);
+  const icon=svg("g",{transform:counterTransform(f.x,f.y),"data-counter-icon":"facility"},marker);
+  svg("circle",{cx:f.x,cy:f.y,r:size,fill:"none",stroke:col,"stroke-width":core?1.5:1.2,"stroke-dasharray":core?"4 4":"2 3"},icon);
+  svg("rect",{x:f.x-size*.52,y:f.y-size*.52,width:size*1.04,height:size*1.04,rx:3,fill:"#152432",stroke:col,"stroke-width":core?2:1.5},icon);
   label(marker,f.x,f.y+4,f.mark||"?",core?15:8.5,col);
   label(marker,f.x,f.y-size-8,f.name,core?10:8.5,"#e0eaf0");
   if(core||layers.labels)label(marker,f.x,f.y+size+12,state,core?8.5:7.2,col);
@@ -1169,15 +1205,16 @@ function drawUnit(u,time,g){
  }
  const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
  const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower},g);
+ const icon=svg("g",{transform:counterTransform(x,y),"data-counter-icon":"unit"},box);
  const w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
- svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},box);
+ svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},icon);
  label(box,x,y+4,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
- if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},box);
+ if(s.combat)svg("circle",{cx:x,cy:y,r:17,fill:"none",stroke:"#ff7777","stroke-width":1.4,"stroke-dasharray":"3 3"},icon);
  if(s.suppressed){
-  svg("circle",{cx:x,cy:y,r:23,fill:"none",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"2 3"},box);
+  svg("circle",{cx:x,cy:y,r:23,fill:"none",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"2 3"},icon);
   label(box,x,y-24,"压制",8,"#f0d17c");
  }
- if(s.state==="孤立"||s.state==="被包围"||s.state==="失去组织 / 被围")svg("circle",{cx:x,cy:y,r:21,fill:"none",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3"},box);
+ if(s.state==="孤立"||s.state==="被包围"||s.state==="失去组织 / 被围")svg("circle",{cx:x,cy:y,r:21,fill:"none",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3"},icon);
  if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17,y+3,"↙",12,"#e9c56c");
  if(s.surrendered)label(box,x+17,y-13,"投降",8,"#e0e5e8");
  if(s.escaped)label(box,x+17,y-13,"已逃离",8,"#e9c56c");
@@ -2871,7 +2908,10 @@ function updateUI(){
  if(t>=47)inherited.push("工厂失守：重装备维修和补充能力下降");
  if(t>=63)inherited.push("弹药库爆炸：炮兵与装甲弹药保障下降");
  if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
- $("eventline").textContent=ch.name+" —— "+ch.desc+(inherited.length?" ｜ 战役继承影响："+inherited.join("；"):"");
+ const story=campaignNarrativeAt(t),locationCounts=campaignControlCounts(t);
+ $("eventline").textContent=ch.name+" —— "+ch.desc+
+  (inherited.length?" ｜ 战役继承影响："+inherited.join("；"):"")+
+  " ｜ "+story+" ｜ 战区设施态势：AMOS控制 "+locationCounts.amos+" 处 / 争夺 "+locationCounts.contested+" 处 / 敌军控制 "+locationCounts.mil+" 处 / 毁灭 "+locationCounts.destroyed+" 处";
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
