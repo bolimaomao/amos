@@ -926,6 +926,71 @@ function drawFleetReturn(time){
  });
  label(g,980,210,"残存舰队返场 / 海上联络恢复",11,"#78c9f4");
 }
+function drawCombinedSupport(time){
+ if(!layers.combat)return;
+ const g=group(world,"combined-support");
+ function plane(points,p,text,col){
+  const q=pathPosition(points,p),prev=pathPosition(points,Math.max(0,p-.03)),a=Math.atan2(q[1]-prev[1],q[0]-prev[0])*180/Math.PI;
+  const v=svg("g",{transform:`translate(${q[0]} ${q[1]}) rotate(${a})`},g);
+  svg("path",{d:"M-18 0 L-4 -4 L3 -12 L7 -12 L6 -4 L18 0 L6 4 L7 12 L3 12 L-4 4Z",fill:"#293d49",stroke:col,"stroke-width":1.8},v);
+  label(g,q[0],q[1]-17,text,8,col);
+ }
+ function impact(x,y,p,col){
+  const r=5+12*p;svg("circle",{cx:x,cy:y,r,fill:col,opacity:.08,stroke:col,"stroke-width":1.4},g);
+  svg("path",{d:`M${x-r} ${y-r} L${x+r} ${y+r} M${x+r} ${y-r} L${x-r} ${y+r}`,stroke:col,"stroke-width":1.2,opacity:.7},g);
+ }
+ if(time>=14&&time<=30){
+  plane([[1180,70],[980,65],[760,75],[610,85],[505,92]],clamp((time-14)/5,0,1),"敌军舰载机 · 雷达压制","#d59aff");
+  if(time>=16)impact(505,92,clamp((time-16)/2,0,1),"#d59aff");
+  if(time>=18){
+   plane([[90,440],[150,445],[205,450],[260,455],[315,465]],clamp((time-18)/5,0,1),"机场空袭航线","#ff8585");
+   plane([[160,400],[205,420],[255,440],[315,465]],clamp((time-18)/5,0,1),"空降运输机航线","#ffb06e");
+   if(time>=22)impact(315,465,clamp((time-22)/3,0,1),"#ff8d68");
+  }
+ }
+ if(time>=38&&time<=50){
+  const targets=time<44?[[770,380],[650,470],[700,390]]:[[840,530],[840,500],[790,485]];
+  [[350,420],[410,455],[690,450],[750,430],[880,410],[920,450]].forEach((p,i)=>{
+   const q=targets[i%targets.length],k=((time-38)*.8+i*.17)%1,x=mix(p[0],q[0],k),y=mix(p[1],q[1],k)-Math.sin(k*Math.PI)*55;
+   svg("circle",{cx:x,cy:y,r:3.5,fill:"#f3d18b",stroke:"#fff0c4","stroke-width":.8},g);
+   if(k>.9)impact(q[0],q[1],.4,"#e9c56c");
+  });
+  label(g,570,455,"AMOS炮兵群 · 分区压制敌军集结与装甲通道",9,"#e9c56c");
+ }
+ if(time>=70&&time<=83){
+  const p=clamp((time-70)/12,0,1);
+  const ships=[
+   {a:[1210,100],b:[1015,175],c:"#62baff",n:"AMOS护卫舰"},
+   {a:[1180,40],b:[1080,130],c:"#62baff",n:"AMOS巡逻舰"},
+   {a:[1240,260],b:[1100,235],c:"#ff7777",n:"军方护航舰"},
+   {a:[1200,330],b:[1135,285],c:"#d59aff",n:"Origin支援舰"}
+  ];
+  ships.forEach(v=>{
+   const x=mix(v.a[0],v.b[0],p),y=mix(v.a[1],v.b[1],p),sh=svg("g",{transform:`translate(${x} ${y})`},g);
+   svg("path",{d:"M-24 -7 L17 -7 L28 0 L17 7 L-24 7 L-30 0Z",fill:"#293943",stroke:v.c,"stroke-width":2},sh);
+   svg("rect",{x:-5,y:-12,width:12,height:6,fill:"#657984",stroke:v.c,"stroke-width":1},sh);
+   label(sh,0,20,v.n,7.5,v.c);
+  });
+  [[1030,165],[1090,235],[1055,295],[990,260]].forEach((p,i)=>{const k=(time*1.4+i*.23)%1;if(k>.72)impact(p[0],p[1],(k-.72)/.28,i%2?"#ff8a72":"#8bcfff");});
+  label(g,1010,80,"南部外港海战 · 舰艇交火与拦截运输船队",10,"#e5c98b");
+  const land=clamp((time-71)/9,0,1);
+  [[1190,350],[1145,390],[1100,420]].forEach((p,i)=>{
+   const x=mix(p[0],1050+i*12,land),y=mix(p[1],292+i*14,land);
+   svg("path",{d:`M${x-8} ${y-5} L${x+10} ${y} L${x-8} ${y+5}Z`,fill:"#d59aff",stroke:"#f0c7ff","stroke-width":1.2},g);
+  });
+  label(g,1090,455,"登陆艇夺取燃料码头 / 拖船泊位",9,"#d59aff");
+ }
+ if(time>=90&&time<=116){
+  const targets=[[650,625],[720,90],[560,610]];
+  [[350,470],[410,455],[690,450],[750,430]].forEach((p,i)=>{
+   const q=targets[i%targets.length],k=((time-90)*.55+i*.22)%1,x=mix(p[0],q[0],k),y=mix(p[1],q[1],k)-Math.sin(k*Math.PI)*70;
+   svg("circle",{cx:x,cy:y,r:3,fill:"#f3d18b"},g);if(k>.9)impact(q[0],q[1],.3,"#e9c56c");
+  });
+  if(time>=92&&time<=102)plane([[1040,760],[900,690],[780,640],[650,625]],clamp((time-92)/9,0,1),"AMOS残存航空支援","#77c8ff");
+  label(g,600,750,"AMOS炮兵与残存航空兵 · 分段火力支援",9,"#8bcfff");
+ }
+}
+
 function drawCombat(time){
  if(!layers.combat)return;
  const g=group(world,"combat");
@@ -2361,6 +2426,7 @@ function render(){
   safeMapLayer("部队路线",()=>drawRoutes(t));
   safeMapLayer("交战区域",()=>drawCombat(t));
   safeMapLayer("海上登陆编队",()=>drawLandingFleet(t));
+   safeMapLayer("联合火力支援",()=>drawCombinedSupport(t));
   safeMapLayer("战场损毁",()=>drawDamage(t));
   safeMapLayer("作战单位",()=>drawUnits(t));
   safeMapLayer("返航舰队",()=>drawFleetReturn(t));
