@@ -320,13 +320,15 @@ function labelCounterTransform(x,y){
  return `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`;
 }
 /* In local LOD, text remains screen-readable; icon counter-scaling remains the V5 behavior. */
-function label(parent,x,y,value,size=11,color="#b7c8d5",anchor="middle"){
+function label(parent,x,y,value,size=11,color="#b7c8d5",anchor="middle",plate=false){
  const groupNode=svg("g",{x,y,transform:labelCounterTransform(x,y),"data-counter-scaled":"true","data-map-label":"true"},parent);
  groupNode.style.pointerEvents="none";
- const width=Math.max(12,Array.from(String(value)).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?1:.58),0)*size*.92+8);
- const height=size*1.55+4;
- const left=anchor==="start"?x-3:anchor==="end"?x-width+3:x-width/2;
- svg("rect",{x:left,y:y-size*1.18,width,height,rx:3,fill:"#07121b",opacity:.84,stroke:"#385064","stroke-width":.65},groupNode);
+ if(plate){
+  const width=Math.max(12,Array.from(String(value)).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?1:.58),0)*size*.92+8);
+  const height=size*1.55+4;
+  const left=anchor==="start"?x-3:anchor==="end"?x-width+3:x-width/2;
+  svg("rect",{x:left,y:y-size*1.18,width,height,rx:3,fill:"#07121b",opacity:.78,stroke:"#385064","stroke-width":.55},groupNode);
+ }
  const node=svg("text",{x,y,fill:color,"font-size":size,"text-anchor":anchor,"paint-order":"stroke","stroke":"#07121b","stroke-width":.8},groupNode);
  node.textContent=value;
  return node;
@@ -972,7 +974,7 @@ function drawFortificationSymbol(g,x,y,type,name,z,siteName,labelPos){
   const k=markerCounterScale(),pos=labelPos||{x,y:y+(type==="heavy"?30:25)*z*k,anchor:"middle"};
   if(labelPos&&Math.abs(labelPos.x-x)>4/(scale*mapViewportScale()))
    svg("line",{x1:x,y1:y,x2:labelPos.x,y2:labelPos.y-5/(scale*mapViewportScale()),stroke:"#7e98a8","stroke-width":1,"stroke-dasharray":"3 3",opacity:.85},g);
-  const siteLabel=label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle");
+  const siteLabel=label(g,pos.x,pos.y,name,8*z,"#b5cbd5",pos.anchor||"middle",true);
   if(siteLabel.parentElement)siteLabel.parentElement.setAttribute("data-defense-site-label",siteName||name);
  }
  return icon;
