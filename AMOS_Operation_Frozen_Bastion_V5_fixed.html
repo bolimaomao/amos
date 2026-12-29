@@ -3119,14 +3119,29 @@ function drawEnvironmentalAftermath(time){
   }
   svg("path",{d:`M${x-22} ${y+5} l-12 8 M${x+17} ${y+6} l15 9 M${x+2} ${y+8} l-3 12`,stroke:"#6e6258","stroke-width":2,opacity:.7},fire);
  }
+ function smolderingSite(x,y,id){
+  const residue=svg("g",{"data-aftermath-residue":id},g);
+  svg("ellipse",{cx:x,cy:y+10,rx:38,ry:13,fill:"#080b0d",opacity:.68},residue);
+  for(let i=0;i<5;i++){
+   const age=(time*.72+i*4.1)%24;
+   const drift=Math.sin(time*.12+i*1.9)*11+age*.42;
+   const radius=5+age*.65;
+   svg("ellipse",{cx:x+drift+(i%3-1)*8,cy:y-12-age*1.65,rx:radius,ry:radius*.7,fill:"#858e91",opacity:.13*(1-age/24)},residue);
+  }
+  svg("path",{d:`M${x-25} ${y+5} l-13 10 M${x+20} ${y+7} l16 9`,stroke:"#665e57","stroke-width":2,opacity:.65},residue);
+ }
  if(time>=31&&time<58){
   const level=time<34?3:time<43?2:1;
   burningSite(1065,470,level,"fuel-reserve");
- }
+ }else if(time>=58&&time<94)smolderingSite(1065,470,"fuel-reserve");
  if(time>=47&&time<61)burningSite(840,530,time<53?2:1,"factory-complex");
+ else if(time>=61&&time<82)smolderingSite(840,530,"factory-complex");
  if(time>=76&&time<88){
-  burningSite(340,175,time<82?2:1,"shipyard-drydock");
-  burningSite(775,610,time<82?2:1,"shipyard-engineering");
+  burningSite(955,235,time<82?2:1,"shipyard-drydock");
+  burningSite(985,250,time<82?2:1,"shipyard-engineering");
+ }else if(time>=88&&time<108){
+  smolderingSite(955,235,"shipyard-drydock");
+  smolderingSite(985,250,"shipyard-engineering");
  }
 }
  
