@@ -547,7 +547,8 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
  },
  movementSnapshot(time){
   return units.map(u=>{const s=unitState(u,time);return {id:u.id,x:Number(s.x.toFixed(4)),y:Number(s.y.toFixed(4)),
-   state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time)};});
+   state:s.state,dead:s.dead,suppressed:s.suppressed,personnelLoss:unitPersonnelLoss(u,time),combatPower:unitCombatPower(u,time),
+   supply:unitSupplyState(u,time),operationalEffectiveness:operationalSupplyEffectiveness(u,time)};});
  },
  logisticsSnapshot,unitSupplyState,operationalSupplyEffectiveness,combinedArmsSnapshot,
  logisticsAudit(){
@@ -565,7 +566,8 @@ window.__amosCampaignTimeDiagnostics=Object.freeze({
    repairsComplete:samples.some(s=>s.repairs>0),
    supplyEffectRange:{min:Math.min(...supplyImpact.map(x=>x.late)),max:Math.max(...supplyImpact.map(x=>x.late))},
    logisticsPenaltyUnits:units.filter(u=>logisticsAttrition(u,120)>0).length,
-   missions:combinedArmsSnapshot(120),missionTimeline:days.map(day=>({day,active:combinedArmsSnapshot(legacyFromCampaignDay(day)).filter(m=>m.status==="执行中").map(m=>m.id)}))};
+   missions:combinedArmsSnapshot(120),missionTimeline:days.map(day=>({day,active:combinedArmsSnapshot(legacyFromCampaignDay(day)).filter(m=>m.status==="执行中").map(m=>m.id)})),
+   railwayPhases:[37,40,45,50,53,87,91,97,102,105].map(time=>({time,phase:time<39?"集结编组":time<44?"铁路转移":time<48?"阵地部署":time<50?"持续火力支援":"撤收/转场"}))};
  },
  battlefrontSnapshot,
  battleAudit(){
@@ -1014,18 +1016,14 @@ function combinedArmsEffect(u,b,time){
  if(u.faction!=="amos")return 1;
  const front=b.id==="north"?"north":b.id==="west"?"west":b.id==="east"?"east":
   ["port","south"].includes(b.id)?"south":b.id==="wolf"?"wolf":"central";
- const missions=combinedArmsSnapshot(time).filter(m=>m.status==="执行中"&&m.front===front);
  let reduction=0;
- missions.forEach(m=>{
-  if(m.arm==="航空兵")reduction=Math.max(reduction,.13);
-  if(m.arm==="海军")reduction=Math.max(reduction,.16);
-  if(m.arm==="铁路炮列车")reduction=Math.max(reduction,.18);
-  if(m.arm==="侦察兵")reduction=Math.max(reduction,.09);
-  if(m.arm==="后勤部队")reduction=Math.max(reduction,.08);
+ combinedArmsSnapshot(time).filter(m=>m.front===front&&time>=m.from).forEach(m=>{
+  const strength=m.arm==="航空兵"?.13:m.arm==="海军"?.16:m.arm==="铁路炮列车"?.18:m.arm==="侦察兵"?.09:m.arm==="后勤部队"?.08:0;
+  const buildup=clamp((time-m.from)/Math.max(1,m.to-m.from),0,1);
+  reduction=Math.max(reduction,strength*buildup);
  });
- const supply=unitSupplyState(u,time);
- const logisticsPenalty=(1-supply.availability)*.12;
- return clamp(1-reduction+logisticsPenalty,.72,1.18);
+ /* Support progressively reduces losses; the effect remains in the casualty history after withdrawal. */
+ return clamp(1-reduction,.82,1);
 }
 function battleAttrition(u,time){
  let total=0;
@@ -1144,7 +1142,8 @@ function logisticsSnapshot(time){
 function unitSupplyState(u,time){
  const s=logisticsSnapshot(time),id=Number(String(u.id).replace("U-",""))||1;
  let route="west";
- if(u.y<280)route="north";else if(u.x>800&&u.y<520)route="east";else if(u.y>600)route="south";else if(time>=88)route="wolf";
+ if(time>=88&&u.x>650&&u.y>400&&u.y<650)route="wolf";
+ else if(u.y<280)route="north";else if(u.x>800&&u.y<520)route="east";else if(u.y>600)route="south";
  let resource=u.branch==="armor"?"fuel":u.branch==="art"?"ammo":u.branch==="log"?"mixed":"ration";
  const stock=resource==="fuel"?s.fuel:resource==="ammo"?s.ammo:resource==="mixed"?Math.min(s.ammo,s.fuel):s.ration;
  const routeLevel=s.routeIntegrity[route];
@@ -2007,7 +2006,7 @@ function drawUnit(u,time,g){
  if(s.escaped&&selected?.kind==="unit"&&selected.data.id===u.id)label(box,x+17*k,y-13*k,"已逃离",8,"#e9c56c");
  if(layers.labels&&selected?.kind==="unit"&&selected.data.id===u.id){
   label(box,x+15*k,y-13*k,u.name,8,"#d5e0e8","start");
-  if(personnelLoss>=12)label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"% / 整备 "+readiness+"%",7,"#e9c56c","start");
+  if(personnelLoss>=12){const supply=unitSupplyState(u,time);label(box,x+15*k,y+19*k,"减员 "+personnelLoss+"% / 战力 "+combatPower+"% / 整备 "+readiness+"% / 补给 "+Math.round(supply.availability*100)+"%",7,"#e9c56c","start");}
  }
  box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u});render();});
  box.style.cursor="pointer";
