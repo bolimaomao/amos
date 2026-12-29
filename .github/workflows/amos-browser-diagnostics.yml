@@ -402,6 +402,12 @@ jobs:
               const facilityDetail=await page.locator('#detail').textContent();
               if(!facilityDetail.includes('当前控制方')||!facilityDetail.includes('地下样本库封存保全'))
                 throw new Error(vp.name+' facility fate detail missing: '+facilityDetail);
+              await page.locator('#world [data-facility-id="ammo"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              const ammoMilestoneDetail=await page.locator('#detail').textContent();
+              await page.locator('#world [data-facility-id="shipyard"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+              const shipyardMilestoneDetail=await page.locator('#detail').textContent();
+              if(!ammoMilestoneDetail.includes('D+065')||!shipyardMilestoneDetail.includes('D+105'))
+                throw new Error(vp.name+' facility campaign milestone labels were not converted to D+ dates: '+JSON.stringify({ammoMilestoneDetail,shipyardMilestoneDetail}));
               if(errors.length)throw new Error(vp.name+' browser console errors: '+errors.slice(0,12).join(' | '));
 
               results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
