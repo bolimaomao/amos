@@ -34,7 +34,7 @@ jobs:
             for (const vp of [{name:'mobile-landscape',width:905,height:411},{name:'desktop',width:1440,height:900}]) {
               const page = await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:1,isMobile:vp.name.startsWith('mobile')});
               const errors = [];
-              page.on('pageerror', e => errors.push('PAGE: '+e.stack));
+              page.on('pageerror', e => errors.push('PAGE: '+e.name+': '+e.message+' | '+(e.stack||'')));
               page.on('console', m => { if(m.type()==='error') errors.push('CONSOLE: '+m.text()); });
               await page.goto('file://' + process.cwd() + '/AMOS_Operation_Frozen_Bastion_V5_fixed.html', {waitUntil:'load'});
               await page.waitForTimeout(1200);
