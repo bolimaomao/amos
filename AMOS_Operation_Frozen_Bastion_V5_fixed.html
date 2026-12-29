@@ -3090,6 +3090,46 @@ function drawOperationalAssets(time){
   [[810,470],[845,510],[785,535]].forEach((p,i)=>{const x=p[0],y=p[1];svg("path",{d:"M"+(x-12)+" "+(y-5)+"q22 -25 45 -12",stroke:"#e9c56c","stroke-width":1.5,"stroke-dasharray":"3 3",fill:"none",opacity:k});if(k>.5)svg("circle",{cx:x,cy:y,r:5+4*k,fill:"#e9c56c",opacity:.12,stroke:"#f5ce82"},g);});
  }
 }
+/* ======================================================
+   持续性战场环境：设施起火、烟柱与残骸
+   所有效果由战役时间确定性重建，不改变单位状态或控制权。
+====================================================== */
+function drawEnvironmentalAftermath(time){
+ if(scene!=="strategic")return;
+ const g=group(world,"environmental-aftermath");
+ function burningSite(x,y,level,id){
+  if(level<=0)return;
+  const fire=svg("g",{"data-aftermath":id,"data-fire-level":level},g);
+  svg("ellipse",{cx:x,cy:y+10,rx:23+level*8,ry:10+level*3,fill:"#080b0d",opacity:.72},fire);
+  for(let i=0;i<5;i++){
+   const phase=time*1.7+i*1.31+(id.length%5);
+   const dx=Math.sin(phase)*((i%3)*5+3);
+   const rise=(phase*7)%22;
+   const height=15+(i%3)*5+level*3;
+   const width=4+(i%2)*2;
+   const d=`M${x+dx-width} ${y+8-rise} Q${x+dx-width*1.7} ${y-rise-height*.55} ${x+dx} ${y-rise-height} Q${x+dx+width*1.6} ${y-rise-height*.48} ${x+dx+width} ${y+8-rise} Z`;
+   svg("path",{d,fill:i%2?"#e46b3f":"#ffad55",stroke:"#ffd08a","stroke-width":.8,opacity:.55+((Math.sin(phase)+1)*.16)},fire);
+  }
+  for(let i=0;i<6;i++){
+   const age=(time*1.9+i*3.7)%22;
+   const drift=Math.sin(time*.22+i*1.7)*8+age*.55;
+   const radius=5+age*.72+(i%2)*2;
+   const opacity=(.16*(1-age/22))*(level>=2?1:.72);
+   svg("ellipse",{cx:x+drift+(i%3-1)*7,cy:y-22-age*2.1,rx:radius,ry:radius*.72,fill:i%2?"#78848a":"#9ba3a4",opacity},fire);
+  }
+  svg("path",{d:`M${x-22} ${y+5} l-12 8 M${x+17} ${y+6} l15 9 M${x+2} ${y+8} l-3 12`,stroke:"#6e6258","stroke-width":2,opacity:.7},fire);
+ }
+ if(time>=31&&time<58){
+  const level=time<34?3:time<43?2:1;
+  burningSite(1065,470,level,"fuel-reserve");
+ }
+ if(time>=47&&time<61)burningSite(840,530,time<53?2:1,"factory-complex");
+ if(time>=76&&time<88){
+  burningSite(340,175,time<82?2:1,"shipyard-drydock");
+  burningSite(775,610,time<82?2:1,"shipyard-engineering");
+ }
+}
+ 
 function render(){
  world.replaceChildren();
 
@@ -3105,6 +3145,7 @@ function render(){
    safeMapLayer("联合火力支援",()=>drawCombinedSupport(t));
   safeMapLayer("海空力量与铁路炮兵",()=>drawOperationalAssets(t));
   safeMapLayer("战场损毁",()=>drawDamage(t));
+  safeMapLayer("持续燃烧与环境烟尘",()=>drawEnvironmentalAftermath(t));
   safeMapLayer("战略设施控制权",()=>drawFacilityControl(t));
   safeMapLayer("作战单位",()=>drawUnits(t));
   safeMapLayer("返航舰队",()=>drawFleetReturn(t));
