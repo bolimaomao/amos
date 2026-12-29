@@ -101,3 +101,18 @@ Browser validation for this milestone passed in GitHub Actions run [52595109975]
 The first run after re-anchoring the campaign calendar, [52595534620](https://github.com/bolimaomao/amos/actions/runs/52595534620), exposed a test-harness precision issue: the legacy V5 regression helper rounded fractional campaign dates to whole days, which shifted exact sub-day V5 retreat thresholds. The production timeline is intentionally day-based; the regression suite must still be able to inspect the original fractional V5 state thresholds precisely.
 
 The harness now uses a dedicated diagnostic setter to evaluate exact legacy-clock values without rounding. This does not change user-facing playback or scrubbing. The same run also confirmed that the earlier operational timeline and browser tests had progressed past the new date/operation assertions before reaching the legacy retreat check. A fresh browser run is still required to verify the adjusted harness and exact facility milestone labels.
+
+
+## Third implementation milestone — regression closure and late-campaign review
+
+- Corrected the browser regression harness so facility milestone checks no longer try to click strategic-map markers after selecting a facility that has switched the scene to its own tactical map.
+- Added formatted milestone labels to the read-only diagnostics surface. The diagnostic uses the same `fmtDay()` formatter as the facility detail panel, so the regression asserts the displayed strings rather than only comparing numeric dates.
+- Confirmed the full browser suite passes on both mobile landscape (905×411) and desktop (1440×900) in GitHub Actions run [52598107962](https://github.com/bolimaomao/amos/actions/runs/52598107962). This includes the corrected exact legacy-time regression helper, all V5 state regressions, D+210 timeline bounds and anchors, six phase windows, 25 complete and ordered operations, reverse-scrub determinism, D+150 operation visibility, previous/next navigation, facility milestone date formatting, LOD switching, label layout, and no browser console errors.
+- Reviewed the final campaign window records: D+184 final defensive belt contact, D+192 command/communications node contest, D+200 enemy relief attempt, D+207 final assault and resistance breakdown, and D+210 campaign conclusion and battlefield handover. These records are in chronological order and occupy the D+181–D+210 final phase. The final D+210 state retains the existing V5 strategic facility outcomes and campaign-ending narrative.
+- The 25 operation records now provide continuous, visible operational context across all six windows. They are timeline/narrative records, not a replacement for the underlying V5 deterministic combat engine. Deeper causal changes to movement, casualties, supply and combined-arms behavior remain assigned to Steps 4–7; the legacy clock adapter is also a migration bridge until those later state-system steps progressively remove its dependencies.
+
+### Remaining acceptance
+- User review of the late-campaign segment through D+210 on the development preview.
+- Do not merge to `main` until the user explicitly accepts the Step 3 preview.
+
+The separate visual follow-up remains queued after Step 3: remove unnecessary rectangular frames/backing plates from the ammunition-depot and underground-command-bunker local maps (including frames incorrectly visible at strategic and regional zoom when those local maps are open), then fix playback-time icon-size fluctuation. This visual work must preserve the map's clean strategic overview and should be handled as its own focused change rather than mixed into the timeline rebuild.
