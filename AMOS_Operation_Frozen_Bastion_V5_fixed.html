@@ -1010,6 +1010,23 @@ function battleSuppressionWindows(u){
  });
  return windows.filter(w=>w[1]>w[0]);
 }
+function combinedArmsEffect(u,b,time){
+ if(u.faction!=="amos")return 1;
+ const front=b.id==="north"?"north":b.id==="west"?"west":b.id==="east"?"east":
+  ["port","south"].includes(b.id)?"south":b.id==="wolf"?"wolf":"central";
+ const missions=combinedArmsSnapshot(time).filter(m=>m.status==="执行中"&&m.front===front);
+ let reduction=0;
+ missions.forEach(m=>{
+  if(m.arm==="航空兵")reduction=Math.max(reduction,.13);
+  if(m.arm==="海军")reduction=Math.max(reduction,.16);
+  if(m.arm==="铁路炮列车")reduction=Math.max(reduction,.18);
+  if(m.arm==="侦察兵")reduction=Math.max(reduction,.09);
+  if(m.arm==="后勤部队")reduction=Math.max(reduction,.08);
+ });
+ const supply=unitSupplyState(u,time);
+ const logisticsPenalty=(1-supply.availability)*.12;
+ return clamp(1-reduction+logisticsPenalty,.72,1.18);
+}
 function battleAttrition(u,time){
  let total=0;
  sustainedEngagements.forEach(b=>{
@@ -1017,7 +1034,7 @@ function battleAttrition(u,time){
   if(exposure<=.18||time<=b.contact)return;
   const progress=clamp((time-b.contact)/(b.end-b.contact),0,1);
   const phaseFactor=time < b.prepStart ? 0.18 : time < b.assaultStart ? 0.42 : time < b.decision ? 0.82 : 1;
-  total+=b.severity*exposure*progress*phaseFactor;
+  total+=b.severity*exposure*progress*phaseFactor*combinedArmsEffect(u,b,time);
  });
  return Math.min(26,total);
 }
@@ -3862,7 +3879,8 @@ function drawOperationalAssets(time){
   const route=[[230,610],[340,570],[455,525],[575,480],[700,430],[830,375]];
   const p=pathPosition(route,progress),prev=pathPosition(route,Math.max(0,progress-.025));
   const angle=Math.atan2(p[1]-prev[1],p[0]-prev[0])*180/Math.PI;
-  const v=svg("g",{"data-asset-type":"rail-artillery","data-progress":progress,transform:"translate("+p[0]+" "+p[1]+") rotate("+angle+")"},g);
+  const railPhase=progress<.16?"集结编组":progress<.48?"铁路转移":progress<.68?"阵地部署":fire?"持续火力支援":"撤收/转场";
+  const v=svg("g",{"data-asset-type":"rail-artillery","data-progress":progress,"data-asset-phase":railPhase,transform:"translate("+p[0]+" "+p[1]+") rotate("+angle+")"},g);
   svg("path",{d:"M-105 15H105",stroke:"#6b7880","stroke-width":2},v);
   for(let i=0;i<5;i++){
    const x=-76+i*36;
@@ -3871,7 +3889,7 @@ function drawOperationalAssets(time){
    if(i===0){svg("rect",{x:x-12,y:-15,width:24,height:8,fill:"#3d515c",stroke:color},v);svg("path",{d:"M"+(x-4)+" -14L"+(x+18)+" -22L"+(x+21)+" -19L"+(x-2)+" -11",fill:"#263b47",stroke:color,"stroke-width":1.5},v);}
    else if(i===2||i===4){svg("path",{d:"M"+(x-9)+" -5L"+(x+5)+" -5L"+(x+19)+" -16L"+(x+23)+" -14L"+(x+11)+" -2L"+(x-9)+" -2Z",fill:"#263b47",stroke:color,"stroke-width":1.4},v);svg("circle",{cx:x,cy:-3,r:3,fill:color},v);}
   }
-  label(g,p[0],p[1]-30,title,9,color);
+  label(g,p[0],p[1]-30,title+" · "+railPhase,9,color);
   if(fire){
    svg("path",{d:"M"+(p[0]+20)+" "+(p[1]-22)+"q24 -30 58 -16",stroke:"#e9c56c","stroke-width":2,"stroke-dasharray":"4 3",fill:"none"},g);
    svg("circle",{cx:p[0]+80,cy:p[1]-38,r:9,fill:"#ff9a61",opacity:.25,stroke:"#ffb078"},g);
@@ -3958,8 +3976,15 @@ function drawLogistics(time){
    fill:"none",stroke:m.arm==="航空兵"?"#65b8ed":m.arm==="海军"?"#4fa5d1":m.arm==="铁路炮列车"?"#e6bd70":"#8ac2a5",
    "stroke-width":2,"stroke-dasharray":"5 5",opacity:.62},g);
  });
- if(layers.labels&&mapLOD()!=="strategic"){
-  label(g,625,760,"后勤库存  弹药 "+s.ammo+"%  燃料 "+s.fuel+"%  口粮 "+s.ration+"%",9,"#cbd9df");
+ if(layers.labels){
+  if(mapLOD()==="strategic"){
+   svg("rect",{x:18,y:748,width:300,height:62,rx:5,fill:"#101c25",stroke:"#455b67","stroke-width":1,opacity:.94},g);
+   label(g,32,765,"战区后勤  弹药 "+s.ammo+"%  燃料 "+s.fuel+"%  口粮 "+s.ration+"%",8.5,"#d4e1e7","start");
+   label(g,32,784,"运输线路  北 "+s.routeIntegrity.north+"%  东 "+s.routeIntegrity.east+"%  西 "+s.routeIntegrity.west+"%",7.5,"#9eb3bd","start");
+   label(g,32,800,"执行中的联合支援 "+combinedArmsSnapshot(time).filter(m=>m.status==="执行中").length+" 项",7.5,"#9eb3bd","start");
+  }else{
+   label(g,625,760,"后勤库存  弹药 "+s.ammo+"%  燃料 "+s.fuel+"%  口粮 "+s.ration+"%",9,"#cbd9df");
+  }
  }
 }
 
