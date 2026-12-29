@@ -552,7 +552,9 @@ function countDead(time){return units.filter(u=>unitState(u,time).dead).length}
 function countCombat(time){return units.filter(u=>unitState(u,time).combat).length}
 function facilityState(f,time){
  if(f.id==="ammo"&&time>=63)return "毁灭 / 爆炸";
- if(f.id==="factory"&&time>=47)return "关键设备已自毁";
+ if(f.id==="factory"&&time>=47)return "关键设备已自毁 / 工厂失守";
+ if(f.id==="factory"&&time>=45.8)return "厂区交战 / 设备自毁准备";
+ if(f.id==="factory"&&time>=45)return "外围遭到攻击 / 守军抵抗";
  if(f.id==="shipyard"&&time>=82)return "失守 / 严重毁坏";
  if(f.id==="power"&&time>=40)return "受损 / 供电下降";
  return "运行 / 防御中";
@@ -896,6 +898,196 @@ function drawDepotExterior(){
 }
 
 /* ======================================================
+   AMOS 重型制造工厂：外围战术地图
+   与主战役共用 t；局部视角只改变播放速度，不创建独立时钟。
+====================================================== */
+function drawFactoryExterior(){
+ const g=group(world,"factory-exterior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#111a20"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#grid)",opacity:.65},g);
+ svg("path",{d:"M75 125 L270 75 520 95 760 70 1050 120 1120 280 1090 570 970 700 690 735 390 710 130 640 55 390Z",fill:"#26343a",stroke:"#667984","stroke-width":3},g);
+ svg("path",{d:"M135 175 L330 130 540 145 770 125 1000 175 1040 300 1000 540 900 635 680 665 400 640 180 580 115 390Z",fill:"#1b2930",stroke:"#536873","stroke-width":2},g);
+ label(g,600,72,"AMOS HEAVY INDUSTRIAL COMPLEX · OUTER DEFENSE ZONE",15,"#d9e4e9");
+ /* 厂区不是一个孤立方框：外围警戒、主防线、纵深支撑点层层套叠 */
+ const rings=[
+  {d:"M160 220 L340 165 560 180 790 160 960 220 1000 360 950 545 820 620 600 645 360 610 175 535 125 370Z",c:"#8ca8b5",w:2,txt:"外围警戒与巡逻线"},
+  {d:"M235 270 L400 220 580 235 770 215 900 270 930 390 875 510 760 570 585 590 410 555 255 485 205 370Z",c:"#67a9cc",w:3,txt:"第一道厂区主防线"},
+  {d:"M330 320 L465 285 600 300 745 280 835 330 850 420 795 495 690 535 570 540 445 510 345 455 305 380Z",c:"#8bc4dd",w:3,txt:"车间外围纵深防线"}
+ ];
+ rings.forEach((r,i)=>{
+  svg("path",{d:r.d,fill:"none",stroke:r.c,"stroke-width":r.w,"stroke-dasharray":i===0?"9 7":"none",opacity:.85},g);
+  label(g,600,190+i*43,r.txt,10,r.c);
+ });
+ const trenches=[
+  "M185 350 L300 350 L380 390 L475 390",
+  "M250 500 L380 500 L450 455 L520 455",
+  "M770 250 L735 315 L800 365 L890 365",
+  "M850 490 L760 470 L690 505 L610 505",
+  "M430 575 L480 520 L560 490",
+  "M590 255 L590 345 L650 405 L650 500"
+ ];
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#91a79d","stroke-width":8,opacity:.2},g));
+ trenches.forEach(d=>svg("path",{d,fill:"none",stroke:"#9aafa5","stroke-width":2,"stroke-dasharray":"5 4",opacity:.8},g));
+ [[270,340],[430,245],[590,245],[780,260],[900,365],[830,500],[650,535],[450,520],[300,470],[590,420]].forEach((p,i)=>{
+  svg("rect",{x:p[0]-16,y:p[1]-11,width:32,height:22,rx:3,fill:"#35464d",stroke:"#a7bac2","stroke-width":2},g);
+  label(g,p[0],p[1]+25,"P-"+String(i+1).padStart(2,"0"),8,"#a9bbc4");
+ });
+ /* 厂房、仓储、装卸场与地下通道 */
+ svg("rect",{x:385,y:315,width:430,height:205,fill:"#293a42",stroke:"#b1c1c8","stroke-width":4},g);
+ svg("rect",{x:405,y:335,width:190,height:165,fill:"#1c2c34",stroke:"#718b98","stroke-width":2},g);
+ svg("rect",{x:610,y:335,width:185,height:165,fill:"#1c2c34",stroke:"#718b98","stroke-width":2},g);
+ label(g,500,385,"总装配车间",16,"#dce7ed");
+ label(g,500,410,"ASSEMBLY HALL A",9,"#91a8b6");
+ label(g,702,385,"精密机加车间",14,"#dce7ed");
+ label(g,702,410,"MACHINE SHOP B",9,"#91a8b6");
+ svg("rect",{x:270,y:300,width:95,height:70,fill:"#263942",stroke:"#8ba1ab","stroke-width":2},g);
+ label(g,317,330,"原料仓库",10,"#c1d0d7");
+ svg("rect",{x:835,y:300,width:105,height:75,fill:"#263942",stroke:"#8ba1ab","stroke-width":2},g);
+ label(g,887,330,"成品装运区",10,"#c1d0d7");
+ svg("rect",{x:475,y:555,width:250,height:42,fill:"#273b45",stroke:"#e9c56c","stroke-width":2},g);
+ label(g,600,581,"地下工程通道 / 设备撤运口",10,"#e9d18f");
+ svg("path",{d:"M600 520 V555",stroke:"#e9c56c","stroke-width":3,"stroke-dasharray":"6 4"},g);
+ label(g,600,620,"南侧纵深补给与撤退通道",10,"#9db1bd");
+ /* 交战从外围逐渐推进，避免部队突然出现在厂区门口 */
+ const advance=tacticalProgress(45,46.45,t);
+ if(t>=45){
+  const alpha=.18+.82*advance;
+  svg("path",{d:"M35 390 L150 390 L245 410 L330 410 L405 420",fill:"none",stroke:"#ff6268","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,175,370,"军方正面突击轴线",10,"#ff8588");
+  svg("path",{d:"M1165 245 L1080 275 L1000 315 L920 360 L855 390",fill:"none",stroke:"#c17aff","stroke-width":4,"stroke-dasharray":"10 7",opacity:alpha},g);
+  label(g,1050,225,"Origin 东侧迂回",10,"#d59aff");
+  svg("ellipse",{cx:600,cy:420,rx:175+65*advance,ry:115+40*advance,fill:"#ff5252",opacity:.012+.03*advance,stroke:"#ff7777","stroke-width":2,"stroke-dasharray":"7 6"},g);
+ }
+ if(layers.units){
+  const defenders=[[265,340],[430,245],[590,245],[780,260],[900,365],[830,500],[650,535],[450,520],[300,470],[500,430],[700,430],[590,575]];
+  defenders.forEach((p,i)=>{
+   const casualtyAt=46.05+(i%6)*.13;
+   const dead=t>=Math.min(47,casualtyAt);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"工厂守备分队-"+String(i+1).padStart(2,"0"));
+  });
+  if(t>=45){
+   const from=[[-25,350],[-25,380],[-25,410],[-25,440],[-25,470],[1225,220],[1225,250],[1225,280],[1225,310]];
+   const to=[[180,350],[230,380],[290,405],[350,420],[410,430],[1050,255],[1000,290],[950,330],[900,370]];
+   to.forEach((p,i)=>{
+    const k=advance;
+    const x=mix(from[i][0],p[0],k),y=mix(from[i][1],p[1],k);
+    const dead=t>=Math.min(47,46.35+(i%4)*.12);
+    drawTacticalUnit(g,x,y,i<5?"mil":"origin",dead,(i<5?"军方突击群-":"Origin 迂回群-")+(i+1));
+   });
+  }
+ }
+ if(t>=46.1){
+  const sabotage=tacticalProgress(46.1,47,t);
+  svg("rect",{x:418,y:348,width:170,height:140,fill:"#ff5c42",opacity:.025+.13*sabotage,stroke:"#ff9a70","stroke-width":1+2*sabotage},g);
+  svg("rect",{x:620,y:348,width:160,height:140,fill:"#ff5c42",opacity:.02+.12*sabotage,stroke:"#ff9a70","stroke-width":1+2*sabotage},g);
+  label(g,600,680,"关键机床拆毁与设备自毁进程",12,"#ffad86");
+ }
+ if(t>=47){
+  svg("path",{d:"M390 315 L815 520 M815 315 L390 520",stroke:"#ff6969","stroke-width":5,opacity:.65},g);
+  label(g,600,710,"工厂核心生产能力已被摧毁 · 厂区失守",14,"#ff8b82");
+ }
+ /* 主车间入口：可进入独立内部地图 */
+ const gate=svg("g",{class:"scene-marker"},g);
+ gate.style.cursor="pointer";gate.style.pointerEvents="all";
+ svg("rect",{x:555,y:505,width:90,height:28,rx:4,fill:"#e9c56c",opacity:.2,stroke:"#e9c56c","stroke-width":2},gate);
+ label(gate,600,525,t>=47?"车间入口已毁":"进入装配车间内部 →",10,t>=47?"#ff8888":"#f0d68e");
+ svg("rect",{x:545,y:495,width:110,height:48,fill:"#fff",opacity:.001,stroke:"none"},gate);
+ gate.addEventListener("pointerdown",e=>e.stopPropagation());
+ gate.addEventListener("click",e=>{
+  e.preventDefault();e.stopPropagation();
+  if(t>=47){toast("工厂核心车间已遭破坏，内部仅保留历史布局");}
+  enterScene("factory-interior");
+ });
+}
+
+/* ======================================================
+   AMOS 重型制造工厂：车间内部战术地图
+====================================================== */
+function drawFactoryInterior(){
+ const g=group(world,"factory-interior");
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"#101820"},g);
+ svg("rect",{x:0,y:0,width:1200,height:800,fill:"url(#floorGrid)"},g);
+ svg("rect",{x:55,y:75,width:1090,height:650,fill:"#202d35",stroke:"#9aadb8","stroke-width":5},g);
+ svg("rect",{x:75,y:95,width:1050,height:610,fill:"#17242d",stroke:"#506773","stroke-width":2},g);
+ label(g,600,55,"AMOS HEAVY INDUSTRIAL COMPLEX · ASSEMBLY & MACHINE HALL",15,"#dce7ed");
+ /* 主承重隔墙与防火分区 */
+ [[385,95,12,610],[810,95,12,610],[75,315,310,12],[397,315,413,12],[822,315,303,12],[75,535,310,12],[397,535,413,12],[822,535,303,12]].forEach(a=>svg("rect",{x:a[0],y:a[1],width:a[2],height:a[3],fill:"#647780",stroke:"#9aabb2","stroke-width":1},g));
+ label(g,225,130,"A 区 · 原料与零件仓",13,"#dce7ed");
+ label(g,600,130,"B 区 · 总装配大厅",14,"#dce7ed");
+ label(g,970,130,"C 区 · 精密机加车间",13,"#dce7ed");
+ label(g,225,350,"D 区 · 焊接与结构加工",12,"#dce7ed");
+ label(g,600,350,"E 区 · 中央物流廊道",13,"#dce7ed");
+ label(g,970,350,"F 区 · 质量检验与控制",12,"#dce7ed");
+ label(g,225,570,"G 区 · 维修与备件库",12,"#dce7ed");
+ label(g,600,570,"H 区 · 地下设备通道",12,"#dce7ed");
+ label(g,970,570,"I 区 · 动力与压缩空气站",12,"#dce7ed");
+ function machine(x,y,w,h,id,kind){
+  svg("rect",{x,y,width:w,height:h,rx:2,fill:"#344650",stroke:"#9aafb9","stroke-width":1.5},g);
+  svg("path",{d:`M${x+8} ${y+8} H${x+w-8} M${x+w/2} ${y+8} V${y+h-8}`,stroke:"#9aafb9","stroke-width":1,opacity:.6},g);
+  label(g,x+w/2,y+h+13,id,8,"#b4c4cc");
+  if(t>=46.1){
+   const k=tacticalProgress(46.1,47,t);
+   svg("path",{d:`M${x+5} ${y+5} L${x+w-5} ${y+h-5} M${x+w-5} ${y+5} L${x+5} ${y+h-5}`,stroke:"#ff786d","stroke-width":1+2*k,opacity:.25+.7*k},g);
+  }
+ }
+ [
+  [110,165,75,100,"A-01","仓储"],[210,165,75,100,"A-02","仓储"],[310,165,45,100,"A-03","仓储"],
+  [435,165,65,105,"B-01","装配"],[525,165,65,105,"B-02","装配"],[615,165,65,105,"B-03","装配"],[705,165,65,105,"B-04","装配"],
+  [850,165,70,105,"C-01","机床"],[945,165,70,105,"C-02","机床"],[1040,165,55,105,"C-03","机床"],
+  [110,390,75,105,"D-01","焊接"],[210,390,75,105,"D-02","焊接"],[310,390,45,105,"D-03","焊接"],
+  [435,390,65,105,"E-01","物流"],[525,390,65,105,"E-02","物流"],[615,390,65,105,"E-03","物流"],[705,390,65,105,"E-04","物流"],
+  [850,390,70,105,"F-01","检验"],[945,390,70,105,"F-02","控制"],[1040,390,55,105,"F-03","控制"],
+  [110,590,75,85,"G-01","维修"],[210,590,75,85,"G-02","备件"],
+  [435,590,65,85,"H-01","通道"],[525,590,65,85,"H-02","通道"],[615,590,65,85,"H-03","通道"],[705,590,65,85,"H-04","通道"],
+  [850,590,70,85,"I-01","动力"],[945,590,70,85,"I-02","气站"],[1040,590,55,85,"I-03","配电"]
+ ].forEach(a=>machine(...a));
+ svg("path",{d:"M600 95 V705 M75 425 H1125",stroke:"#e9c56c","stroke-width":3,"stroke-dasharray":"12 7",opacity:.5},g);
+ label(g,600,300,"中央物流与装配通道",10,"#e9c56c");
+ label(g,600,520,"横向转运廊道",10,"#e9c56c");
+ svg("rect",{x:430,y:635,width:340,height:38,fill:"#273b45",stroke:"#e9c56c","stroke-width":2},g);
+ label(g,600,660,"地下撤运通道 / 关键部件转移路线",10,"#e9c56c");
+ [[385,235],[810,235],[385,430],[810,430],[600,535]].forEach((p,i)=>{
+  svg("rect",{x:p[0]-7,y:p[1]-16,width:14,height:32,fill:"#0d151c",stroke:"#b4c6cf","stroke-width":2},g);
+  label(g,p[0],p[1]-21,"防火门-"+(i+1),8,"#9db1bd");
+ });
+ /* 守军分层守备，突入分队沿不同廊道推进 */
+ if(layers.units){
+  const defenders=[[160,300],[300,300],[470,300],[720,300],[900,300],[1040,300],[300,515],[700,515],[1000,515],[590,620]];
+  defenders.forEach((p,i)=>{
+   const dead=t>=Math.min(47,46.2+(i%5)*.12);
+   drawTacticalUnit(g,p[0],p[1],"amos",dead,"车间守备-"+String(i+1).padStart(2,"0"));
+  });
+  if(t>=45){
+   const from=[[600,700],[570,700],[630,700],[540,700],[660,700],[500,690],[700,690],[460,680]];
+   const to=[[160,425],[300,425],[470,425],[720,425],[900,425],[1040,425],[590,300],[970,300]];
+   const k=tacticalProgress(45,46.25,t);
+   to.forEach((p,i)=>{
+    const x=mix(from[i][0],p[0],k),y=mix(from[i][1],p[1],k);
+    const dead=t>=Math.min(47,46.4+(i%4)*.12);
+    drawTacticalUnit(g,x,y,i<6?"mil":"origin",dead,"车间突入分队-"+(i+1));
+   });
+  }
+ }
+ if(t>=46.1){
+  const k=tacticalProgress(46.1,47,t);
+  svg("path",{d:"M405 105 L795 705 M795 105 L405 705",stroke:"#ff795f","stroke-width":2+4*k,opacity:.15+.5*k},g);
+  label(g,600,750,"关键设备破坏 / 车间生产线停止运行",12,"#ff9d80");
+ }
+ if(t>=47){
+  svg("rect",{x:75,y:95,width:1050,height:610,fill:"#ff4d3e",opacity:.055,stroke:"#ff8b69","stroke-width":3},g);
+  label(g,600,400,"工厂核心生产线已自毁",22,"#ffb08e");
+  label(g,600,435,"内部布局作为战斗前的历史记录保留",11,"#ffc3a7");
+ }
+ const exit=svg("g",{class:"scene-marker"},g);
+ exit.style.cursor="pointer";exit.style.pointerEvents="all";
+ svg("rect",{x:545,y:95,width:110,height:34,rx:4,fill:"#48aaff",opacity:.18,stroke:"#48aaff","stroke-width":2},exit);
+ label(exit,600,117,"返回工厂外围",10,"#83caff");
+ svg("rect",{x:535,y:85,width:130,height:55,fill:"#fff",opacity:.001,stroke:"none"},exit);
+ exit.addEventListener("pointerdown",e=>e.stopPropagation());
+ exit.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enterScene("factory-exterior")});
+}
+
+/* ======================================================
    弹药库厂房内部独立地图
 ====================================================== */
 function drawDepotInterior(){
@@ -1048,7 +1240,7 @@ function resetDetailOverview(){
   <div class="stat"><span>战略设施</span><b>4 处</b></div>`;
 }
 function enterScene(next){
- if(!["strategic","depot-exterior","depot-interior"].includes(next))return;
+ if(!["strategic","depot-exterior","depot-interior","factory-exterior","factory-interior"].includes(next))return;
 
  scene=next;
  selected=null;
@@ -1068,14 +1260,26 @@ function enterScene(next){
   $("maplabel").textContent="CENTRAL AMMUNITION DEPOT · OUTER TACTICAL MAP";
   $("sceneBreadcrumb").style.display="flex";
   $("sceneHint").style.display="block";
-  $("sceneHint").textContent="外围防御区：可以查看警戒线、主防线、交通壕、碉堡、工程障碍和弹药库主入口。点击主入口进入厂房内部。";
+  $("sceneHint").textContent="弹药库外围防御区：警戒线、主防线、交通壕、碉堡与多层防御圈。点击主入口进入内部。";
   toast("已切换至弹药库外围战术地图");
- }else{
+ }else if(scene==="depot-interior"){
   $("maplabel").textContent="CENTRAL AMMUNITION DEPOT · INTERNAL FACILITY MAP";
   $("sceneBreadcrumb").style.display="flex";
   $("sceneHint").style.display="block";
-  $("sceneHint").textContent="厂房内部：独立室内平面布局，展示储存分区、货架、运输通道、装卸平台与内部交战区域。点击上方入口返回外围。";
-  toast("已进入弹药库厂房内部地图");
+  $("sceneHint").textContent="弹药库内部：储存分区、货架、运输通道、装卸平台与内部交战区域。";
+  toast("已进入弹药库内部地图");
+ }else if(scene==="factory-exterior"){
+  $("maplabel").textContent="AMOS HEAVY INDUSTRIAL COMPLEX · OUTER TACTICAL MAP";
+  $("sceneBreadcrumb").style.display="flex";
+  $("sceneHint").style.display="block";
+  $("sceneHint").textContent="工厂外围：分层警戒线、厂区主防线、支撑点、仓储与装配车间。点击装配车间入口进入内部。";
+  toast("已切换至重型制造工厂外围战术地图");
+ }else{
+  $("maplabel").textContent="AMOS HEAVY INDUSTRIAL COMPLEX · INTERNAL TACTICAL MAP";
+  $("sceneBreadcrumb").style.display="flex";
+  $("sceneHint").style.display="block";
+  $("sceneHint").textContent="车间内部：原料仓、总装配大厅、精密机加、焊接区、物流廊道、动力站与地下撤运通道。";
+  toast("已进入工厂车间内部地图");
  }
 
  updateBreadcrumb();
@@ -1098,16 +1302,29 @@ function updateBreadcrumb(){
  };
  add("南极战略地图",()=>enterScene("strategic"),false);
  b.appendChild(document.createTextNode(" / "));
- add("弹药库外围",()=>enterScene("depot-exterior"),scene==="depot-exterior");
- if(scene==="depot-interior"){
-  b.appendChild(document.createTextNode(" / "));
-  add("厂房内部",()=>{},true);
+ if(scene==="depot-exterior"||scene==="depot-interior"){
+  add("弹药库外围",()=>enterScene("depot-exterior"),scene==="depot-exterior");
+  if(scene==="depot-interior"){
+   b.appendChild(document.createTextNode(" / "));
+   add("弹药库内部",()=>{},true);
+  }
+ }else{
+  add("工厂外围",()=>enterScene("factory-exterior"),scene==="factory-exterior");
+  if(scene==="factory-interior"){
+   b.appendChild(document.createTextNode(" / "));
+   add("车间内部",()=>{},true);
+  }
  }
 }
 function openDepot(){
  enterScene("depot-exterior");
  const ammo=facilities.find(f=>f.id==="ammo");
  if(ammo)selectItem({kind:"facility",data:ammo});
+}
+function openFactory(){
+ enterScene("factory-exterior");
+ const factory=facilities.find(f=>f.id==="factory");
+ if(factory)selectItem({kind:"facility",data:factory});
 }
 
 /* ======================================================
@@ -1140,6 +1357,13 @@ function selectItem(item){
    ${f.id==="ammo"?'<button class="detail-action" id="openDepotButton">进入弹药库外围战术地图 →</button>':""}`;
   if(f.id==="ammo"){
    $("openDepotButton").addEventListener("click",openDepot);
+  }else if(f.id==="factory"){
+   const button=document.createElement("button");
+   button.className="detail-action";
+   button.id="openFactoryButton";
+   button.textContent="进入工厂外围战术地图 →";
+   d.appendChild(button);
+   button.addEventListener("click",openFactory);
   }
  }else if(item.kind==="tactical"){
   const u=item.data;
@@ -1191,6 +1415,10 @@ function render(){
   drawDepotExterior();
  }else if(scene==="depot-interior"){
   drawDepotInterior();
+ }else if(scene==="factory-exterior"){
+  drawFactoryExterior();
+ }else if(scene==="factory-interior"){
+  drawFactoryInterior();
  }
 
  updateUI();
