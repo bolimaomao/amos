@@ -207,7 +207,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
   </select>
   <button id="end">战役终局</button>
  </div>
- <input id="range" type="range" min="0" max="1200" value="0">
+ <input id="range" type="range" min="1" max="210" step="1" value="1">
  <div>
   <div id="chapterbar"></div>
   <div id="eventline">战役开始：AMOS 外围防御体系进入战备状态。</div>
@@ -225,7 +225,29 @@ const world=$("world");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mix=(a,b,k)=>a+(b-a)*k;
 const smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
-const fmtDay=v=>"D+"+String(Math.floor(v*38)).padStart(2,"0");
+/* Phase 5 Step 3: reversible bridge from the legacy scenario clock to the canonical D+1..D+210 campaign calendar.
+   Existing V5 state thresholds remain on the legacy clock during this staged migration. */
+const campaignTimeAnchors=[
+ {legacy:0,day:1},{legacy:22,day:30},{legacy:50,day:65},
+ {legacy:68,day:105},{legacy:88,day:145},{legacy:104,day:180},{legacy:120,day:210}
+];
+function campaignDayFromLegacy(value){
+ const v=clamp(value,0,120);
+ for(let i=1;i<campaignTimeAnchors.length;i++){
+  const a=campaignTimeAnchors[i-1],b=campaignTimeAnchors[i];
+  if(v<=b.legacy)return a.day+(v-a.legacy)*(b.day-a.day)/(b.legacy-a.legacy);
+ }
+ return 210;
+}
+function legacyFromCampaignDay(day){
+ const d=clamp(day,1,210);
+ for(let i=1;i<campaignTimeAnchors.length;i++){
+  const a=campaignTimeAnchors[i-1],b=campaignTimeAnchors[i];
+  if(d<=b.day)return a.legacy+(d-a.day)*(b.legacy-a.legacy)/(b.day-a.day);
+ }
+ return 120;
+}
+const fmtDay=v=>"D+"+String(Math.floor(campaignDayFromLegacy(v))).padStart(3,"0");
 
 let t=0,playing=false,last=0,raf=0,playbackAccumulator=0,scale=1,tx=0,ty=0,selected=null;
 let toastTimer=null,pointer=null;
@@ -3184,8 +3206,8 @@ function selectItem(item){
 }
 function updateUI(){
  const ch=[...chapters].reverse().find(c=>t>=c.t)||chapters[0];
- $("timeLabel").textContent=`${fmtDay(t)} · ${Math.round(t/120*100)}%`;
- $("range").value=Math.round(t*10);
+ $("timeLabel").textContent=`${fmtDay(t)} · ${Math.round((campaignDayFromLegacy(t)-1)/209*100)}%`;
+ $("range").value=Math.round(campaignDayFromLegacy(t));
  const infoStage=$("infoStage"),infoTime=$("infoTime"),infoLoss=$("infoLoss"),infoCombat=$("infoCombat");
  if(infoStage)infoStage.textContent=ch.title;
  if(infoTime)infoTime.textContent=fmtDay(t);
@@ -3547,7 +3569,7 @@ $("soundToggle").addEventListener("click",async()=>{
  $("soundToggle").setAttribute("aria-pressed",String(soundEnabled));
  if(soundEnabled)toast("战场音效已开启 · 播放战役时触发");
 });
-$("range").addEventListener("input",e=>{stopPlayback();setTime(Number(e.target.value)/10)});
+$("range").addEventListener("input",e=>{stopPlayback();setTime(legacyFromCampaignDay(Number(e.target.value)))});
 $("prev").addEventListener("click",()=>{
  stopPlayback();
  const c=[...chapters].reverse().find(c=>c.t<t-.5);
