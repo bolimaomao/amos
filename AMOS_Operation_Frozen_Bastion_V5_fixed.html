@@ -609,6 +609,49 @@ function unitSuppressionWindow(u){
  const duration=.65+(id%3)*.22;
  return [start,start+duration];
 }
+/* 人员减员与战斗力采用确定性时间演算：拖动时间轴不会随机变化，也不会在后续章节恢复。 */
+function unitPersonnelLoss(u,time){
+ if(u.deadAt!==null&&time>=u.deadAt)return 100;
+ const id=Number(String(u.id).replace("U-",""))||1;
+ if(time<u.combatStart)return 0;
+ const span=Math.max(.1,u.combatEnd-u.combatStart);
+ const progress=clamp((time-u.combatStart)/span,0,1);
+ const base=5+(id%6)*1.8;
+ const combatLoss=progress*(9+(id%5)*2.8);
+ let loss=base+combatLoss;
+ if(u.faction==="amos"){
+  if(time>=44)loss+=1.5;
+  if(time>=47)loss+=2.5;
+  if(time>=63)loss+=3.5;
+  if(time>=82)loss+=1.5;
+ }
+ return Math.round(clamp(loss,0,88));
+}
+function unitCombatPower(u,time){
+ const loss=unitPersonnelLoss(u,time);
+ if(loss>=100)return 0;
+ let power=100-loss;
+ const id=Number(String(u.id).replace("U-",""))||1;
+ if(u.faction==="amos"){
+  /* 前序设施损失会传导到后续战役：能源、制造、弹药与港口保障逐步下降。 */
+  if(time>=44)power-=u.branch==="log"?2:1;
+  if(time>=47)power-=u.branch==="armor"||u.branch==="art"?4:2;
+  if(time>=63)power-=u.branch==="art"||u.branch==="armor"?6:3;
+  if(time>=82)power-=u.branch==="art"||u.branch==="armor"?3:1;
+ }
+ return Math.round(clamp(power,0,100));
+}
+function retreatRouteFor(u,start){
+ const id=Number(String(u.id).replace("U-",""))||1,lane=(id%7)-3;
+ let target;
+ if(u.y<280)target=[520+lane*13,410+lane*9];
+ else if(u.x<390)target=[470+lane*12,500+lane*8];
+ else if(u.x>800)target=[790+lane*11,475+lane*8];
+ else target=[650+lane*10,520+lane*8];
+ const mid1=[mix(start[0],target[0],.34),mix(start[1],target[1],.28)];
+ const mid2=[mix(start[0],target[0],.68),mix(start[1],target[1],.72)];
+ return [start,mid1,mid2,target];
+}
 function unitState(u,time){
  let [x,y]=baseUnitPosition(u,time);
  let state="待命",dead=u.deadAt!==null&&time>=u.deadAt,surrendered=false,escaped=false,suppressed=false;
@@ -620,6 +663,18 @@ function unitState(u,time){
  }
  if(time>=u.moveStart)state="机动";
  if(time>=u.combatStart&&time<=u.combatEnd)state="交战";
+ /* AMOS 前沿部队在撤退命令后沿可复现的折线路径后撤，速度受单位编号影响，不瞬移。 */
+ const retreatEligible=u.faction==="amos"&&u.retreatAt!==null&&u.retreatAt!==undefined&&
+  !u.facility&&!["hq","log","med","recon"].includes(u.branch)&&
+  !u.name.includes("狼牙峰")&&!u.name.includes("重整突击群")&&!u.name.includes("司令部");
+ if(retreatEligible&&time>=u.retreatAt&&!dead){
+  const start=baseUnitPosition(u,u.retreatAt),route=retreatRouteFor(u,start);
+  const id=Number(String(u.id).replace("U-",""))||1;
+  const duration=pathLength(route)/(34+(id%5)*3.2);
+  const progress=clamp((time-u.retreatAt)/duration,0,1);
+  [x,y]=pathPosition(route,progress);
+  state=progress<1?"有序撤退 / 向纵深预备阵地机动":"抵达纵深阵地 / 重新组织防御";
+ }
  if(suppressed)state="遭受火力压制 / 暂停推进";
  if(time>u.combatEnd)state=u.faction==="amos"&&u.retreatAt?"重新部署":"战斗结束";
  const pause=isIntermission(time);
@@ -634,8 +689,7 @@ function unitState(u,time){
  if(u.route&&u.faction!=="amos"&&time<u.moveStart)return {x:u.route[0][0],y:u.route[0][1],state:u.insertion==="airdrop"?"空中接近 / 尚未投放":"海上接近 / 尚未登陆",dead:false,surrendered:false,escaped:false,combat:false,moving:false,hidden:true};
  /* 只有仍具战斗力的前线单位撤向狼牙峰；司令部、后勤节点不参加。每个单位独立路线、出发时刻和行军速度。 */
  const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&!u.insertion&&u.branch!=="log"&&(u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
- if(wolfEnemy&&time>=88){
-  dead=false;
+ if(wolfEnemy&&time>=88&&!dead){
   const id=Number(String(u.id).replace("U-",""))||1;
   const start=baseUnitPosition(u,88);
   const route=wolfRetreatRoute(u,start),length=pathLength(route);
@@ -883,6 +937,27 @@ function drawRoutes(time){
 }
 
 /* 关键修复：弹药库设施标记直接进入外围场景 */
+function facilityControl(f,time){
+ const id=f.id;
+ if(id==="power")return {owner:"amos",label:time<40?"AMOS 控制":time<44?"AMOS 坚守 / 核心受威胁":"AMOS 控制 / 能源严重降级"};
+ if(id==="factory")return time<42?{owner:"amos",label:"AMOS 控制"}:time<47?{owner:"contested",label:"争夺中"}:{owner:"mil",label:"敌军占领 / 生产设施已破坏"};
+ if(id==="ammo")return time<59?{owner:"amos",label:"AMOS 控制"}:time<63?{owner:"contested",label:"最后争夺"}:{owner:"destroyed",label:"设施毁灭 / 无有效控制"};
+ if(id==="shipyard")return time<72?{owner:"amos",label:"AMOS 控制"}:time<78?{owner:"contested",label:"港区争夺中"}:time<82?{owner:"mil",label:"敌军突破港区"}:{owner:"mil",label:"敌军占领 / 造船厂失守"};
+ if(id==="airbase")return {owner:"amos",label:time<27?"AMOS 控制":"AMOS 控制 / 起降能力受损"};
+ if(id==="fuel"&&time>=31)return {owner:"amos",label:"AMOS 控制 / 储罐与管线受损"};
+ return {owner:"amos",label:"AMOS 控制"};
+}
+function drawFacilityControl(time){
+ if(!layers.territory)return;
+ const g=group(world,"facility-control");
+ const stroke={amos:"#48aaff",mil:"#ff6268",contested:"#e9c56c",destroyed:"#a6aeb5"};
+ facilities.filter(f=>["ammo","factory","shipyard","power","airbase","fuel"].includes(f.id)).forEach(f=>{
+  const c=facilityControl(f,time);
+  const mark=svg("g",{"data-control-facility":f.id,"data-control-owner":c.owner},g);
+  svg("circle",{cx:f.x,cy:f.y,r:34,fill:stroke[c.owner],opacity:c.owner==="destroyed"?.035:.07,stroke:stroke[c.owner],"stroke-width":2,"stroke-dasharray":c.owner==="contested"?"4 4":"none"},mark);
+  label(mark,f.x,f.y+43,c.label,7.5,stroke[c.owner]);
+ });
+}
 function drawFacilities(time){
  if(!layers.facilities)return;
  const g=group(world,"facilities");
@@ -1066,12 +1141,13 @@ function drawUnit(u,time,g){
  if(s.hidden)return;
   if(s.dead){
   if(!layers.losses)return;
-  svg("path",{d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},g);
+  svg("path",{"data-unit-id":u.id,"data-unit-state":s.state,d:`M${x-9} ${y-9} L${x+9} ${y+9} M${x+9} ${y-9} L${x-9} ${y+9}`,stroke:"#ff5f64","stroke-width":3},g);
   svg("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"#ff5f64","stroke-width":1,opacity:.8},g);
   if(layers.labels)label(g,x,y+24,u.name+" · 失能",8,"#ff8585");
   return;
  }
- const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false"},g);
+ const personnelLoss=unitPersonnelLoss(u,time),combatPower=unitCombatPower(u,time);
+ const box=svg("g",{class:"unit","data-unit-id":u.id,"data-unit-state":s.state,"data-suppressed":s.suppressed?"true":"false","data-personnel-loss":personnelLoss,"data-combat-power":combatPower},g);
  const w=u.branch==="hq"?25:22,h=u.branch==="hq"?25:19,unitColor=s.surrendered?"#d6dce0":col;
  svg("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:2,fill:s.surrendered?"#4a5359":"#101a24",stroke:unitColor,class:"unitbox"},box);
  label(box,x,y+4,s.surrendered?"⚑":s.escaped?"↗":symbolFor(u.branch),13,unitColor);
@@ -1084,7 +1160,10 @@ function drawUnit(u,time,g){
  if(s.state==="撤退"||s.state.includes("突围")||s.state==="试图突围 / 遭 AMOS 追击")label(box,x+17,y+3,"↙",12,"#e9c56c");
  if(s.surrendered)label(box,x+17,y-13,"投降",8,"#e0e5e8");
  if(s.escaped)label(box,x+17,y-13,"已逃离",8,"#e9c56c");
- if(layers.labels)label(box,x+15,y-13,u.name,8,"#d5e0e8","start");
+ if(layers.labels){
+  label(box,x+15,y-13,u.name,8,"#d5e0e8","start");
+  if(personnelLoss>=12)label(box,x+15,y+19,"减员 "+personnelLoss+"% / 战力 "+combatPower+"%",7,"#e9c56c","start");
+ }
  box.addEventListener("click",e=>{e.stopPropagation();selectItem({kind:"unit",data:u})});
  box.style.cursor="pointer";
 }
@@ -2698,8 +2777,10 @@ function selectItem(item){
    <div class="stat"><span>当前位置</span><b>${Math.round(s.x)}, ${Math.round(s.y)}</b></div>
    <div class="stat"><span>交战状态</span><b>${s.combat?"正在交战":"未处于交战状态"}</b></div>
    <div class="stat"><span>机动状态</span><b>${s.moving?"正在机动":isIntermission(t)?"战役停顿 / 整补":"停止机动"}</b></div>
+   <div class="stat"><span>估算人员减员</span><b class="${unitPersonnelLoss(u,t)>=30?"danger":"good"}">${unitPersonnelLoss(u,t)}%</b></div>
+   <div class="stat"><span>当前战斗力</span><b>${unitCombatPower(u,t)}%</b></div>
    <hr style="border:0;border-top:1px solid #263747">
-   <p>该标记代表一个战术编制单位，而非单名士兵。状态随战役时间轴确定性变化。</p>`;
+   <p>该标记代表一个战术编制单位，而非单名士兵。减员、战斗力和行动状态由同一战役时间轴确定性计算；前序设施损失会削弱后续补给与作战能力。</p>`;
   if(u.faction==="mil"&&u.branch==="hq"){
    const button=document.createElement("button");button.className="detail-action";button.textContent="进入敌军远征指挥部地图 →";button.addEventListener("click",openEnemyHQ);d.appendChild(button);
   }
@@ -2764,7 +2845,12 @@ function updateUI(){
  if(infoTime)infoTime.textContent=fmtDay(t);
  if(infoLoss)infoLoss.textContent=countDead(t);
  if(infoCombat)infoCombat.textContent=countCombat(t);
- $("eventline").textContent=ch.name+" —— "+ch.desc;
+ const inherited=[];
+ if(t>=44)inherited.push("核电站受损：能源与维修保障下降");
+ if(t>=47)inherited.push("工厂失守：重装备维修和补充能力下降");
+ if(t>=63)inherited.push("弹药库爆炸：炮兵与装甲弹药保障下降");
+ if(t>=82)inherited.push("造船厂失守：海军维修与港口保障中断");
+ $("eventline").textContent=ch.name+" —— "+ch.desc+(inherited.length?" ｜ 战役继承影响："+inherited.join("；"):"");
  $("status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
  document.querySelectorAll(".chapter").forEach((node,i)=>node.classList.toggle("current",chapters[i]===ch));
  if(selected){
@@ -2844,6 +2930,7 @@ function render(){
   safeMapLayer("海上登陆编队",()=>drawLandingFleet(t));
    safeMapLayer("联合火力支援",()=>drawCombinedSupport(t));
   safeMapLayer("战场损毁",()=>drawDamage(t));
+  safeMapLayer("战略设施控制权",()=>drawFacilityControl(t));
   safeMapLayer("作战单位",()=>drawUnits(t));
   safeMapLayer("返航舰队",()=>drawFleetReturn(t));
   safeMapLayer("战役停顿标记",()=>drawPauseMarker(t));
