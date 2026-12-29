@@ -142,7 +142,67 @@ jobs:
               if(!drag||drag.before===drag.after) throw new Error(vp.name+' strategic map drag did not move');
               if(!localFacility||!localFacility.label.includes('LOCAL TACTICAL MAP')) throw new Error(vp.name+' facility tactical map did not open');
               if(localFacility.before===localFacility.after) throw new Error(vp.name+' facility map drag did not move');
-              results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,errors});
+
+              /* Return to the strategic map for deterministic Phase 2 state-engine regressions. */
+              await page.locator('#sceneBreadcrumb button').first().click({force:true});
+              await page.waitForTimeout(180);
+              const setT=async value=>{await page.locator('#range').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},Math.round(value*10));await page.waitForTimeout(100);};
+              await setT(11.1);
+              const suppressed=page.locator('#world [data-unit-id="U-001"]');
+              const suppressionStart=await suppressed.getAttribute('data-suppressed');
+              const suppressedBox1=await suppressed.boundingBox();
+              await setT(11.4);
+              const suppressedBox2=await page.locator('#world [data-unit-id="U-001"]').boundingBox();
+              await setT(12);
+              const suppressionEnded=await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-suppressed');
+              if(suppressionStart!=='true'||suppressionEnded!=='false'||!suppressedBox1||!suppressedBox2||
+                Math.abs(suppressedBox1.x-suppressedBox2.x)>.2||Math.abs(suppressedBox1.y-suppressedBox2.y)>.2)
+                throw new Error(vp.name+' suppression pause/resume regression failed: '+JSON.stringify({suppressionStart,suppressedBox1,suppressedBox2,suppressionEnded}));
+
+              await setT(27.2);
+              const retreat1=await page.locator('#world [data-unit-id="U-001"]').evaluate(el=>({state:el.getAttribute('data-unit-state'),box:el.getBBox().x}));
+              await setT(28.2);
+              const retreat2=await page.locator('#world [data-unit-id="U-001"]').evaluate(el=>({state:el.getAttribute('data-unit-state'),box:el.getBBox().x}));
+              if(!retreat1.state.includes('撤退')||!retreat2.state.includes('撤退')||Math.abs(retreat1.box-retreat2.box)<1)
+                throw new Error(vp.name+' retreat movement regression failed: '+JSON.stringify({retreat1,retreat2}));
+
+              await setT(12);
+              const strengthEarly=Number(await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-personnel-loss'));
+              await setT(35);
+              const strengthLate=Number(await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-personnel-loss'));
+              if(!(strengthLate>=strengthEarly&&strengthLate>0))throw new Error(vp.name+' personnel loss did not accumulate: '+JSON.stringify({strengthEarly,strengthLate}));
+              await setT(30);
+              const deadAt30=await page.locator('#world [data-unit-id="U-002"]').count();
+              await setT(100);
+              const deadAt100=await page.locator('#world [data-unit-id="U-002"]').count();
+              if(deadAt30!==1||deadAt100!==1)throw new Error(vp.name+' destroyed unit disappeared or resurrected: '+JSON.stringify({deadAt30,deadAt100}));
+
+              await setT(20);
+              const northOwnerEarly=await page.locator('#world [data-control-site="北岸观察哨"]').getAttribute('data-control-owner');
+              await setT(30);
+              const northOwnerLate=await page.locator('#world [data-control-site="北岸观察哨"]').getAttribute('data-control-owner');
+              if(northOwnerEarly!=='amos'||northOwnerLate!=='mil')throw new Error(vp.name+' frontline ownership transition failed: '+JSON.stringify({northOwnerEarly,northOwnerLate}));
+
+              const owners={};
+              for(const [facility,time] of [['factory',40],['factory',48],['ammo',60],['ammo',63],['shipyard',80]]){
+                await setT(time);
+                owners[facility+'-'+time]=await page.locator('#world [data-control-facility="'+facility+'"]').getAttribute('data-control-owner');
+              }
+              if(owners['factory-40']!=='amos'||owners['factory-48']!=='mil'||owners['ammo-60']!=='contested'||
+                owners['ammo-63']!=='destroyed'||owners['shipyard-80']!=='mil')
+                throw new Error(vp.name+' facility ownership timeline failed: '+JSON.stringify(owners));
+
+              const inheritedPower={};
+              for(const time of [43,48,64,83]){
+                await setT(time);
+                inheritedPower[time]=Number(await page.locator('#world [data-unit-id="U-001"]').getAttribute('data-combat-power'));
+              }
+              if(!(inheritedPower[43]>=inheritedPower[48]&&inheritedPower[48]>=inheritedPower[64]&&inheritedPower[64]>=inheritedPower[83]))
+                throw new Error(vp.name+' campaign inheritance did not reduce later combat power: '+JSON.stringify(inheritedPower));
+
+              results.push({viewport:vp,initial,afterTimeline,drag,facilityCount,nuclearTest,factoryTest,localFacility,
+                phase2:{suppressionStart,suppressionEnded,retreat1,retreat2,strengthEarly,strengthLate,deadAt30,deadAt100,
+                  northOwnerEarly,northOwnerLate,owners,inheritedPower},errors});
               await page.close();
             }
             fs.writeFileSync('diagnostics/report.json',JSON.stringify(results,null,2));
