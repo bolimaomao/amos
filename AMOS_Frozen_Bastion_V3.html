@@ -1179,12 +1179,19 @@ function stopPlayback(){
  $("play").textContent="▶ 播放";
  $("status").textContent="SIMULATION PAUSED";
 }
+/* 战略地图保持正常推进；进入局部战术地图时，整条战役时间轴同步减速。
+   局部地图不是独立计时器：所有单位、伤亡和爆炸仍由同一个 t 驱动。 */
+function scenePlaybackRate(){
+ return scene==="strategic"?1:0.25;
+}
 function animate(now){
  if(!playing)return;
  if(!last)last=now;
  const dt=Math.min((now-last)/1000,.1);
  last=now;
- setTime(t+dt*Number($("speed").value)*1.35);
+ const selectedSpeed=Number($("speed").value);
+ const viewRate=scenePlaybackRate();
+ setTime(t+dt*selectedSpeed*1.35*viewRate);
  if(t>=100){stopPlayback();return}
  raf=requestAnimationFrame(animate);
 }
