@@ -55,6 +55,11 @@ jobs:
                 throw new Error(vp.name+' D+210 campaign clock / reversible mapping failed: '+JSON.stringify(timeModel));
               /* Phase 5 Step 4: measured march routes, staged assembly/deployment, reserve handling and continuity. */
               const movementAudit = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.movementAudit());
+              const formationStart = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.formationStrengthSnapshot(1));
+              const formationEnd = await page.evaluate(() => window.__amosCampaignTimeDiagnostics.formationStrengthSnapshot(120));
+              const endByFormation = new Map(formationEnd.map(x=>[x.id,x]));
+              if(formationStart.some(x=>(endByFormation.get(x.id)?.alive??0)>x.alive))
+                throw new Error(vp.name+' formation headcount increased after casualties');
               const movementForward = await page.evaluate(() => [10,30,60,90,110,119].map(t=>window.__amosCampaignTimeDiagnostics.movementSnapshot(t)));
               const movementReverse = await page.evaluate(() => [119,110,90,60,30,10].map(t=>window.__amosCampaignTimeDiagnostics.movementSnapshot(t)).reverse());
               if(JSON.stringify(movementForward)!==JSON.stringify(movementReverse))
@@ -449,7 +454,8 @@ jobs:
                 phase4:{movement:{unitCount:movementAudit.unitCount,formationCount:movementAudit.formationCount,reserveCount:movementAudit.reserveCount,
                   movingCount:movementAudit.movingCount,speedViolations:movementAudit.speedViolations,stages:[...movementStages],
                   lateReserveTimeline:movementAudit.lateReserveTimeline,lossPersistence:movementAudit.lossPersistence},
-                  continuity:movementContinuity,congestion,reverseScrubDeterministic:true},
+                  continuity:movementContinuity,congestion,reverseScrubDeterministic:true,
+                  formationStrengthStart:formationStart,formationStrengthEnd:formationEnd},
                 phase5:{strategicLOD,strategicClusters,strategicUnitClusters,strategicTextLabels,aggregatedSites,formationLOD,formationDetail,regionalLOD,regionalSites,
                   localLOD,localSites,localSiteLabels,siteLabelPlates,siteLabelMinHeight,siteLabelsClipped,labelOverlaps,labelsOff},errors});
               await page.close();
