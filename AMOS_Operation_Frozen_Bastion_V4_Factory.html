@@ -1431,9 +1431,9 @@ function drawShipyardExterior(){
    svg("path",{d:"M-16 -15 L16 15 M16 -15 L-16 15",stroke:"#ff6268","stroke-width":3},vessel);
    svg("path",{d:"M-5 -28 Q-20 -40 -5 -52 M8 -28 Q23 -42 8 -55",fill:"none",stroke:"#9aaab0","stroke-width":3,opacity:.65},vessel);
   }
-  label(vessel,0,28,ship.name,8,destroyed?"#ff8989":col);
+  label(vessel,0,-18,ship.name,8,destroyed?"#ff8989":col);
  });
- label(g,600,835,"外港舰队锚地 / 海上机动与交战水域",12,"#83c7e5");
+ label(g,600,770,"外港舰队锚地 / 海上机动与交战水域",12,"#83c7e5");
  
  /* 岸防炮位、观察哨和交通壕支撑点 */
  [[155,330],[330,345],[505,335],[680,345],[855,340],[1030,330],[255,455],[475,465],[705,465],[930,455]].forEach((p,i)=>{
