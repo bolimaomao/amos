@@ -12,6 +12,7 @@ const mode = process.argv[2] || 'basic';
 const required = [
   'AMOS_Frozen_Bastion.html',
   'video2d/index.html',
+  'video2d/documentary-effects.js',
   'video2d/README.md',
   'video2d/story-outline.md',
   'video2d/campaign.schema.json',
@@ -48,6 +49,11 @@ for (const ref of localRefs) {
     console.error('PACKAGE ERROR: a referenced local workbench asset is missing: ' + ref);
     process.exit(1);
   }
+}
+const effectsRef = html.match(/<script src="documentary-effects\\.js"><\\/script>/);
+if (!effectsRef || !fs.readFileSync(path.join(root, 'video2d/documentary-effects.js'), 'utf8').includes('AMOSDocumentaryEffects')) {
+  console.error('PACKAGE ERROR: isolated documentary presentation effects module is missing or not wired.');
+  process.exit(1);
 }
 const terrainRef = html.match(/terrainImage\.src\s*=\s*['"]([^'"]+)['"]/);
 if (!terrainRef) {
