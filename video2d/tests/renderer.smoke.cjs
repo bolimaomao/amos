@@ -101,6 +101,25 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const cutawayMapping = await page.evaluate(() => ({
+        depot: window.__amosResolveFacilityScene({ id: 'ammo', name: '中央弹药库' }, {}),
+        factory: window.__amosResolveFacilityScene({ id: 'factory', name: '重型制造工厂' }, {}),
+        airbase: window.__amosResolveFacilityScene({ id: 'airbase', name: '北部机场' }, {})
+      }));
+      if (cutawayMapping.depot !== 'depot' || cutawayMapping.factory !== 'factory' || cutawayMapping.airbase !== 'airbase')
+        failures.push(vp.name + ' facility cutaway identity mapping failed: ' + JSON.stringify(cutawayMapping));
+      const cutawayCoverage = await page.evaluate(() => window.__amosCutawayCoverageProbe());
+      const depotEvent = cutawayCoverage.find(item => item.scene === 'depot');
+      if (!depotEvent) failures.push(vp.name + ' no authoritative AMOS ammunition-depot event is connected to a local cutaway');
+      else {
+        const phases = await page.evaluate(time => [
+          window.__amosCutawayProbe(time + 0.10)?.phase,
+          window.__amosCutawayProbe(time + 0.60)?.phase,
+          window.__amosCutawayProbe(time + 1.05)?.phase
+        ], depotEvent.time);
+        if (phases.join(',') !== 'exterior,interior,status')
+          failures.push(vp.name + ' facility cutaway phase sequence is incorrect: ' + JSON.stringify(phases));
+      }
       const perfProbe = await page.evaluate(() => {
         window.__amosPerfReset();
         window.__amosSetTime(42.5);
