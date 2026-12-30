@@ -43,7 +43,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: amos-4k-render-smoke
-          path: /tmp/amos-4k-smoke.mp4
+          path: |\n            /tmp/amos-4k-smoke.mp4\n            /tmp/amos-2d-desktop.png
           if-no-files-found: error
       - name: Clean temporary campaign fixture
         if: always()
