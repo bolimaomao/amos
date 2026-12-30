@@ -103,7 +103,13 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     });
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  // On Windows, use the real desktop Chromium by default so GPU acceleration is available.
+  // CI/Linux remains headless. AMOS_RENDER_HEADLESS=1/0 explicitly overrides this choice.
+  const headless = process.env.AMOS_RENDER_HEADLESS === '1' ? true
+    : process.env.AMOS_RENDER_HEADLESS === '0' ? false
+    : process.platform !== 'win32';
+  console.log('Chromium mode:', headless ? 'headless (software GPU may be used)' : 'headed desktop (hardware acceleration available when enabled by the driver)');
+  const browser = await chromium.launch({ headless, args: ['--autoplay-policy=no-user-gesture-required'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
     page.on('pageerror', error => console.error('Browser error:', error.message));
@@ -172,10 +178,21 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
   }
 
   writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), duration, tempWav);
+  // Prefer AMD AMF on Windows only after a real short encode succeeds; otherwise fall back safely.
+  const amfArgs = ['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=30','-frames:v','30','-an','-c:v','h264_amf','-quality','quality','-rc','cqp','-qp_i','18','-qp_p','20','-f','null', process.platform === 'win32' ? 'NUL' : '/dev/null'];
+  const amfProbe = process.platform === 'win32'
+    ? spawnSync('ffmpeg', amfArgs, { encoding:'utf8', windowsHide:true, timeout:45000 })
+    : { status: 1, error: null, stderr: 'AMF is only selected automatically on Windows.' };
+  const useAmf = process.platform === 'win32' && amfProbe.status === 0 && !amfProbe.error;
+  const videoEncoderArgs = useAmf
+    ? ['-c:v','h264_amf','-quality','quality','-rc','cqp','-qp_i','18','-qp_p','20','-pix_fmt','yuv420p']
+    : ['-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p'];
+  console.log('Final video encoder:', useAmf ? 'AMD AMF H.264 (validated)' : 'libx264 software fallback');
+  if (process.platform === 'win32' && !useAmf) console.log('AMF probe did not pass; using libx264 fallback:', (amfProbe.stderr || amfProbe.error?.message || 'unknown AMF error').slice(-1200));
   await new Promise((resolve, reject) => {
-    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath], { stdio:'inherit' });
+    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0',...videoEncoderArgs,'-c:a','aac','-b:a','192k','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath], { stdio:'inherit' });
     ff.on('error', reject);
-    ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
+    ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code + ' using ' + (useAmf ? 'h264_amf' : 'libx264'))));
   });
   fs.unlinkSync(tempWebm);
   fs.unlinkSync(tempWav);
