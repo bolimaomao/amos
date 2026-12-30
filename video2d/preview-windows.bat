@@ -1,6 +1,18 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
+where node >nul 2>nul
+if errorlevel 1 (
+  echo Node.js was not found. Run setup-windows.bat first.
+  pause
+  exit /b 1
+)
+node video2d\check-package.cjs
+if errorlevel 1 (
+  echo Package or asset preflight failed. Preview was not started.
+  pause
+  exit /b 1
+)
 where py >nul 2>nul
 if errorlevel 1 (
   echo Python launcher "py" was not found. Install Python 3 or use the README manual preview command.
