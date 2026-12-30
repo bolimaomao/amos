@@ -95,6 +95,15 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const motionProbe = await page.evaluate(() => window.__amosMotionProbe());
+      if (!motionProbe || motionProbe.distance <= 0.5)
+        failures.push(vp.name + ' has no measurable moving unit for interpolation validation');
+      else {
+        const da = Math.hypot(motionProbe.mid.x - motionProbe.a.x, motionProbe.mid.y - motionProbe.a.y);
+        const db = Math.hypot(motionProbe.mid.x - motionProbe.b.x, motionProbe.mid.y - motionProbe.b.y);
+        if (da < 0.01 || db < 0.01 || Math.abs(da - db) > 0.05)
+          failures.push(vp.name + ' unit positions are not continuously interpolated at half-step: ' + JSON.stringify(motionProbe));
+      }
       const shotPlan = await page.evaluate(() => window.__amosGetShotPlan());
       if (!shotPlan.some(shot => shot.focusUnitId || shot.focusFacilityId))
         failures.push(vp.name + ' event-driven shot plan has no source-backed focus targets');
@@ -155,7 +164,7 @@ const http = require('http');
       await page.close();
     }
     if (failures.length) throw new Error(failures.join('\n'));
-    process.stdout.write('PASS: real AMOS export -> JSON -> 2D workbench import, facility control timeline, full D+210 scrub, canvas drawing, desktop and mobile layouts.\n');
+    process.stdout.write('PASS: real AMOS export -> JSON -> 2D workbench import, facility control timeline, fractional-time unit motion interpolation, full D+210 scrub, canvas drawing, desktop and mobile layouts.\n');
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
