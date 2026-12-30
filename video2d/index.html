@@ -656,9 +656,13 @@ function resolveFacilityScene(facility,event){
 }
 function facilityCutawayAt(time){
  if(!data)return null;
+ // The D+210 closing hold must remain on the authoritative strategic end state.
+ const campaignEnd=Number(data.campaign?.end_time||210);
+ if(Number(time)>=campaignEnd-.0001)return null;
  const events=(data.world_events||[]).filter(e=>
   e.authority==='amos_facility_state'&&Number.isFinite(Number(e.time))&&
-  Number(e.time)<=time&&time-Number(e.time)<=1.35).sort((a,b)=>Number(a.time)-Number(b.time));
+  Number(e.time)<campaignEnd-.0001&&Number(e.time)<=time&&time-Number(e.time)<=1.35)
+  .sort((a,b)=>Number(a.time)-Number(b.time));
  for(let i=events.length-1;i>=0;i--){
   const e=events[i];
   const facility=(data.facilities||[]).find(f=>
