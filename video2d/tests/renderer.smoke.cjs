@@ -198,6 +198,27 @@ const http = require('http');
       });
       if (!shotExpiry || shotExpiry.after.time === shotExpiry.source.time)
         failures.push(vp.name + ' expired event shot did not return control to a later chapter/event shot: ' + JSON.stringify(shotExpiry));
+      const shotAudit = await page.evaluate(() => window.__amosShotPlanAudit());
+      if (shotAudit.eventCount < 35 || shotAudit.eventCount > 70)
+        failures.push(vp.name + ' event camera insert count is outside the curated range: ' + JSON.stringify(shotAudit));
+      if (shotAudit.eventGaps.some(gap => gap < 2.59))
+        failures.push(vp.name + ' event camera inserts overlap or cut too rapidly: ' + JSON.stringify(shotAudit.eventGaps));
+      const expectedChapterKinds = {
+        '敌方舰队出现': 'overview',
+        '北部空袭': 'combat',
+        '战后重组': 'aftermath',
+        '纵深行军': 'maneuver',
+        '敌军指挥部攻坚': 'combat',
+        '敌军指挥部覆灭': 'aftermath'
+      };
+      for (const [title, expected] of Object.entries(expectedChapterKinds)) {
+        if (shotAudit.chapterKinds[title] !== expected)
+          failures.push(vp.name + ' chapter camera classification is incorrect for ' + title + ': ' + JSON.stringify(shotAudit.chapterKinds[title]));
+      }
+      for (const facilityId of ['ammo', 'factory', 'airbase']) {
+        if (!shotAudit.facilityFocuses.includes(facilityId))
+          failures.push(vp.name + ' curated camera plan is missing facility focus ' + facilityId + ': ' + JSON.stringify(shotAudit.facilityFocuses));
+      }
       await page.waitForFunction(() => {
         const img = window.__terrainImage;
         return img && img.complete && img.naturalWidth === 1200;
