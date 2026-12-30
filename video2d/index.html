@@ -509,6 +509,7 @@ function drawFrame(){
     never invent a geographic impact point for a text-only operation record. */
  if(layer.labels){ctx.fillStyle='#a8bdce';ctx.font=(11/sc)+'px Arial';ctx.fillText('ANTARCTIC OPERATIONAL THEATER · '+(data.timeline[position]?.label||''),24,28)}
  ctx.restore();
+ drawFacilityCutaway(time,w,h);
  if(layer.events){
   const active=[
    ...(data.events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001).map(e=>({title:e.title,description:e.description||e.type,kind:'campaign'})),
@@ -542,6 +543,111 @@ function draw(){
 }
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
+window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time));return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
+window.__amosResolveFacilityScene=resolveFacilityScene;
+
+
+function resolveFacilityScene(facility,event){
+ const id=String(facility?.id||event?.facility_id||'').toLowerCase();
+ const name=String(facility?.name||event?.facility_name||event?.label||'');
+ if(/^(ammo|ammunition|depot)$/.test(id)||/弹药库|弹药仓|ammunition depot|ammo depot/i.test(name))return 'depot';
+ if(/^(factory|heavy_factory)$/.test(id)||/重型工厂|制造工厂|industrial complex|heavy factory/i.test(name))return 'factory';
+ if(/^(airbase|air_base)$/.test(id)||/机场|空军基地|airbase|air base/i.test(name))return 'airbase';
+ return null;
+}
+function facilityCutawayAt(time){
+ if(!data)return null;
+ const events=(data.world_events||[]).filter(e=>
+  e.authority==='amos_facility_state'&&Number.isFinite(Number(e.time))&&
+  Number(e.time)<=time&&time-Number(e.time)<=1.35);
+ for(let i=events.length-1;i>=0;i--){
+  const e=events[i];
+  const facility=(data.facilities||[]).find(f=>
+   (e.facility_id!=null&&String(f.id)===String(e.facility_id))||
+   (e.facility_name&&String(f.name)===String(e.facility_name)));
+  if(!facility)continue;
+  const scene=resolveFacilityScene(facility,e);
+  if(!scene)continue;
+  const age=time-Number(e.time);
+  return {facility,event:e,scene,age,phase:age<.38?'exterior':age<.94?'interior':'status'};
+ }
+ return null;
+}
+function drawFacilityCutaway(time,w,h){
+ const cut=facilityCutawayAt(time);if(!cut)return;
+ const {facility,event,scene,age,phase}=cut;
+ const scale=Math.min((w-44)/1200,(h-104)/800),ox=(w-1200*scale)/2,oy=(h-800*scale)/2+12;
+ ctx.save();
+ ctx.fillStyle='#071018';ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#0d1a23';ctx.fillRect(12,12,w-24,h-24);
+ ctx.strokeStyle='#334b5a';ctx.lineWidth=1;ctx.strokeRect(12,12,w-24,h-24);
+ ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
+ ctx.fillStyle='#101d26';ctx.fillRect(0,0,1200,800);
+ ctx.strokeStyle='rgba(137,169,184,.13)';ctx.lineWidth=1;
+ for(let x=0;x<=1200;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,800);ctx.stroke()}
+ for(let y=0;y<=800;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1200,y);ctx.stroke()}
+ const polygon=(points,color,width=3,dash=[])=>{ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])};
+ const room=(x,y,rw,rh,labelText)=>{ctx.fillStyle='#1b2b35';ctx.fillRect(x,y,rw,rh);ctx.strokeStyle='#8399a4';ctx.lineWidth=5;ctx.strokeRect(x,y,rw,rh);ctx.fillStyle='#d5e0e4';ctx.font='bold 23px Arial,"Microsoft YaHei"';ctx.textAlign='center';ctx.fillText(labelText,x+rw/2,y+38)};
+ if(scene==='depot'){
+  if(phase==='exterior'){
+   polygon([[45,100],[250,55],[420,85],[610,55],[850,90],[1110,65],[1160,210],[1130,390],[1170,600],[1040,740],[820,720],[610,755],[400,715],[180,750],[50,610],[70,400]],'#657b86',4);
+   polygon([[155,185],[350,145],[570,160],[810,140],[1010,185],[1050,330],[1010,540],[850,635],[600,660],[350,630],[165,540],[125,350]],'#91a9b5',3,[12,9]);
+   polygon([[230,235],[410,195],[590,210],[790,195],[940,235],[970,355],[930,500],[790,580],[590,595],[390,570],[230,490],[195,350]],'#68a9c8',5);
+   polygon([[330,285],[475,255],[620,265],[770,250],[870,290],[900,380],[850,485],[730,535],[590,540],[450,510],[330,445],[300,360]],'#9bc8d9',4);
+   ctx.fillStyle='#263944';ctx.fillRect(430,315,340,190);ctx.strokeStyle='#c0d0d6';ctx.lineWidth=5;ctx.strokeRect(430,315,340,190);
+   ctx.fillStyle='#e1e8e9';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('中央弹药库主体',600,420);
+   ctx.fillStyle='#9fb4bf';ctx.font='24px Arial';ctx.fillText('外围警戒 · 多层防御结构',600,700);
+  }else{
+   ctx.fillStyle='#202e37';ctx.fillRect(65,75,1070,650);ctx.strokeStyle='#a3b4bc';ctx.lineWidth=7;ctx.strokeRect(65,75,1070,650);
+   ctx.fillStyle='#17252e';ctx.fillRect(85,95,1030,610);ctx.strokeStyle='#526975';ctx.lineWidth=3;ctx.strokeRect(85,95,1030,610);
+   [[390,95,12,610],[790,95,12,610],[85,315,305,12],[402,315,388,12],[802,315,313,12],[85,520,305,12],[402,520,388,12],[802,520,313,12]].forEach(a=>{ctx.fillStyle='#71858e';ctx.fillRect(...a)});
+   const rooms=[[100,110,275,190,'A 区 · 弹药储存仓'],[415,110,360,190,'B 区 · 主储存大厅'],[815,110,285,190,'C 区 · 特种弹药库'],[100,330,275,175,'D 区 · 装卸分拣区'],[415,330,360,175,'E 区 · 中央运输通道'],[815,330,285,175,'F 区 · 设备控制区'],[100,535,275,150,'G 区 · 地下辅助仓'],[415,535,360,150,'H 区 · 备用通道'],[815,535,285,150,'I 区 · 维修警卫区']];
+   rooms.forEach(a=>room(...a));
+   for(let y of [180,235,390,455,585,640])for(let x of [145,215,275,465,535,605,675,865,935,1005]){ctx.fillStyle='#536b76';ctx.fillRect(x,y,34,18);ctx.strokeStyle='#9aadb4';ctx.lineWidth=2;ctx.strokeRect(x,y,34,18)}
+  }
+ }else if(scene==='factory'){
+  if(phase==='exterior'){
+   polygon([[75,125],[270,75],[520,95],[760,70],[1050,120],[1120,280],[1090,570],[970,700],[690,735],[390,710],[130,640],[55,390]],'#687f8b',4);
+   polygon([[160,220],[340,165],[560,180],[790,160],[960,220],[1000,360],[950,545],[820,620],[600,645],[360,610],[175,535],[125,370]],'#91a9b5',4,[12,9]);
+   polygon([[235,270],[400,220],[580,235],[770,215],[900,270],[930,390],[875,510],[760,570],[585,590],[410,555],[255,485],[205,370]],'#69a9c8',5);
+   ctx.fillStyle='#283a44';ctx.fillRect(380,290,440,250);ctx.strokeStyle='#c1d0d5';ctx.lineWidth=6;ctx.strokeRect(380,290,440,250);
+   ctx.fillStyle='#e0e8e9';ctx.font='bold 36px Arial';ctx.textAlign='center';ctx.fillText('重型制造厂区',600,420);
+  }else{
+   room(75,95,310,220,'A 区 · 原料与零件仓');room(397,95,413,220,'B 区 · 总装配大厅');room(822,95,303,220,'C 区 · 精密机加车间');
+   room(75,330,310,190,'D 区 · 焊接与结构加工');room(397,330,413,190,'E 区 · 中央物流廊道');room(822,330,303,190,'F 区 · 质量检验与控制');
+   room(75,545,310,155,'G 区 · 维修与备件库');room(397,545,413,155,'H 区 · 地下设备通道');room(822,545,303,155,'I 区 · 动力与压缩空气站');
+   for(let y of [160,220,390,455,590,645])for(let x of [120,200,280,445,525,605,685,865,945,1025]){ctx.fillStyle='#536b76';ctx.fillRect(x,y,42,22);ctx.strokeStyle='#a6b7bd';ctx.lineWidth=2;ctx.strokeRect(x,y,42,22)}
+  }
+ }else{
+  ctx.fillStyle='#1c2b34';ctx.fillRect(80,170,1040,450);ctx.strokeStyle='#a5b7bf';ctx.lineWidth=6;ctx.strokeRect(80,170,1040,450);
+  ctx.fillStyle='#263d49';ctx.fillRect(100,195,1000,90);ctx.fillRect(100,315,1000,80);ctx.fillRect(100,425,1000,165);
+  ctx.fillStyle='#dce6e8';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('跑道 / 滑行道 / 机库区结构示意',600,120);
+  ctx.strokeStyle='#9db4c0';ctx.lineWidth=3;ctx.setLineDash([24,18]);ctx.beginPath();ctx.moveTo(120,360);ctx.lineTo(1080,360);ctx.stroke();ctx.setLineDash([]);
+ }
+ ctx.restore();
+ const title=scene==='depot'?'中央弹药库':scene==='factory'?'重型制造工厂':'北部机场';
+ const sceneLabel=phase==='exterior'?'外围防御结构':phase==='interior'?'内部空间结构示意':'设施状态回顾';
+ ctx.fillStyle='#e2ebee';ctx.font='bold 19px Arial,"Microsoft YaHei"';ctx.textAlign='left';ctx.fillText(title+' / '+sceneLabel,28,42);
+ ctx.fillStyle='#91a8b4';ctx.font='12px Arial,"Microsoft YaHei"';ctx.fillText('AMOS 确定性设施事件 · D+'+String(Math.floor(time)).padStart(3,'0'),28,62);
+ ctx.fillStyle='#e8c77b';ctx.font='bold 12px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText('结构示意，不代表室内兵力位置或局部交战过程',w-28,42);
+ const states=facility.states||[];let state=null;for(const st of states)if(Number(st.time)<=time)state=st;
+ const status=state?.status||event.status||event.label||'设施状态记录';
+ const owner=state?.control?.owner||event.owner||'未记录';
+ ctx.fillStyle='rgba(4,11,17,.88)';ctx.fillRect(24,h-62,Math.min(w-48,760),38);
+ ctx.strokeStyle='#455d69';ctx.lineWidth=1;ctx.strokeRect(24,h-62,Math.min(w-48,760),38);
+ ctx.fillStyle='#d9e4e8';ctx.font='12px Arial,"Microsoft YaHei"';ctx.textAlign='left';
+ ctx.fillText('AMOS记录：'+String(status).slice(0,72)+'  |  控制权：'+owner,38,h-39);
+ // Locator uses only strategic coordinates from AMOS; it never projects units onto the indoor plan.
+ const bx=w-174,by=h-158,bw=146,bh=112;
+ ctx.fillStyle='rgba(4,12,18,.92)';ctx.fillRect(bx,by,bw,bh);ctx.strokeStyle='#6b8591';ctx.strokeRect(bx,by,bw,bh);
+ ctx.fillStyle='#9eb2bd';ctx.font='10px Arial';ctx.textAlign='left';ctx.fillText('战略位置定位',bx+8,by+14);
+ const map=data.campaign.map||{width:1200,height:800},mx=bx+8,my=by+22,mw=bw-16,mh=bh-30;
+ ctx.fillStyle='#152a36';ctx.fillRect(mx,my,mw,mh);
+ const fx=mx+facility.x/map.width*mw,fy=my+facility.y/map.height*mh;
+ ctx.fillStyle='#e9c56c';ctx.fillRect(fx-3,fy-3,6,6);
+ (data.units||[]).forEach(u=>{const st=stateAt(u,time);if(!st||!st.visible||st.dead||st.surrendered)return;ctx.fillStyle=u.faction==='amos'?'#63b9e9':u.faction==='mil'?'#ef7777':'#c18bff';ctx.fillRect(mx+st.x/map.width*mw-1,my+st.y/map.height*mh-1,2,2)});
+ ctx.restore();
+}
 
 function buildShotPlan(campaign){
  const chapters=(campaign.chapters||[]).slice().sort((a,b)=>a.time-b.time);
