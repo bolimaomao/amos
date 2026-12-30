@@ -3929,7 +3929,6 @@ function exportAMOSDocumentaryData(){
  const mapWidth=viewBox.length===4?viewBox[2]:1240;
  const mapHeight=viewBox.length===4?viewBox[3]:760;
  const dayToLegacy=day=>legacyFromCampaignDay(day);
- const sampleDays=Array.from({length:210},(_,i)=>i+1);
  const chaptersOut=chapters.map((c,i)=>({
   id:"chapter-"+String(i+1).padStart(3,"0"),
   time:Number(campaignDayFromLegacy(c.t).toFixed(3)),
@@ -3955,15 +3954,30 @@ function exportAMOSDocumentaryData(){
   ...chaptersOut.map(e=>({...e,type:"chapter"})),
   ...operationsOut.map(e=>({...e,type:"operation"}))
  ].sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
- const timeline=sampleDays.map(day=>{
-  const matching=chaptersOut.filter(c=>Math.abs(c.time-day)<.5);
-  return {time:day,label:"D+"+String(day).padStart(3,"0"),
+ /* Half-day keyframes keep movement readable; exact chapter, operation and unit transition
+    times are also inserted so state changes are not rounded away by the film timeline. */
+ const sampleSet=new Set(Array.from({length:419},(_,i)=>Number((1+i*.5).toFixed(3))));
+ [...chaptersOut,...operationsOut].forEach(e=>sampleSet.add(Number(e.time.toFixed(3))));
+ units.forEach(u=>{
+  const movement=unitMovementTiming(u);
+  [movement.start,movement.end,u.combatStart,u.combatEnd,u.deadAt,u.retreatAt,u.isolatedAt]
+   .filter(Number.isFinite).forEach(v=>sampleSet.add(Number(campaignDayFromLegacy(v).toFixed(3))));
+  const suppression=unitSuppressionWindow(u);
+  suppression.forEach(v=>sampleSet.add(Number(campaignDayFromLegacy(v).toFixed(3))));
+ });
+ Object.values(facilityCampaign).forEach(p=>[p.contact,p.assault,p.finish]
+  .filter(Number.isFinite).forEach(v=>sampleSet.add(Number(campaignDayFromLegacy(v).toFixed(3)))));
+ const sampleTimes=[...sampleSet].filter(v=>v>=1&&v<=210).sort((a,b)=>a-b);
+ const dayLabel=day=>"D+"+(Number.isInteger(day)?String(day).padStart(3,"0"):day.toFixed(3));
+ const timeline=sampleTimes.map(day=>{
+  const matching=chaptersOut.filter(c=>Math.abs(c.time-day)<.001);
+  return {time:day,label:dayLabel(day),
    chapter_id:matching.length?matching.map(c=>c.id).join(","):undefined};
  });
  const unitData=units.map(u=>{
   const movement=unitMovementTiming(u);
   const route=(movement.route||[]).map(p=>({x:Number(p[0].toFixed(3)),y:Number(p[1].toFixed(3))}));
-  const states=sampleDays.map(day=>{
+  const states=sampleTimes.map(day=>{
    const legacy=dayToLegacy(day);
    const s=unitState(u,legacy);
    return {
@@ -3995,7 +4009,7 @@ function exportAMOSDocumentaryData(){
     assault:Number(campaignDayFromLegacy(plan.assault).toFixed(3)),
     finish:Number(campaignDayFromLegacy(plan.finish).toFixed(3)),
     attacker:plan.attacker,approach:plan.approach,final:plan.final}:null,
-   states:sampleDays.map(day=>({time:day,status:facilityState(f,dayToLegacy(day))})),
+   states:sampleTimes.map(day=>({time:day,status:facilityState(f,dayToLegacy(day))})),
    source_ref:"AMOS.facilities."+f.id
   };
  });
@@ -4015,11 +4029,11 @@ function exportAMOSDocumentaryData(){
   points:r.pts.map(p=>({x:p[0],y:p[1]})),
   source_ref:"AMOS.routes["+i+"]"
  }));
- return {
+ const result={
   schema_version:"amos.campaign.v1",
   source:{system:"AMOS · Operation Frozen Bastion",exporter:"AMOS Documentary Export Adapter v1",
    exported_at:new Date().toISOString(),clock:"canonical D+001..D+210",
-   sampling:"daily deterministic snapshots; source simulation time mapped through campaignTimeAnchors"},
+   sampling:"half-day keyframes plus exact chapter, operation and unit transition times; mapped through campaignTimeAnchors"},
   campaign:{id:"operation-frozen-bastion",title:"AMOS · Operation Frozen Bastion",
    time_unit:"day",start_time:1,end_time:210,
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
@@ -4029,6 +4043,12 @@ function exportAMOSDocumentaryData(){
   phases:campaignPhases.map(p=>({start:p.from,end:p.to,name:p.name})),
   operations:operationsOut
  };
+ const invalidUnit=result.units.find(u=>u.states.length!==sampleTimes.length||
+  u.states.some(s=>![s.time,s.x,s.y,s.strength].every(Number.isFinite)||s.strength<0||s.strength>1));
+ if(invalidUnit)throw new Error("单位状态数据校验失败："+invalidUnit.id);
+ if(result.timeline.length!==sampleTimes.length||result.timeline.some((p,i)=>i&&p.time<result.timeline[i-1].time))
+  throw new Error("战役时间轴校验失败");
+ return result;
 }
 function downloadAMOSDocumentaryData(){
  try{
