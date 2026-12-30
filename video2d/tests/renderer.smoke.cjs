@@ -23,7 +23,7 @@ const http = require('http');
   const browser = await chromium.launch({ headless: true });
   const failures = [];
   const workbenchHtml = fs.readFileSync(path.resolve('video2d/index.html'), 'utf8');
-  const inlineScript = workbenchHtml.match(/<script>([\\s\\S]*?)<\\/script>/);
+  const inlineScript = workbenchHtml.match(/<script>([\s\S]*?)<\/script>/);
   if (!inlineScript) throw new Error('Workbench inline renderer script was not found');
   new Function(inlineScript[1]);
   try {
