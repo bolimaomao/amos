@@ -54,14 +54,20 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
       const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
       const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 24000000 });
       recorder.onerror = event => reject(event.error || new Error('MediaRecorder failed'));
-      recorder.ondataavailable = async event => {
+      let writeChain = Promise.resolve();
+      recorder.ondataavailable = event => {
         if (!event.data || !event.data.size) return;
-        const reader = new FileReader();
-        reader.onload = () => window.writeVideoChunk(String(reader.result).split(',')[1]);
-        reader.onerror = () => reject(reader.error || new Error('Could not read encoded video chunk'));
-        reader.readAsDataURL(event.data);
+        writeChain = writeChain.then(() => new Promise((done, fail) => {
+          const reader = new FileReader();
+          reader.onload = () => window.writeVideoChunk(String(reader.result).split(',')[1]).then(done, fail);
+          reader.onerror = () => fail(reader.error || new Error('Could not read encoded video chunk'));
+          reader.readAsDataURL(event.data);
+        }));
       };
-      recorder.onstop = () => { stream.getTracks().forEach(track => track.stop()); resolve(); };
+      recorder.onstop = async () => {
+        try { await writeChain; stream.getTracks().forEach(track => track.stop()); resolve(); }
+        catch (error) { reject(error); }
+      };
       window.__amosSetAutoCamera(true);
       recorder.start(1000);
       const started = performance.now();
@@ -85,6 +91,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
   });
   fs.unlinkSync(tempWebm);
+  if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size < 1024) throw new Error('MP4 output is missing or unexpectedly small');
   console.log('Rendered 4K campaign documentary:', outputPath);
 })().catch(error => {
   console.error(error);
