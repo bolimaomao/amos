@@ -101,6 +101,19 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const filmCards = await page.evaluate(() => {
+        const start = Number(window.__amosCurrentTime());
+        window.__amosSetTime(1);
+        const opening = window.__amosFilmCardProbe();
+        window.__amosSetTime(210);
+        const closing = window.__amosFilmCardProbe();
+        window.__amosSetTime(start);
+        return { opening, closing };
+      });
+      if (!filmCards.opening.opening || !filmCards.opening.title)
+        failures.push(vp.name + ' opening title card is not available from the campaign source');
+      if (!filmCards.closing.closing || !filmCards.closing.finalChapter)
+        failures.push(vp.name + ' final campaign closing card is not available from the final chapter source');
       const storyCheck = await page.evaluate(time => {
         window.__amosSetTime(time + 0.0001);
         return window.__amosStoryProbe();
