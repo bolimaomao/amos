@@ -53,6 +53,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 </main>
 <footer id="timeline"><div class="controls"><button id="play" disabled>播放</button><button id="prev" disabled>◀</button><button id="next" disabled>▶</button><span class="time-label" id="timeLabel">等待数据</span><input id="range" type="range" min="0" max="0" value="0" disabled><button id="end" disabled>终点</button></div><div class="chapters" id="chapters"><span class="muted" style="font-size:10px">等待导入战役章节</span></div><div class="timeline-note" id="timelineNote">M2：真实地图、单位、设施、阵地与行动路线 2D 渲染。</div></footer>
 </div>
+<script src="documentary-effects.js"></script>
 <script>
 (()=>{'use strict';
 if(new URLSearchParams(location.search).has('render'))document.body.classList.add('render-mode');
@@ -636,6 +637,7 @@ function drawFrame(){
    if(secondary){ctx.fillStyle='#91a7b4';ctx.font='10px Arial,"Microsoft YaHei"';ctx.fillText((secondary.title||'')+' · '+(secondary.description||''),bx+16,by+62,bw-32)}
   }
  }
+ if(window.AMOSDocumentaryEffects)window.AMOSDocumentaryEffects.render(ctx,canvas,time,data,shotAt(time));
  drawStoryOverlay(time);
   drawFilmBookends(time);
  ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
@@ -651,6 +653,7 @@ function draw(){
  __amosDrawPerf.lastMs=elapsed;
  if(__amosDrawPerf.samples.length<5000)__amosDrawPerf.samples.push(elapsed);
 }
+window.__amosDocumentaryEffectsProbe=()=>window.AMOSDocumentaryEffects?.probe()||null;
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
 window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time));return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
