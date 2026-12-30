@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const campaignPath = path.resolve(process.argv[2] || '');
@@ -32,7 +32,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     });
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
     page.on('pageerror', error => console.error('Browser error:', error.message));
@@ -47,10 +47,12 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     await page.waitForFunction(() => window.__terrainImage?.complete && window.__terrainImage.naturalWidth === 1200);
     const info = await page.evaluate(() => window.__amosRenderInfo());
     if (info.width !== 3840 || info.height !== 2160) throw new Error('Expected 4K canvas, got ' + info.width + 'x' + info.height);
-    await page.evaluate(({ durationSeconds }) => new Promise((resolve, reject) => {
+    await page.evaluate(async ({ durationSeconds }) => new Promise(async (resolve, reject) => {
       const canvas = document.querySelector('#canvas');
       if (!canvas.captureStream || !window.MediaRecorder) return reject(new Error('Canvas recording is not supported by this Chromium build'));
       const stream = canvas.captureStream(30);
+      const audioStream = await window.__amosStartAudio();
+      if (audioStream) audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
       const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
       const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 24000000 });
       recorder.onerror = event => reject(event.error || new Error('MediaRecorder failed'));
@@ -65,7 +67,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
         }));
       };
       recorder.onstop = async () => {
-        try { await writeChain; stream.getTracks().forEach(track => track.stop()); resolve(); }
+        try { await writeChain; stream.getTracks().forEach(track => track.stop()); await window.__amosStopAudio(); resolve(); }
         catch (error) { reject(error); }
       };
       window.__amosSetAutoCamera(true);
@@ -86,13 +88,20 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
   }
 
   await new Promise((resolve, reject) => {
-    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-an','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-movflags','+faststart',outputPath], { stdio:'inherit' });
+    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-r','30','-movflags','+faststart',outputPath], { stdio:'inherit' });
     ff.on('error', reject);
     ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
   });
   fs.unlinkSync(tempWebm);
   if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size < 1024) throw new Error('MP4 output is missing or unexpectedly small');
-  console.log('Rendered 4K campaign documentary:', outputPath);
+  const probe = spawnSync('ffprobe', ['-v','error','-show_entries','stream=codec_type,width,height','-of','json',outputPath], { encoding:'utf8' });
+  if (probe.status !== 0) throw new Error('ffprobe could not inspect the MP4 output: ' + probe.stderr);
+  const streams = JSON.parse(probe.stdout).streams || [];
+  if (!streams.some(stream => stream.codec_type === 'video' && stream.width === 3840 && stream.height === 2160))
+    throw new Error('MP4 does not contain a 3840×2160 video stream');
+  if (!streams.some(stream => stream.codec_type === 'audio'))
+    throw new Error('MP4 does not contain the generated ambience/effects audio stream');
+  console.log('Rendered 4K campaign documentary with audio:', outputPath);
 })().catch(error => {
   console.error(error);
   process.exit(1);
