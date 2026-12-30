@@ -63,6 +63,12 @@ const http = require('http');
         return d.length > 0;
       });
       if (!terrainCanvas) failures.push(vp.name + ' terrain canvas is not readable');
+      await page.locator('#autoCamera').click();
+      if (await page.locator('#autoCamera').getAttribute('aria-pressed') !== 'true')
+        failures.push(vp.name + ' auto-camera toggle did not enable');
+      await page.locator('#autoCamera').click();
+      if (await page.locator('#autoCamera').getAttribute('aria-pressed') !== 'false')
+        failures.push(vp.name + ' auto-camera toggle did not disable');
       if (!(await page.locator('#events').textContent()).trim())
         failures.push(vp.name + ' event panel is empty');
       const timelineMax = Number(await page.locator('#range').getAttribute('max'));
