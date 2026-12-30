@@ -25,6 +25,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 <main>
 <aside class="panel left" id="leftPanel"><h3>制作图层 / LAYERS</h3><div class="section"><div class="section-title">画面元素</div>
 <label class="layer">战略地图底图 <input type="checkbox" checked data-layer="map"></label>
+<label class="layer">天气与风雪 <input type="checkbox" checked data-layer="weather"></label>
 <label class="layer">部队单位 <input type="checkbox" checked data-layer="units"></label>
 <label class="layer">行动路线 <input type="checkbox" checked data-layer="routes"></label>
 <label class="layer">战斗事件 <input type="checkbox" checked data-layer="events"></label>
@@ -42,7 +43,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 if(new URLSearchParams(location.search).has('render'))document.body.classList.add('render-mode');
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
 const terrainImage=new Image();window.__terrainImage=terrainImage;terrainImage.src='assets/antarctic-terrain-sample.svg';terrainImage.onload=()=>draw();
-let data=null,position=0,playing=false,autoCamera=false,renderTimeOverride=null,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
+let data=null,position=0,playing=false,autoCamera=false,renderTimeOverride=null,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,weather:true,units:true,routes:true,events:true,sites:true,labels:true};
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function lerp(a,b,t){return a+(b-a)*t}
 function stateAt(unit,time){
@@ -196,6 +197,29 @@ function drawCombatAtmosphere(tr,time){
   });
  }
 }
+function drawWeather(tr,time){
+ if(!layer.weather)return;
+ const w=tr.m.width,h=tr.m.height;
+ ctx.save();
+ ctx.globalCompositeOperation='screen';
+ for(let i=0;i<7;i++){
+  const x=((i*191+time*3.4)%(w+420))-210,y=70+(i*103)%Math.max(1,h-140);
+  const rx=130+(i%3)*48,ry=32+(i%2)*18;
+  const g=ctx.createRadialGradient(x,y,2,x,y,rx);
+  g.addColorStop(0,'rgba(235,246,248,.13)');g.addColorStop(1,'rgba(235,246,248,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,(i%2?.16:-.12),0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalCompositeOperation='source-over';
+ for(let i=0;i<190;i++){
+  const x=(i*83.17+time*17.5+(i%5)*13)%w;
+  const y=(i*47.31+time*8.2+(i%7)*9)%h;
+  const r=.45+(i%4)*.22;
+  ctx.globalAlpha=.12+(i%5)*.025;ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  if(i%11===0){ctx.globalAlpha=.1;ctx.strokeStyle='#f5fbfc';ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(x-2,y-3);ctx.lineTo(x+4,y+5);ctx.stroke()}
+ }
+ ctx.restore();
+}
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
@@ -205,6 +229,7 @@ function draw(){
   if(terrainImage.complete&&terrainImage.naturalWidth)ctx.drawImage(terrainImage,0,0,tr.m.width,tr.m.height);
   else{ctx.fillStyle='#10202c';ctx.fillRect(0,0,tr.m.width,tr.m.height)}
  }
+ drawWeather(tr,time);
  if(layer.routes){
   (data.routes||[]).forEach(r=>{if(time<r.start||time>r.end)return;strokePath(r.points.map(p=>({x:p.x,y:p.y})),tr,factionColor(r.owner),2/sc,[7/sc,5/sc])});
   (data.units||[]).forEach(u=>{const m=u.movement;if(!m||time<m.start||time>m.end||!m.route||m.route.length<2)return;strokePath(m.route,tr,factionColor(u.faction),.9/sc,[3/sc,5/sc])});
