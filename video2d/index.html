@@ -529,7 +529,7 @@ function drawFrame(){
   drawFilmBookends(time);
  ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
 }
-const __amosDrawPerf={count:0,totalMs:0,maxMs:0,lastMs:0};
+const __amosDrawPerf={count:0,totalMs:0,maxMs:0,lastMs:0,samples:[]};
 function draw(){
  const started=performance.now();
  drawFrame();
@@ -537,9 +537,9 @@ function draw(){
  __amosDrawPerf.count++;
  __amosDrawPerf.totalMs+=elapsed;
  __amosDrawPerf.maxMs=Math.max(__amosDrawPerf.maxMs,elapsed);
- __amosDrawPerf.lastMs=elapsed;
+ __amosDrawPerf.lastMs=elapsed;\n if(__amosDrawPerf.samples.length<5000)__amosDrawPerf.samples.push(elapsed);
 }
-window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0};
+window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
 
 function buildShotPlan(campaign){
