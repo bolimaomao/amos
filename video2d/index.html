@@ -197,6 +197,48 @@ function drawCombatAtmosphere(tr,time){
   });
  }
 }
+function traveledRoute(points,progress){
+ if(!points||points.length<2||progress<=0)return [];
+ const lengths=[],total=points.slice(1).reduce((sum,p,i)=>{const len=Math.hypot(p.x-points[i].x,p.y-points[i].y);lengths.push(len);return sum+len},0);
+ let remaining=total*Math.min(1,progress),out=[points[0]];
+ for(let i=0;i<lengths.length;i++){
+  const a=points[i],b=points[i+1],len=lengths[i];
+  if(remaining>=len){out.push(b);remaining-=len;continue}
+  if(len>0){const q=remaining/len;out.push({x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q})}
+  break;
+ }
+ return out;
+}
+function offsetTrack(points,offset){
+ return points.map((p,i)=>{
+  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+  return {x:p.x-dy/len*offset,y:p.y+dx/len*offset};
+ });
+}
+function drawMovementTraces(tr,time){
+ if(!layer.routes)return;
+ (data.units||[]).forEach(u=>{
+  const m=u.movement;if(!m?.route||m.route.length<2||time<=m.start)return;
+  const progress=Math.max(0,Math.min(1,(time-m.start)/Math.max(.001,m.end-m.start)));
+  if(progress<.025)return;
+  const pts=traveledRoute(m.route,progress);if(pts.length<2)return;
+  if(u.branch==='armor'){
+   ctx.save();ctx.strokeStyle='rgba(58,70,78,.48)';ctx.lineWidth=2.4/tr.scale;
+   strokePath(offsetTrack(pts,-4.2),tr,'rgba(58,70,78,.48)',2.4/tr.scale);
+   strokePath(offsetTrack(pts,4.2),tr,'rgba(58,70,78,.48)',2.4/tr.scale);
+   ctx.restore();
+  }else if(u.branch==='inf'){
+   ctx.save();ctx.fillStyle='rgba(250,253,250,.38)';
+   const stride=Math.max(1,Math.floor(pts.length*2));
+   for(let i=0;i<stride;i++){
+    const q=pts[Math.min(pts.length-1,Math.floor(i*(pts.length-1)/stride))];
+    if(i%2===0){ctx.beginPath();ctx.ellipse(q.x-2,q.y,1.05/tr.scale,1.8/tr.scale,-.25,0,Math.PI*2);ctx.fill()}
+    else{ctx.beginPath();ctx.ellipse(q.x+2,q.y,1.05/tr.scale,1.8/tr.scale,.25,0,Math.PI*2);ctx.fill()}
+   }
+   ctx.restore();
+  }
+ });
+}
 function drawWeather(tr,time){
  if(!layer.weather)return;
  const w=tr.m.width,h=tr.m.height;
@@ -233,6 +275,7 @@ function draw(){
  if(layer.routes){
   (data.routes||[]).forEach(r=>{if(time<r.start||time>r.end)return;strokePath(r.points.map(p=>({x:p.x,y:p.y})),tr,factionColor(r.owner),2/sc,[7/sc,5/sc])});
   (data.units||[]).forEach(u=>{const m=u.movement;if(!m||time<m.start||time>m.end||!m.route||m.route.length<2)return;strokePath(m.route,tr,factionColor(u.faction),.9/sc,[3/sc,5/sc])});
+  drawMovementTraces(tr,time);
  }
  if(layer.sites){
   (data.defenses||[]).forEach(d=>{if(time<d.start||time>d.end)return;strokePath(d.points,tr,'#e4b96d',2/sc,[5/sc,4/sc]);const p=d.points[Math.floor(d.points.length/2)];if(p&&layer.labels){ctx.fillStyle='#e4b96d';ctx.font=(10/sc)+'px Arial';ctx.fillText(d.name,p.x+4,p.y-5)}});
