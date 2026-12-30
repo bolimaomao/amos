@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 
 const campaignPath = path.resolve(process.argv[2] || '');
 const outputPath = path.resolve(process.argv[3] || 'amos-documentary.mp4');
-const duration = Math.max(5, Number(process.argv[4] || 300));
+const duration = Math.max(5, Number(process.argv[4] || 660));
 if (!process.argv[2] || !fs.existsSync(campaignPath)) {
   console.error('Usage: node video2d/render/render-campaign.cjs campaign.json output.mp4 [duration-seconds]');
   process.exit(2);
@@ -150,8 +150,10 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
         recorder.start(1000);
       });
       for (let frame = 0; frame < frameCount; frame++) {
-        const progress = frame / (frameCount - 1);
-        window.__amosSetTime(1 + 209 * progress);
+        const filmProgress = frame / (frameCount - 1);
+        const outroHoldSeconds = Math.min(15, durationSeconds * 0.03);
+        const storyProgress = Math.min(1, filmProgress * durationSeconds / Math.max(1, durationSeconds - outroHoldSeconds));
+        window.__amosSetTime(1 + 209 * storyProgress);
         if (videoTrack && videoTrack.requestFrame) videoTrack.requestFrame();
         await new Promise(resolve => setTimeout(resolve, frameIntervalMs));
       }
