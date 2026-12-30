@@ -3939,6 +3939,7 @@ function exportAMOSDocumentaryData(){
  }));
  const operationsOut=campaignOperations.map((o,i)=>({
   id:"operation-"+String(i+1).padStart(3,"0"),
+  type:"operation",
   time:Number(campaignDayFromLegacy(o.day).toFixed(3)),
   title:o.title,
   description:[o.cause,o.action,o.result,o.effect].filter(Boolean).join(" "),
