@@ -124,6 +124,8 @@ const http = require('http');
         let count = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i+1] + d[i+2] > 70) count++;
         return count;
       });
+      const globalLabelCount = await page.evaluate(() => window.__amosLabelCount || 0);
+      if (globalLabelCount > 20) failures.push(vp.name + ' global strategic view is cluttered with ' + globalLabelCount + ' labels');
       if (firstFrame < 100) failures.push(vp.name + ' canvas appears blank');
       if (vp.name === 'desktop') {
         await page.screenshot({ path: '/tmp/amos-2d-desktop.png', fullPage: false });
