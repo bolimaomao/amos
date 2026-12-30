@@ -27,6 +27,16 @@ const http = require('http');
   const inlineScript = workbenchHtml.match(/<script>([\s\S]*?)<\/script>/);
   if (!inlineScript) throw new Error('Workbench inline renderer script was not found');
   new Function(inlineScript[1]);
+  const frameStart = workbenchHtml.indexOf('function drawFrame(){');
+  const frameEnd = workbenchHtml.indexOf('const __amosDrawPerf=', frameStart);
+  const frameSource = workbenchHtml.slice(frameStart, frameEnd);
+  const atmosphereLayer = frameSource.indexOf('drawCombatAtmosphere(tr,time)');
+  const visualCueLayer = frameSource.indexOf('drawSourceVisualCues(tr,time)');
+  const battleEventLayer = frameSource.indexOf('drawBattleEventMarkers(tr,time)');
+  const worldEventLayer = frameSource.indexOf('drawWorldEventMarkers(tr,time)');
+  if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
+      visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
+    failures.push('authoritative event markers must render above atmospheric and visual-cue effects');
   try {
     // Exercise the real AMOS exporter first; the workbench must consume its output unchanged.
     const source = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
