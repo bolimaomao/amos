@@ -67,11 +67,14 @@ function run(command, args, options = {}) {
   }
   console.log('Export verified:', campaign.timeline.length, 'timeline points,', campaign.units.length, 'formations,', campaign.events.length, 'events.');
 
-  console.log('\n[3/4] Running 4K Canvas/GPU/browser capture diagnostics (' + captureSeconds + ' seconds)...');
+  console.log('\n[3/5] Running 4K Canvas/browser capture diagnostics (' + captureSeconds + ' seconds)...');
   run(process.execPath, ['video2d/render/benchmark-renderer.cjs', campaignPath, String(captureSeconds)]);
   if (!fs.existsSync(reportPath)) throw new Error('Benchmark finished without creating the expected JSON report.');
 
-  console.log('\n[4/4] Writing the diagnostic handoff summary...');
+  console.log('\n[4/5] Comparing headless/headed Chromium, GPU feature status, frame scheduling and AMD AMF...');
+  run(process.execPath, ['video2d/render/diagnose-render-environment.cjs', campaignPath, reportPath]);
+
+  console.log('\n[5/5] Writing the diagnostic handoff summary...');
   const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
   const lines = [
     'AMOS 2D DOCUMENTARY STUDIO - LOCAL DIAGNOSTIC SUMMARY',
@@ -93,6 +96,19 @@ function run(command, args, options = {}) {
     'FFmpeg available: ' + report.ffmpeg.available,
     'FFmpeg encoders: ' + JSON.stringify(report.ffmpeg.encoders),
     'Browser errors: ' + (report.browserErrors.length ? report.browserErrors.join(' | ') : 'none'),
+    'Headless Chromium available: ' + !!report.environmentDiagnostics?.headless?.available,
+    'Headed Chromium available: ' + !!report.environmentDiagnostics?.headed?.available,
+    'Headless GPU devices: ' + JSON.stringify(report.environmentDiagnostics?.headless?.chromiumGpu?.devices || []),
+    'Headless GPU feature status: ' + JSON.stringify(report.environmentDiagnostics?.headless?.chromiumGpu?.featureStatus || {}),
+    'Headed GPU devices: ' + JSON.stringify(report.environmentDiagnostics?.headed?.chromiumGpu?.devices || []),
+    'Headed GPU feature status: ' + JSON.stringify(report.environmentDiagnostics?.headed?.chromiumGpu?.featureStatus || {}),
+    'Headless timer-only FPS: ' + (report.environmentDiagnostics?.headless?.timing?.timerOnly?.effectiveFps ?? 'not available'),
+    'Headless Canvas-update FPS: ' + (report.environmentDiagnostics?.headless?.timing?.canvasUpdate?.effectiveFps ?? 'not available'),
+    'Headless requestAnimationFrame FPS: ' + (report.environmentDiagnostics?.headless?.timing?.requestAnimationFrame?.effectiveFps ?? 'not available'),
+    'Headed timer-only FPS: ' + (report.environmentDiagnostics?.headed?.timing?.timerOnly?.effectiveFps ?? 'not available'),
+    'Headed Canvas-update FPS: ' + (report.environmentDiagnostics?.headed?.timing?.canvasUpdate?.effectiveFps ?? 'not available'),
+    'Headed requestAnimationFrame FPS: ' + (report.environmentDiagnostics?.headed?.timing?.requestAnimationFrame?.effectiveFps ?? 'not available'),
+    'AMD AMF H.264 short encode: ' + (report.environmentDiagnostics?.amfH264?.success ? 'success' : (report.environmentDiagnostics?.amfH264?.tested ? 'failed' : 'not tested')),
     '',
     'Full machine-readable report: video2d-performance-report.json',
     'Campaign source data: ' + path.relative(root, campaignPath),
