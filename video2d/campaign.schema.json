@@ -211,6 +211,29 @@
         "additionalProperties": false
       }
     },
+    "world_events": {
+      "type": "array",
+      "description": "Authoritative facility status and control transitions sampled from AMOS facility state functions; these are not weapon impact records.",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "time", "facility_id", "facility_name", "x", "y", "status", "owner", "label", "authority", "source_ref"],
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"enum": ["facility_state_changed", "facility_control_changed"]},
+          "time": {"type": "number"},
+          "facility_id": {"type": "string"},
+          "facility_name": {"type": "string"},
+          "x": {"type": "number"},
+          "y": {"type": "number"},
+          "status": {"type": "string"},
+          "owner": {"enum": ["amos", "mil", "contested", "destroyed", "unknown"]},
+          "label": {"type": "string"},
+          "authority": {"const": "amos_facility_state"},
+          "source_ref": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
     "visual_cues": {
       "type": "array",
       "description": "Source-backed visual-only cues from AMOS presentation code; these are not authoritative damage or casualty events.",
