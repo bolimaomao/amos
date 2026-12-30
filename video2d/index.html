@@ -544,7 +544,49 @@ function drawFrame(){
    }
   });
   const facilityLabelIds=new Set(layer.labels&&zoom>=1.25?(data.facilities||[]).filter(f=>Math.hypot(f.x-cameraX,f.y-cameraY)<300).sort((a,b)=>Math.hypot(a.x-cameraX,a.y-cameraY)-Math.hypot(b.x-cameraX,b.y-cameraY)).slice(0,6).map(f=>f.id):[]);
-  (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},owner=st?.control?.owner,ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'},col=ownerColors[owner]||(st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee');ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(facilityLabelIds.has(f.id)){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10);labelCount++}})
+  const facilityLabelBoxes=[];
+  (data.facilities||[]).forEach(f=>{
+   const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);
+   const owner=st?.control?.owner,ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'};
+   const col=ownerColors[owner]||(st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee');
+   const name=String(f.name||''),kind=/机场|空军基地|跑道/.test(name)?'airfield':/弹药库|仓库|补给库/.test(name)?'depot':/工厂|制造厂/.test(name)?'factory':'site';
+   // Screen-space marker size stays readable at every camera zoom; position and state remain AMOS-authored.
+   ctx.save();
+   ctx.globalAlpha=.16;ctx.fillStyle=col;ctx.beginPath();ctx.arc(f.x,f.y,15/sc,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=1;ctx.translate(f.x,f.y);
+   ctx.fillStyle='rgba(5,15,23,.96)';ctx.strokeStyle='rgba(3,10,16,.92)';ctx.lineWidth=5/sc;
+   ctx.beginPath();ctx.rect(-9/sc,-9/sc,18/sc,18/sc);ctx.fill();ctx.stroke();
+   ctx.strokeStyle=col;ctx.lineWidth=1.8/sc;ctx.strokeRect(-8/sc,-8/sc,16/sc,16/sc);
+   ctx.strokeStyle='rgba(235,245,248,.78)';ctx.lineWidth=1.05/sc;ctx.lineCap='square';
+   if(kind==='airfield'){
+    ctx.beginPath();ctx.moveTo(-2.5/sc,-5/sc);ctx.lineTo(-2.5/sc,5/sc);ctx.moveTo(2.5/sc,-5/sc);ctx.lineTo(2.5/sc,5/sc);ctx.stroke();
+    ctx.setLineDash([1.4/sc,1.8/sc]);ctx.beginPath();ctx.moveTo(0,-4/sc);ctx.lineTo(0,4/sc);ctx.stroke();ctx.setLineDash([]);
+   }else if(kind==='depot'){
+    ctx.strokeRect(-4/sc,-4/sc,8/sc,8/sc);ctx.beginPath();ctx.moveTo(-4/sc,0);ctx.lineTo(4/sc,0);ctx.moveTo(0,-4/sc);ctx.lineTo(0,4/sc);ctx.stroke();
+   }else if(kind==='factory'){
+    ctx.strokeRect(-4.5/sc,-2.5/sc,9/sc,6/sc);ctx.beginPath();ctx.moveTo(-3/sc,-2.5/sc);ctx.lineTo(-3/sc,-5/sc);ctx.lineTo(-1/sc,-5/sc);ctx.lineTo(-1/sc,-2.5/sc);ctx.moveTo(1/sc,-2.5/sc);ctx.lineTo(4/sc,-4.5/sc);ctx.lineTo(4/sc,-2.5/sc);ctx.stroke();
+   }else{
+    ctx.beginPath();ctx.arc(0,0,2.1/sc,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    ctx.beginPath();ctx.moveTo(-5/sc,0);ctx.lineTo(-3/sc,0);ctx.moveTo(3/sc,0);ctx.lineTo(5/sc,0);ctx.moveTo(0,-5/sc);ctx.lineTo(0,-3/sc);ctx.moveTo(0,3/sc);ctx.lineTo(0,5/sc);ctx.stroke();
+   }
+   ctx.restore();
+   if(facilityLabelIds.has(f.id)){
+    ctx.save();ctx.font='bold '+(10.5/sc)+'px Arial,"Microsoft YaHei"';ctx.textAlign='left';ctx.textBaseline='middle';
+    const label=String(f.name||'设施'),tw=ctx.measureText(label).width,pad=6/sc,bw=tw+pad*2,bh=17/sc;
+    const x=f.x+13/sc;let y=f.y-17/sc;
+    const offsets=[0,-20/sc,20/sc,-40/sc,40/sc];
+    for(const offset of offsets){
+     const candidate=y+offset,box={x:x-2/sc,y:candidate-bh/2,w:bw+4/sc,h:bh};
+     const overlaps=facilityLabelBoxes.some(v=>box.x<v.x+v.w+5/sc&&box.x+box.w+5/sc>v.x&&box.y<v.y+v.h+3/sc&&box.y+box.h+3/sc>v.y);
+     if(!overlaps){y=candidate;facilityLabelBoxes.push(box);break}
+    }
+    ctx.fillStyle='rgba(5,14,21,.88)';ctx.fillRect(x,y-bh/2,bw,bh);
+    ctx.strokeStyle=col;ctx.globalAlpha=.78;ctx.lineWidth=.8/sc;ctx.strokeRect(x,y-bh/2,bw,bh);
+    ctx.globalAlpha=1;ctx.fillStyle='#e8f0f3';ctx.fillText(label,x+pad,y+.4/sc);
+    ctx.strokeStyle=col;ctx.globalAlpha=.6;ctx.lineWidth=.7/sc;ctx.beginPath();ctx.moveTo(f.x+8/sc,f.y);ctx.lineTo(x,y);ctx.stroke();
+    ctx.restore();labelCount++;
+   }
+  });
  }
  const focusUnitId=shotAt(time).focusUnitId;
  const unitLabelIds=new Set();
