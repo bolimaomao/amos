@@ -64,7 +64,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
           chunks++;
           writeChain = writeChain.then(() => new Promise((done, fail) => {
             const reader = new FileReader();
-            reader.onload = () => window.writeVideoChunk(String(reader.result).split(',')[1]).then(done, fail);
+            reader.onload = () => window.writeVideoChunk(String(reader.result).slice(String(reader.result).lastIndexOf(',') + 1)).then(done, fail);
             reader.onerror = () => fail(reader.error || new Error('Could not read encoded video chunk'));
             reader.readAsDataURL(event.data);
           }));
