@@ -18,6 +18,52 @@ if (!process.argv[2] || !fs.existsSync(campaignPath)) {
 }
 const root = path.resolve(__dirname, '../..');
 const tempWebm = outputPath.replace(/\.mp4$/i, '') + '.source.webm';
+const tempWav = outputPath.replace(/\.mp4$/i, '') + '.soundtrack.wav';
+function writeSoundtrackWav(campaign, seconds, filePath) {
+  const sampleRate = 48000, channels = 2, frames = Math.ceil(seconds * sampleRate);
+  const pcmBytes = frames * channels * 2, wav = Buffer.alloc(44 + pcmBytes);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + pcmBytes, 4); wav.write('WAVE', 8);
+  wav.write('fmt ', 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(channels, 22); wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * channels * 2, 28); wav.writeUInt16LE(channels * 2, 32);
+  wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(pcmBytes, 40);
+  const left = new Float32Array(frames), right = new Float32Array(frames);
+  let windState = 0, seed = 0x6d2b79f5;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 * 2 - 1; };
+  const alpha = 1 - Math.exp(-2 * Math.PI * 260 / sampleRate);
+  for (let i = 0; i < frames; i++) {
+    const t = i / sampleRate, white = random();
+    windState += alpha * (white - windState);
+    const gust = .72 + .18 * Math.sin(2 * Math.PI * .055 * t) + .1 * Math.sin(2 * Math.PI * .021 * t + 1.7);
+    const wind = windState * .12 * gust;
+    left[i] = wind;
+    right[i] = wind * .94 + random() * .002;
+  }
+  const start = Number(campaign.campaign.start_time || 1), end = Number(campaign.campaign.end_time || 210);
+  (campaign.visual_cues || []).forEach((cue, cueIndex) => {
+    const cueStart = Math.max(0, (Number(cue.start) - start) / Math.max(1, end - start) * seconds);
+    const offset = Math.floor(cueStart * sampleRate), duration = 1.35, count = Math.min(Math.floor(duration * sampleRate), frames - offset);
+    if (count <= 0) return;
+    let filtered = 0;
+    const intensity = String(cue.id).includes('radar') ? .42 : String(cue.id).includes('airfield') ? .9 : .72;
+    const filterAlpha = 1 - Math.exp(-2 * Math.PI * 1450 / sampleRate);
+    const pan = (cueIndex % 3 - 1) * .16;
+    for (let j = 0; j < count; j++) {
+      const t = j / sampleRate, env = Math.exp(-t * 3.25);
+      filtered += filterAlpha * (random() - filtered);
+      const phase = 2 * Math.PI * (78 * t - 17 * t * t);
+      const blast = intensity * (.19 * Math.sin(phase) * Math.exp(-t * 2.6) + .12 * filtered * env);
+      const at = offset + j;
+      left[at] += blast * (1 - pan);
+      right[at] += blast * (1 + pan);
+    }
+  });
+  for (let i = 0, p = 44; i < frames; i++, p += 4) {
+    const l = Math.max(-1, Math.min(1, left[i])), r = Math.max(-1, Math.min(1, right[i]));
+    wav.writeInt16LE(Math.round(l * 32767), p); wav.writeInt16LE(Math.round(r * 32767), p + 2);
+  }
+  fs.writeFileSync(filePath, wav);
+}
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
 
 (async () => {
@@ -52,10 +98,8 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
       if (!canvas.captureStream || !window.MediaRecorder) throw new Error('Canvas recording is not supported by this Chromium build');
       const stream = canvas.captureStream(0);
       const videoTrack = stream.getVideoTracks()[0];
-      const audioStream = await window.__amosStartAudio();
-      if (audioStream) audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
       return await new Promise((resolve, reject) => {
-        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
         const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 24000000 });
         recorder.onerror = event => reject(event.error || new Error('MediaRecorder failed'));
         let writeChain = Promise.resolve(), chunks = 0;
@@ -70,7 +114,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
           }));
         };
         recorder.onstop = async () => {
-          try { await writeChain; stream.getTracks().forEach(track => track.stop()); await window.__amosStopAudio(); resolve(chunks); }
+          try { await writeChain; stream.getTracks().forEach(track => track.stop()); resolve(chunks); }
           catch (error) { reject(error); }
         };
         window.__amosSetAutoCamera(true);
@@ -96,12 +140,14 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     await new Promise(resolve => server.close(resolve));
   }
 
+  writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), duration, tempWav);
   await new Promise((resolve, reject) => {
-    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-r','30','-movflags','+faststart',outputPath], { stdio:'inherit' });
+    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-r','30','-shortest','-movflags','+faststart',outputPath], { stdio:'inherit' });
     ff.on('error', reject);
     ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
   });
   fs.unlinkSync(tempWebm);
+  fs.unlinkSync(tempWav);
   if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size < 1024) throw new Error('MP4 output is missing or unexpectedly small');
   const probe = spawnSync('ffprobe', ['-v','error','-show_entries','stream=codec_type,width,height','-of','json',outputPath], { encoding:'utf8' });
   if (probe.status !== 0) throw new Error('ffprobe could not inspect the MP4 output: ' + probe.stderr);
