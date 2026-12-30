@@ -49,7 +49,8 @@ const http = require('http');
       { name: 'mobile-landscape', width: 905, height: 411 }
     ]) {
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-      page.on('pageerror', e => failures.push(vp.name + ' PAGE: ' + e.message));
+      page.on('pageerror', e => { failures.push(vp.name + ' PAGE: ' + e.message); process.stderr.write(vp.name + ' PAGE ERROR: ' + e.stack + '
+'); });
       page.on('console', m => { if (m.type() === 'error') failures.push(vp.name + ' CONSOLE: ' + m.text()); });
       await page.goto(baseUrl + '/video2d/index.html', { waitUntil: 'load' });
       await page.locator('#fileInput').setInputFiles({
@@ -57,7 +58,7 @@ const http = require('http');
         mimeType: 'application/json',
         buffer: Buffer.from(JSON.stringify(campaign))
       });
-      await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'));
+      try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), { timeout: 10000 }); }\n      catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
       await page.waitForFunction(() => {
         const img = window.__terrainImage;
         return img && img.complete && img.naturalWidth === 1200;
