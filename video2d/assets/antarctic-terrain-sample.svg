@@ -8,13 +8,34 @@
  <filter id="landShadow" x="-20%" y="-20%" width="150%" height="150%"><feGaussianBlur stdDeviation="17"/></filter>
  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
  <pattern id="snowGrain" width="37" height="31" patternUnits="userSpaceOnUse"><circle cx="5" cy="7" r="1.1" fill="#fff" opacity=".32"/><circle cx="24" cy="20" r=".8" fill="#718c9a" opacity=".22"/><path d="M3 26l9-2M27 5l5 1" stroke="#fff" stroke-width=".8" opacity=".3"/></pattern>
+ <pattern id="oceanGrain" width="84" height="72" patternUnits="userSpaceOnUse"><path d="M8 18q18-8 34 0t34 0M-18 54q18-8 34 0t34 0" fill="none" stroke="#9bb8c5" stroke-width="1" opacity=".12"/><circle cx="58" cy="48" r="1.2" fill="#d9e9ec" opacity=".16"/><circle cx="19" cy="39" r=".8" fill="#d9e9ec" opacity=".12"/></pattern>
  <pattern id="iceCracks" width="116" height="92" patternUnits="userSpaceOnUse"><path d="M12 4l10 18-4 13 16 16-8 13M76 3l-9 20 7 12-15 15 4 22M104 46l-18 9-7 20" fill="none" stroke="#7799a8" stroke-width="1.5" opacity=".28"/><path d="M22 22l-7 4m52 9l9 4" stroke="#fff" stroke-width="2" opacity=".3"/></pattern>
  <clipPath id="continent"><path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z"/></clipPath>
 </defs>
 <rect width="1200" height="800" fill="url(#ocean)"/>
+<rect width="1200" height="800" fill="url(#oceanGrain)" opacity=".72"/>
+<!-- Sparse conceptual sea-ice floes add scale and a readable coastal transition without changing the land outline. -->
+<g fill="#b8d0d8" stroke="#dce9eb" stroke-width="2" opacity=".16">
+ <path d="M18 250l28-18 35 9 14 24-22 18-38-5zM1120 48l26-9 25 15-5 25-31 8-20-17z"/>
+ <path d="M1137 625l32-17 24 15-4 26-29 12-23-14zM20 690l26-12 22 14-7 24-29 4-18-13z"/>
+ <path d="M300 770l24-9 20 13-8 18-27 2-17-12zM820 18l22-9 18 12-5 18-24 4-16-11z"/>
+</g>
+<g fill="none" stroke="#9dbbc7" stroke-width="2" opacity=".12">
+ <path d="M0 300q42-22 86-5M1110 330q44-18 90 1M0 560q48-19 94-2M1090 720q50-20 110-2"/>
+</g>
 <g fill="none" stroke="#7ca4b7" opacity=".18"><path d="M0 158Q180 120 355 158T705 151T1050 155T1300 145"/><path d="M0 180Q180 142 355 180T705 173T1050 177T1300 167"/><path d="M-40 635Q190 590 390 635T790 626T1190 618"/><path d="M-40 660Q190 615 390 660T790 651T1190 643"/>
 
 
+ <!-- Subtle lee-side shadows and broad pressure ridges strengthen the relief without adding geographic features. -->
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M105 315C205 270 285 294 355 320S485 352 560 330" stroke="#607f8e" stroke-width="13" opacity=".075"/>
+  <path d="M105 308C205 263 285 287 355 313S485 345 560 323" stroke="#fff" stroke-width="3" opacity=".22"/>
+  <path d="M650 470C720 430 790 445 850 470S980 490 1080 445" stroke="#5c7b8a" stroke-width="15" opacity=".07"/>
+  <path d="M650 462C720 422 790 437 850 462S980 482 1080 437" stroke="#fff" stroke-width="3" opacity=".2"/>
+  <path d="M205 665Q300 625 390 660T570 665" stroke="#668493" stroke-width="10" opacity=".06"/>
+ </g>
+ <!-- Fine coastal snow lip: a restrained highlight separates the ice shelf from the darker interior relief. -->
+ <path d="M105 470Q145 555 220 610T430 690Q560 735 680 705T920 680Q1040 635 1090 570" fill="none" stroke="#f7fcfb" stroke-width="7" opacity=".17" stroke-linecap="round"/>
 </g>
 <path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="#010910" opacity=".7" filter="url(#landShadow)" transform="translate(0 20)"/>
 <path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="url(#land)" stroke="#f5faf8" stroke-width="5"/>
