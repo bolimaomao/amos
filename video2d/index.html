@@ -89,7 +89,7 @@ function drawUnit(u,tr,time,showName=false){
  const metal=ctx.createLinearGradient(-r,0,r,0);
  metal.addColorStop(0,'#172832');metal.addColorStop(.5,'#80949a');metal.addColorStop(1,'#1c303a');
  ctx.save();ctx.translate(x,y);ctx.rotate(heading);
- const unitStrength=clamp(Number(st.strength??1),0,1),personnelLoss=clamp(Number(st.personnel_loss??0),0,100);
+ const unitStrength=Math.max(0,Math.min(1,Number(st.strength??1))),personnelLoss=Math.max(0,Math.min(100,Number(st.personnel_loss??0)));
  ctx.globalAlpha=st.dead?.46:st.surrendered?.62:.66+.34*unitStrength;
  ctx.lineWidth=line;ctx.lineJoin='round';ctx.lineCap='round';
  ctx.shadowColor='#02080d';ctx.shadowBlur=3/tr.scale;ctx.shadowOffsetY=1.5/tr.scale;
