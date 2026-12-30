@@ -136,6 +136,17 @@ const http = require('http');
           !effectsProbe.enabled || effectsProbe.afterFrames <= effectsProbe.beforeFrames ||
           !effectsProbe.result.rendered || effectsProbe.disabled.rendered !== false)
         failures.push(vp.name + ' isolated documentary effects module failed its enable/render/disable contract: ' + JSON.stringify(effectsProbe));
+      await page.locator('#filmEffects').click();
+      const effectsOff = await page.evaluate(() => ({
+        enabled: window.AMOSDocumentaryEffects.isEnabled(),
+        pressed: document.querySelector('#filmEffects').getAttribute('aria-pressed'),
+        label: document.querySelector('#filmEffects').textContent
+      }));
+      if (effectsOff.enabled || effectsOff.pressed !== 'false' || !effectsOff.label.includes('关'))
+        failures.push(vp.name + ' documentary effects UI toggle did not disable the optional layer: ' + JSON.stringify(effectsOff));
+      await page.locator('#filmEffects').click();
+      if (!(await page.evaluate(() => window.AMOSDocumentaryEffects.isEnabled())))
+        failures.push(vp.name + ' documentary effects UI toggle did not re-enable the optional layer');
       const cutawayMapping = await page.evaluate(() => ({
         depot: window.__amosResolveFacilityScene({ id: 'ammo', name: '中央弹药库' }, {}),
         factory: window.__amosResolveFacilityScene({ id: 'factory', name: '重型制造工厂' }, {}),
