@@ -19,6 +19,7 @@ const required = [
   'video2d/assets/antarctic-terrain-sample.svg',
   'video2d/render/render-campaign.cjs',
   'video2d/render/benchmark-renderer.cjs',
+  'video2d/render/diagnose-render-environment.cjs',
   'video2d/render/run-diagnostics.cjs',
   'video2d/render/produce-documentary.cjs',
   'video2d/tests/renderer.smoke.cjs',
