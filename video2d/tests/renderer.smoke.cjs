@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const Ajv2020 = require('ajv/dist/2020');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -36,6 +37,9 @@ const http = require('http');
     const download = await downloadPromise;
     const exportPath = await download.path();
     const campaign = JSON.parse(fs.readFileSync(exportPath, 'utf8'));
+    const schema = JSON.parse(fs.readFileSync(path.resolve('video2d/campaign.schema.json'), 'utf8'));
+    const validateSchema = new Ajv2020({ allErrors: true, strict: false }).compile(schema);
+    if (!validateSchema(campaign)) failures.push('campaign schema validation failed: ' + JSON.stringify(validateSchema.errors));
     if (campaign.schema_version !== 'amos.campaign.v1') failures.push('AMOS export schema version mismatch');
     if (!Array.isArray(campaign.battle_events) || campaign.battle_events.length < 10 ||
         campaign.battle_events.some(e => e.authority !== 'amos_simulation_state' || !Number.isFinite(e.time) || !Number.isFinite(e.x) || !Number.isFinite(e.y)))
