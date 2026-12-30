@@ -42,6 +42,9 @@ const http = require('http');
     if (!validateSchema(campaign)) failures.push('campaign schema validation failed: ' + JSON.stringify(validateSchema.errors));
     if (campaign.schema_version !== 'amos.campaign.v1') failures.push('AMOS export schema version mismatch');
     const terrainSvg = fs.readFileSync(path.resolve('video2d/assets/antarctic-terrain-sample.svg'), 'utf8');
+    for (const feature of ['Multi-scale topographic relief','Crevasse mouths','Glacier moraine bands','Wind-scoured snow ribs']) {
+      if (!terrainSvg.includes(feature)) failures.push('terrain relief feature missing: ' + feature);
+    }
     const outlineMatch = terrainSvg.match(/<clipPath id="continent"><path d="([^"]+)"/);
     if (!outlineMatch) throw new Error('Antarctic terrain land outline was not found');
     const outlineNums = outlineMatch[1].match(/-?[0-9]+(?:[.][0-9]+)?/g).map(Number);
