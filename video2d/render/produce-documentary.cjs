@@ -32,12 +32,14 @@ const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   try {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ acceptDownloads: true });
-    page.on('pageerror', error => { throw error; });
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto('http://127.0.0.1:' + server.address().port + '/AMOS_Frozen_Bastion.html', { waitUntil: 'load' });
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#exportCampaignBtn').click();
     const download = await downloadPromise;
     await download.saveAs(campaignPath);
+    if (pageErrors.length) throw new Error('AMOS exporter page error: ' + pageErrors.join(' | '));
     const campaign = JSON.parse(fs.readFileSync(campaignPath, 'utf8'));
     if (campaign.schema_version !== 'amos.campaign.v1' || !campaign.timeline?.length || !campaign.units?.length || !campaign.events?.length)
       throw new Error('AMOS export is incomplete or has an unsupported schema.');
