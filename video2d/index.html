@@ -443,7 +443,7 @@ window.__amosSetTime=time=>{
  if(autoCamera)updateAutoCamera(.06);
  draw();
 };
-window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0,shotCount:shotPlan.length});
+window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0,battleEvents:data?.battle_events?.length||0,shotCount:shotPlan.length});
 window.__amosGetShotPlan=()=>shotPlan.map(s=>({...s}));
 })();
 </script>
