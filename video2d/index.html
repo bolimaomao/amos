@@ -53,7 +53,7 @@ function stateAt(unit,time){
  let lo=0,hi=states.length-1;
  while(lo+1<hi){const mid=(lo+hi)>>1;if(states[mid].time<=time)lo=mid;else hi=mid}
  const a=states[lo],b=states[hi],q=(time-a.time)/Math.max(.0001,b.time-a.time);
- return {...a,time,x:lerp(a.x,b.x,q),y:lerp(a.y,b.y,q),strength:lerp(a.strength??1,b.strength??1,q),
+ return {...a,time,x:lerp(a.x,b.x,q),y:lerp(a.y,b.y,q),strength:lerp(a.strength??1,b.strength??1,q),personnel_loss:lerp(a.personnel_loss??0,b.personnel_loss??0,q),
   status:q<.5?a.status:b.status,visible:q<.5?a.visible:b.visible,dead:a.dead,
   surrendered:a.surrendered,escaped:a.escaped,
   suppressed:a.suppressed,combat:a.combat,moving:a.moving};
@@ -89,7 +89,8 @@ function drawUnit(u,tr,time,showName=false){
  const metal=ctx.createLinearGradient(-r,0,r,0);
  metal.addColorStop(0,'#172832');metal.addColorStop(.5,'#80949a');metal.addColorStop(1,'#1c303a');
  ctx.save();ctx.translate(x,y);ctx.rotate(heading);
- ctx.globalAlpha=st.dead?.46:st.surrendered?.62:1;
+ const unitStrength=clamp(Number(st.strength??1),0,1),personnelLoss=clamp(Number(st.personnel_loss??0),0,100);
+ ctx.globalAlpha=st.dead?.46:st.surrendered?.62:.66+.34*unitStrength;
  ctx.lineWidth=line;ctx.lineJoin='round';ctx.lineCap='round';
  ctx.shadowColor='#02080d';ctx.shadowBlur=3/tr.scale;ctx.shadowOffsetY=1.5/tr.scale;
  ctx.fillStyle=hull;ctx.strokeStyle=st.dead?'#aab4ba':st.surrendered?'#e4c46e':col;
@@ -152,6 +153,10 @@ function drawUnit(u,tr,time,showName=false){
   ctx.strokeStyle='#d4dfde';ctx.lineWidth=1/tr.scale;ctx.beginPath();ctx.moveTo(-r*.45,r*.08);ctx.lineTo(-r*.85,r*.55);ctx.moveTo(r*.45,r*.08);ctx.lineTo(r*.85,r*.55);ctx.moveTo(-r*.25,r*.45);ctx.lineTo(-r*.42,r*.92);ctx.moveTo(r*.25,r*.45);ctx.lineTo(r*.42,r*.92);ctx.moveTo(r*.18,-r*.18);ctx.lineTo(r*.88,-r*.62);ctx.stroke();
  }
  ctx.restore();
+ if(!st.dead&&!st.surrendered&&personnelLoss>=15&&zoom>1.25){
+  ctx.save();ctx.strokeStyle=personnelLoss>=40?'#e56e68':'#e9c56c';ctx.lineWidth=1.6/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,r+4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(.96,personnelLoss/100));ctx.stroke();ctx.restore();
+ }
  if(st.dead){ctx.save();ctx.translate(x,y);ctx.strokeStyle='#d5dce2';ctx.lineWidth=2/tr.scale;ctx.beginPath();ctx.moveTo(-r*.7,-r*.7);ctx.lineTo(r*.7,r*.7);ctx.moveTo(r*.7,-r*.7);ctx.lineTo(-r*.7,r*.7);ctx.stroke();ctx.restore()}
  else if(st.surrendered){ctx.save();ctx.fillStyle='#e4c46e';ctx.beginPath();ctx.arc(x,y,r*.34,0,Math.PI*2);ctx.fill();ctx.restore()}
  else if(st.suppressed){ctx.save();ctx.strokeStyle='#ffbf62';ctx.setLineDash([2/tr.scale,2/tr.scale]);ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.stroke();ctx.restore()}
