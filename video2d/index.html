@@ -36,6 +36,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+const terrainImage=new Image();terrainImage.src='assets/antarctic-terrain-sample.svg';terrainImage.onload=()=>draw();
 let data=null,position=0,playing=false,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function lerp(a,b,t){return a+(b-a)*t}
@@ -140,15 +141,12 @@ function drawCombatAtmosphere(tr,time){
 }
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
- if(!data){if(layer.map){ctx.strokeStyle='#1d2c38';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}return}
+ if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
  const tr=worldTransform(),time=Number(data.timeline[position]?.time??1),sc=tr.scale;window.__amosScale=sc;
  ctx.save();ctx.translate(tr.ox,tr.oy);ctx.scale(sc,sc);
  if(layer.map){
-  ctx.fillStyle='#0a141c';ctx.fillRect(0,0,tr.m.width,tr.m.height);
-  ctx.strokeStyle='#20303c';ctx.lineWidth=1/sc;for(let x=0;x<=tr.m.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,tr.m.height);ctx.stroke()}for(let y=0;y<=tr.m.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(tr.m.width,y);ctx.stroke()}
-  ctx.beginPath();ctx.moveTo(75,115);[[160,75],[270,82],[360,55],[470,85],[560,62],[660,95],[750,75],[850,95],[950,75],[1080,125],[1135,210],[1100,300],[1140,380],[1080,465],[1100,555],[1010,635],[930,690],[820,710],[720,680],[620,730],[520,690],[420,710],[330,660],[230,640],[150,570],[105,470],[65,370],[90,275],[55,190]].forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle='#182630';ctx.strokeStyle='#496071';ctx.lineWidth=3/sc;ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.moveTo(150,455);ctx.bezierCurveTo(310,390,470,435,600,410);ctx.bezierCurveTo(760,440,930,420,1060,470);ctx.lineTo(1040,610);ctx.bezierCurveTo(920,690,770,680,610,710);ctx.bezierCurveTo(470,675,300,690,190,610);ctx.closePath();ctx.fillStyle='#1e6090';ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#48aaff';ctx.lineWidth=2/sc;ctx.stroke();
-  ctx.fillStyle='#65baff';ctx.font='bold '+(15/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText('AMOS 核心控制区',520,650);
+  if(terrainImage.complete&&terrainImage.naturalWidth)ctx.drawImage(terrainImage,0,0,tr.m.width,tr.m.height);
+  else{ctx.fillStyle='#10202c';ctx.fillRect(0,0,tr.m.width,tr.m.height)}
  }
  if(layer.routes){
   (data.routes||[]).forEach(r=>{if(time<r.start||time>r.end)return;strokePath(r.points.map(p=>({x:p.x,y:p.y})),tr,factionColor(r.owner),2/sc,[7/sc,5/sc])});
