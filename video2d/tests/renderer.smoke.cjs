@@ -61,7 +61,8 @@ const http = require('http');
         mimeType: 'application/json',
         buffer: Buffer.from(JSON.stringify(campaign))
       });
-      try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }\n      catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
+      catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
       await page.waitForFunction(() => {
         const img = window.__terrainImage;
         return img && img.complete && img.naturalWidth === 1200;
