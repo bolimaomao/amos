@@ -564,7 +564,7 @@ function buildShotPlan(campaign){
  const candidates=[
   ...(campaign.battle_events||[])
    .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y))&&
-    ['unit_combat_started','unit_destroyed','unit_surrendered','unit_escaped'].includes(e.type))
+    ['unit_combat_started','unit_movement_started','unit_suppressed','unit_destroyed','unit_surrendered','unit_escaped'].includes(e.type))
    .map(e=>({...e,focus_kind:'unit'})),
   ...(campaign.world_events||[])
    .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y)))
@@ -580,11 +580,11 @@ function buildShotPlan(campaign){
   const terminal=cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped'||
    cue.owner==='destroyed'||/destroy|摧毁|摧毀|失守|毁坏|损毁|严重受损/i.test(String(cue.status||''));
   const cueKind=focusKind==='facility'?(terminal?'aftermath':'facility'):
-   (terminal?'aftermath':'combat');
+   (terminal?'aftermath':cue.type==='unit_movement_started'?'maneuver':'combat');
   const title=cue.label||cue.unit_name||cue.facility_name||'战场状态变化';
   shots.push({
    time,end:Math.min(campaignEnd,time+1.8),kind:cueKind,
-   zoom:focusKind==='facility'?(terminal?1.62:1.46):(terminal?1.68:1.55),
+   zoom:focusKind==='facility'?(terminal?1.62:1.46):(terminal?1.68:cueKind==='maneuver'?1.34:1.55),
    title,source:focusKind==='facility'?'amos_facility_state':'amos_simulation_state',
    focusUnitId:focusKind==='unit'?cue.unit_id:undefined,
    focusFacilityId:focusKind==='facility'?cue.facility_id:undefined,
