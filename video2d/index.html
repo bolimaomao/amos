@@ -267,7 +267,7 @@ function buildShotPlan(campaign){
   const combat=/空袭|炮击|爆炸|登陆|交战|决战|突击|争夺|突破|反攻|合围|攻坚|火力|强攻/.test(text);
   const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署/.test(text);
   const kind=last?'aftermath':index===0?'establishing':combat?'combat':maneuver?'maneuver':'overview';
-  return {time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.62:kind==='maneuver'?1.28:kind==='aftermath'?.96:1.02,title:chapter.title};
+  return {time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.62:kind==='maneuver'?1.28:kind==='aftermath' ? .96 : 1.02,title:chapter.title};
  });
 }
 function shotAt(time){
