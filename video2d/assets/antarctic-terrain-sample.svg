@@ -12,7 +12,50 @@
  <clipPath id="continent"><path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z"/></clipPath>
 </defs>
 <rect width="1200" height="800" fill="url(#ocean)"/>
-<g fill="none" stroke="#7ca4b7" opacity=".18"><path d="M0 158Q180 120 355 158T705 151T1050 155T1300 145"/><path d="M0 180Q180 142 355 180T705 173T1050 177T1300 167"/><path d="M-40 635Q190 590 390 635T790 626T1190 618"/><path d="M-40 660Q190 615 390 660T790 651T1190 643"/></g>
+<g fill="none" stroke="#7ca4b7" opacity=".18"><path d="M0 158Q180 120 355 158T705 151T1050 155T1300 145"/><path d="M0 180Q180 142 355 180T705 173T1050 177T1300 167"/><path d="M-40 635Q190 590 390 635T790 626T1190 618"/><path d="M-40 660Q190 615 390 660T790 651T1190 643"/>
+ <!-- Multi-scale topographic relief: broad ice domes, wind-carved ribs and fractured escarpments. -->
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".46">
+  <path d="M95 205C150 120 260 112 338 150S465 205 520 148 665 102 728 152 850 188 930 130 1060 145 1110 220" stroke="#fff" stroke-width="13" opacity=".42"/>
+  <path d="M90 222C165 143 260 139 335 174S455 225 520 171 660 127 730 176 852 210 928 154 1050 170 1114 241" stroke="#7f9aa7" stroke-width="3"/>
+  <path d="M115 245C185 175 270 167 338 198S455 250 525 197 662 154 732 202 850 237 930 180 1050 196 1120 264" stroke="#fff" stroke-width="2.5" opacity=".72"/>
+  <path d="M180 300C250 238 340 245 410 278S535 320 610 270 760 230 830 276 965 306 1050 255" stroke="#7894a1" stroke-width="2" opacity=".48"/>
+  <path d="M115 470C205 395 305 405 380 445S520 492 600 438 760 395 840 444 990 478 1080 410" stroke="#fff" stroke-width="10" opacity=".28"/>
+  <path d="M110 488C205 415 305 425 380 465S520 512 600 458 760 415 840 464 990 498 1080 430" stroke="#718d9a" stroke-width="3"/>
+  <path d="M145 515C235 445 315 455 390 490S520 535 610 485 760 448 845 490 990 525 1090 460" stroke="#fff" stroke-width="2" opacity=".58"/>
+  <path d="M150 625C255 555 345 565 430 600S575 650 660 595 820 560 900 600 1030 620 1110 565" stroke="#718a98" stroke-width="2.5" opacity=".5"/>
+  <path d="M170 650C270 585 355 592 435 625S575 675 665 620 820 585 900 625 1035 646 1110 590" stroke="#fff" stroke-width="2" opacity=".62"/>
+ </g>
+ <g opacity=".32">
+  <path d="M110 270l92-50 64 18-88 64zM365 250l105-56 72 22-108 70zM700 250l94-54 68 24-102 68zM930 310l100-52 66 25-110 65z" fill="#6d8794"/>
+  <path d="M125 275l85-47 43 11-78 48zM385 254l88-47 45 15-90 53zM720 256l78-45 48 17-84 52zM950 315l82-44 48 18-90 54z" fill="#fff"/>
+  <path d="M130 555l105-60 52 18-98 66zM420 580l110-66 58 19-104 70zM730 565l112-66 58 21-106 72z" fill="#6c8794"/>
+ </g>
+ <!-- Crevasse mouths: dark fissures with raised snow lips and branching hairlines. -->
+ <g fill="none" stroke-linecap="round">
+  <path d="M468 275l18 28-12 22 27 26-8 27 21 25-7 24" stroke="#668493" stroke-width="7" opacity=".34"/>
+  <path d="M468 271l18 28-12 22 27 26-8 27 21 25-7 24" stroke="#f7fbfa" stroke-width="2.2" opacity=".8"/>
+  <path d="M486 299l-19 9-13 19M501 347l22-7 15 11M514 398l-17 12-7 18" stroke="#fff" stroke-width="1.7" opacity=".62"/>
+  <path d="M805 315l-17 24 11 22-22 27 8 25-18 28" stroke="#637f8e" stroke-width="6" opacity=".3"/>
+  <path d="M805 312l-17 24 11 22-22 27 8 25-18 28" stroke="#f8fbfa" stroke-width="2" opacity=".75"/>
+  <path d="M788 336l-18 5-13 17M777 385l20 3 13 15" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+  <path d="M270 470l-12 24 18 19-11 22 16 20" stroke="#6a8491" stroke-width="5" opacity=".28"/>
+  <path d="M270 467l-12 24 18 19-11 22 16 20" stroke="#fff" stroke-width="1.8" opacity=".72"/>
+ </g>
+ <!-- Glacier moraine bands and icefall terraces. -->
+ <g fill="none" stroke-linecap="round">
+  <path d="M545 210C580 255 550 292 590 330S615 410 590 455 630 540 605 590" stroke="#7896a4" stroke-width="17" opacity=".18"/>
+  <path d="M545 210C580 255 550 292 590 330S615 410 590 455 630 540 605 590" stroke="#fff" stroke-width="2.5" opacity=".55"/>
+  <path d="M557 210C592 255 562 292 602 330S627 410 602 455 642 540 617 590" stroke="#91b1be" stroke-width="2" opacity=".7"/>
+  <path d="M825 395l40-19 26 9 37-26 30 7 38-25" stroke="#fff" stroke-width="5" opacity=".45"/>
+  <path d="M820 410l45-20 26 10 37-26 30 8 38-25" stroke="#6f8997" stroke-width="2" opacity=".45"/>
+ </g>
+ <!-- Wind streaks, snow drifts and subtle exposed blue ice. -->
+ <g fill="none" stroke-linecap="round" opacity=".28">
+  <path d="M110 365q65-22 130-4t128-8M170 390q75-19 145-2t110-5M690 365q75-24 145-5t125-8M760 390q70-18 135-2t115-6" stroke="#fff" stroke-width="3"/>
+  <path d="M120 575q75-18 145 0t132-7M430 535q68-20 130-1t122-8M790 545q72-18 140 0t112-7" stroke="#6d8795" stroke-width="4"/>
+ </g>
+
+</g>
 <path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="#010910" opacity=".7" filter="url(#landShadow)" transform="translate(0 20)"/>
 <path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="url(#land)" stroke="#f5faf8" stroke-width="5"/>
 <g clip-path="url(#continent)">
