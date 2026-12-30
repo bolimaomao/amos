@@ -4101,7 +4101,7 @@ function downloadAMOSDocumentaryData(){
   link.href=url;link.download="amos-frozen-bastion-campaign-v1.json";
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast("已导出真实战役数据："+data.units.length+" 个单位 / "+data.events.length+" 条战役事件 / "+data.battle_events.length+" 条单位状态事件");
+  toast("已导出真实战役数据："+data.units.length+" 个单位 / "+data.events.length+" 条战役事件 / "+data.battle_events.length+" 条单位状态事件 / "+(data.world_events||[]).length+" 条设施变化 / "+(data.audio_cues||[]).length+" 条音效提示");
  }catch(error){
   console.error("AMOS documentary export failed:",error);
   toast("纪录片数据导出失败，请检查控制台");
