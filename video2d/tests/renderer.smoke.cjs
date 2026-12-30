@@ -119,17 +119,23 @@ const http = require('http');
       if (cutawayMapping.depot !== 'depot' || cutawayMapping.factory !== 'factory' || cutawayMapping.airbase !== 'airbase')
         failures.push(vp.name + ' facility cutaway identity mapping failed: ' + JSON.stringify(cutawayMapping));
       const cutawayCoverage = await page.evaluate(() => window.__amosCutawayCoverageProbe());
-      const depotEvent = cutawayCoverage.find(item => item.scene === 'depot');
-      if (!depotEvent) failures.push(vp.name + ' no authoritative AMOS ammunition-depot event is connected to a local cutaway');
-      else {
+      for (const scene of ['depot', 'factory', 'airbase']) {
+        const sceneEvent = cutawayCoverage.find(item => item.scene === scene);
+        if (!sceneEvent) {
+          failures.push(vp.name + ' no authoritative AMOS ' + scene + ' event is connected to a local cutaway');
+          continue;
+        }
         const phases = await page.evaluate(time => [
           window.__amosCutawayProbe(time + 0.10)?.phase,
           window.__amosCutawayProbe(time + 0.60)?.phase,
           window.__amosCutawayProbe(time + 1.05)?.phase
-        ], depotEvent.time);
+        ], sceneEvent.time);
         if (phases.join(',') !== 'exterior,interior,status')
-          failures.push(vp.name + ' facility cutaway phase sequence is incorrect: ' + JSON.stringify(phases));
+          failures.push(vp.name + ' ' + scene + ' cutaway phase sequence is incorrect: ' + JSON.stringify(phases));
       }
+      const terminalCutaway = await page.evaluate(() => window.__amosCutawayProbe(210));
+      if (terminalCutaway)
+        failures.push(vp.name + ' D+210 closing hold is obscured by a facility cutaway: ' + JSON.stringify(terminalCutaway));
       const perfProbe = await page.evaluate(() => {
         window.__amosPerfReset();
         window.__amosSetTime(42.5);
