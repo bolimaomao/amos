@@ -2,26 +2,39 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://amos.example/schema/campaign-v1.json",
   "title": "AMOS Campaign Export v1",
-  "description": "Neutral interchange contract for factual campaign data exported by AMOS. This schema does not invent scenario data.",
+  "description": "Factual interchange format exported from the live AMOS deterministic campaign simulation.",
   "type": "object",
-  "required": ["schema_version", "campaign", "timeline", "events", "units"],
+  "required": ["schema_version", "source", "campaign", "timeline", "events", "units", "facilities", "defenses", "routes"],
   "properties": {
     "schema_version": { "const": "amos.campaign.v1" },
+    "source": {
+      "type": "object",
+      "required": ["system", "exporter", "exported_at", "clock"],
+      "properties": {
+        "system": { "type": "string" },
+        "exporter": { "type": "string" },
+        "exported_at": { "type": "string", "format": "date-time" },
+        "clock": { "type": "string" },
+        "sampling": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "campaign": {
       "type": "object",
-      "required": ["id", "title", "time_unit"],
+      "required": ["id", "title", "time_unit", "start_time", "end_time", "map"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
-        "time_unit": { "enum": ["hour", "day", "tick"] },
-        "start_time": { "type": ["string", "number"] },
-        "end_time": { "type": ["string", "number"] },
+        "time_unit": { "const": "day" },
+        "start_time": { "type": "number" },
+        "end_time": { "type": "number" },
         "map": {
           "type": "object",
+          "required": ["width", "height", "coordinate_system"],
           "properties": {
             "width": { "type": "number", "exclusiveMinimum": 0 },
             "height": { "type": "number", "exclusiveMinimum": 0 },
-            "background_asset": { "type": "string" },
+            "background_asset": { "type": ["string", "null"] },
             "coordinate_system": { "type": "string" }
           },
           "additionalProperties": false
@@ -31,11 +44,12 @@
     },
     "timeline": {
       "type": "array",
+      "minItems": 2,
       "items": {
         "type": "object",
-        "required": ["time"],
+        "required": ["time", "label"],
         "properties": {
-          "time": { "type": ["number", "string"] },
+          "time": { "type": "number" },
           "label": { "type": "string" },
           "chapter_id": { "type": "string" }
         },
@@ -46,22 +60,20 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "time", "type", "title"],
+        "required": ["id", "time", "type", "title", "source_ref"],
         "properties": {
           "id": { "type": "string" },
-          "time": { "type": ["number", "string"] },
-          "type": { "type": "string" },
+          "time": { "type": "number" },
+          "type": { "enum": ["chapter", "operation"] },
           "title": { "type": "string" },
           "description": { "type": "string" },
-          "location": {
-            "type": "object",
-            "required": ["x", "y"],
-            "properties": {
-              "x": { "type": "number" },
-              "y": { "type": "number" }
-            },
-            "additionalProperties": false
-          },
+          "chapter_name": { "type": "string" },
+          "area": { "type": "string" },
+          "forces": { "type": "string" },
+          "cause": { "type": "string" },
+          "action": { "type": "string" },
+          "result": { "type": "string" },
+          "effect": { "type": "string" },
           "source_ref": { "type": "string" }
         },
         "additionalProperties": false
@@ -71,23 +83,51 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "faction", "unit_type", "states"],
+        "required": ["id", "name", "faction", "unit_type", "states", "source_ref"],
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
           "faction": { "type": "string" },
           "unit_type": { "type": "string" },
+          "branch": { "type": "string" },
+          "role": { "type": "string" },
+          "formation_id": { "type": "string" },
+          "reserve": { "type": "boolean" },
+          "insertion": { "type": ["string", "null"] },
+          "facility": { "type": ["string", "null"] },
+          "start": { "$ref": "#/$defs/point" },
+          "planned_end": { "$ref": "#/$defs/point" },
+          "movement": {
+            "type": "object",
+            "required": ["start", "end", "nominal_speed", "route"],
+            "properties": {
+              "start": { "type": "number" },
+              "end": { "type": "number" },
+              "nominal_speed": { "type": "number" },
+              "route": { "type": "array", "items": { "$ref": "#/$defs/point" } }
+            },
+            "additionalProperties": false
+          },
           "states": {
             "type": "array",
+            "minItems": 2,
             "items": {
               "type": "object",
-              "required": ["time", "x", "y", "status"],
+              "required": ["time", "x", "y", "status", "visible", "dead", "strength"],
               "properties": {
-                "time": { "type": ["number", "string"] },
+                "time": { "type": "number" },
                 "x": { "type": "number" },
                 "y": { "type": "number" },
                 "status": { "type": "string" },
-                "strength": { "type": "number", "minimum": 0, "maximum": 1 }
+                "visible": { "type": "boolean" },
+                "dead": { "type": "boolean" },
+                "surrendered": { "type": "boolean" },
+                "escaped": { "type": "boolean" },
+                "suppressed": { "type": "boolean" },
+                "combat": { "type": "boolean" },
+                "moving": { "type": "boolean" },
+                "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+                "personnel_loss": { "type": "number", "minimum": 0, "maximum": 100 }
               },
               "additionalProperties": false
             }
@@ -101,16 +141,97 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "title", "start_time", "end_time"],
+        "required": ["id", "time", "title", "description", "source_ref"],
         "properties": {
           "id": { "type": "string" },
+          "time": { "type": "number" },
           "title": { "type": "string" },
-          "start_time": { "type": ["number", "string"] },
-          "end_time": { "type": ["number", "string"] },
-          "narration": { "type": "string" }
+          "description": { "type": "string" },
+          "chapter_name": { "type": "string" },
+          "source_ref": { "type": "string" }
         },
         "additionalProperties": false
       }
+    },
+    "facilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "x", "y", "states", "source_ref"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "level": { "type": ["string", "null"] },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "description": { "type": "string" },
+          "campaign": { "type": ["object", "null"] },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["time", "status"],
+              "properties": { "time": { "type": "number" }, "status": { "type": "string" } },
+              "additionalProperties": false
+            }
+          },
+          "source_ref": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "defenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "start", "end", "points", "source_ref"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "type": "string" },
+          "start": { "type": "number" },
+          "end": { "type": "number" },
+          "points": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+          "source_ref": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "owner", "start", "end", "points", "source_ref"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "owner": { "type": "string" },
+          "start": { "type": "number" },
+          "end": { "type": "number" },
+          "points": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+          "source_ref": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["start", "end", "name"],
+        "properties": { "start": { "type": "number" }, "end": { "type": "number" }, "name": { "type": "string" } },
+        "additionalProperties": false
+      }
+    },
+    "operations": { "type": "array", "items": { "$ref": "#/properties/events/items" } }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
