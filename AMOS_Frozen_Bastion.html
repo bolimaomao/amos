@@ -3939,7 +3939,7 @@ function exportAMOSDocumentaryData(){
  }));
  const operationsOut=campaignOperations.map((o,i)=>({
   id:"operation-"+String(i+1).padStart(3,"0"),
-  time:Number(o.day),
+  time:Number(campaignDayFromLegacy(o.day).toFixed(3)),
   title:o.title,
   description:[o.cause,o.action,o.result,o.effect].filter(Boolean).join(" "),
   area:o.area,
@@ -4040,7 +4040,7 @@ function exportAMOSDocumentaryData(){
     background_asset:null}},
   timeline,events,units:unitData,chapters:chaptersOut,
   facilities:facilityData,defenses:defenseData,routes:routeData,
-  phases:campaignPhases.map(p=>({start:p.from,end:p.to,name:p.name})),
+  phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
  };
  const invalidUnit=result.units.find(u=>u.states.length!==sampleTimes.length||
