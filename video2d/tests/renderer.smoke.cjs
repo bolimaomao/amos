@@ -63,6 +63,9 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const shotPlan = await page.evaluate(() => window.__amosGetShotPlan());
+      if (shotPlan.length < 5 || !shotPlan.some(shot => shot.kind === 'combat') || !shotPlan.some(shot => shot.kind === 'aftermath'))
+        failures.push(vp.name + ' chapter-driven cinematic shot plan is incomplete');
       await page.waitForFunction(() => {
         const img = window.__terrainImage;
         return img && img.complete && img.naturalWidth === 1200;
