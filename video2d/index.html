@@ -362,12 +362,19 @@ function draw(){
  if(layer.labels){ctx.fillStyle='#a8bdce';ctx.font=(11/sc)+'px Arial';ctx.fillText('ANTARCTIC OPERATIONAL THEATER · '+(data.timeline[position]?.label||''),24,28)}
  ctx.restore();
  if(layer.events){
-  const active=(data.events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001);
+  const active=[
+   ...(data.events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001).map(e=>({title:e.title,description:e.description||e.type,kind:'campaign'})),
+   ...(data.world_events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001).map(e=>({title:e.facility_name,description:e.label,kind:'facility'})),
+   ...(data.battle_events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001).map(e=>({title:e.unit_name,description:e.label,kind:'unit'}))
+  ];
   if(active.length){
-   const lines=active.slice(0,2),bw=Math.min(w-28,Math.max(220,...lines.map(e=>ctx.measureText(e.title).width+34))),bh=lines.length*24+16,bx=w-bw-14,by=14;
-   ctx.fillStyle='#0b1722eF';ctx.strokeStyle='#e4bd6a';ctx.lineWidth=1;ctx.fillRect(bx,by,bw,bh);ctx.strokeRect(bx,by,bw,bh);
-   ctx.fillStyle='#e4bd6a';ctx.font='bold 10px Arial,"Microsoft YaHei"';ctx.fillText('战役事件 / CAMPAIGN EVENT',bx+10,by+14);
-   ctx.fillStyle='#e6edf2';ctx.font='12px Arial,"Microsoft YaHei"';lines.forEach((e,i)=>ctx.fillText(e.title,bx+10,by+32+i*18));
+   const primary=active[0],secondary=active[1],bw=Math.min(w-36,Math.max(360,ctx.measureText(primary.title||'').width+80)),bh=secondary?66:56,bx=(w-bw)/2,by=h-bh-38;
+   ctx.fillStyle='rgba(5,12,18,.88)';ctx.strokeStyle=primary.kind==='facility'?'#e9c56c':'#6c91a6';ctx.lineWidth=1;
+   ctx.fillRect(bx,by,bw,bh);ctx.strokeRect(bx,by,bw,bh);
+   ctx.fillStyle='#e9c56c';ctx.font='bold 10px Arial,"Microsoft YaHei"';ctx.fillText(primary.kind==='facility'?'设施态势 / FACILITY STATUS':primary.kind==='unit'?'战场动态 / BATTLEFIELD':'战役纪事 / CAMPAIGN',bx+16,by+16);
+   ctx.fillStyle='#f0f4f5';ctx.font='bold 14px Arial,"Microsoft YaHei"';ctx.fillText(primary.title||'战役事件',bx+16,by+35,bw-32);
+   ctx.fillStyle='#aebfca';ctx.font='11px Arial,"Microsoft YaHei"';ctx.fillText(primary.description||'',bx+16,by+51,bw-32);
+   if(secondary){ctx.fillStyle='#91a7b4';ctx.font='10px Arial,"Microsoft YaHei"';ctx.fillText((secondary.title||'')+' · '+(secondary.description||''),bx+16,by+62,bw-32)}
   }
  }
  ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
