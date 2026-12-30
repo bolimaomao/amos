@@ -1,15 +1,32 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
 
 (async () => {
+  // Serve assets and pages from one origin. file:// assigns local SVG images
+  // an opaque origin and taints Canvas, blocking later video-frame capture.
+  const root = path.resolve('.');
+  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
+  const server = http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const file = path.resolve(root, '.' + pathname);
+    if (!file.startsWith(root + path.sep) && file !== root) { res.writeHead(403); return res.end('Forbidden'); }
+    fs.readFile(file, (err, bytes) => {
+      if (err) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+      res.end(bytes);
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({ headless: true });
   const failures = [];
   try {
     // Exercise the real AMOS exporter first; the workbench must consume its output unchanged.
     const source = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     source.on('pageerror', e => failures.push('AMOS PAGE: ' + e.message));
-    await source.goto('file://' + path.resolve('AMOS_Frozen_Bastion.html'), { waitUntil: 'load' });
+    await source.goto(baseUrl + '/AMOS_Frozen_Bastion.html', { waitUntil: 'load' });
     const downloadPromise = source.waitForEvent('download');
     await source.locator('#exportCampaignBtn').click();
     const download = await downloadPromise;
@@ -30,7 +47,7 @@ const path = require('path');
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
       page.on('pageerror', e => failures.push(vp.name + ' PAGE: ' + e.message));
       page.on('console', m => { if (m.type() === 'error') failures.push(vp.name + ' CONSOLE: ' + m.text()); });
-      await page.goto('file://' + path.resolve('video2d/index.html'), { waitUntil: 'load' });
+      await page.goto(baseUrl + '/video2d/index.html', { waitUntil: 'load' });
       await page.locator('#fileInput').setInputFiles({
         name: 'amos-frozen-bastion-campaign-v1.json',
         mimeType: 'application/json',
@@ -65,5 +82,6 @@ const path = require('path');
     process.stdout.write('PASS: real AMOS export -> JSON -> 2D workbench import, facility control timeline, full D+210 scrub, canvas drawing, desktop and mobile layouts.\n');
   } finally {
     await browser.close();
+    await new Promise(resolve => server.close(resolve));
   }
 })().catch(e => { console.error(e); process.exit(1); });
