@@ -74,7 +74,9 @@ const http = require('http');
       failures.push('source-backed visual cue export missing or malformed');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
-    const operationCount = campaign.events.filter(e => e.type === 'operation').length;
+    const operations = campaign.events.filter(e => e.type === 'operation').sort((a, b) => a.time - b.time);
+    const operationCount = operations.length;
+    const firstOperationTime = Number(operations[0]?.time);
     if (operationCount < 15 || !campaign.events.some(e => e.type === 'chapter'))
       failures.push('campaign narrative source material is incomplete');
 
@@ -99,10 +101,10 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
-      const storyCheck = await page.evaluate(() => {
-        window.__amosSetTime(4.1);
+      const storyCheck = await page.evaluate(time => {
+        window.__amosSetTime(time + 0.0001);
         return window.__amosStoryProbe();
-      });
+      }, firstOperationTime);
       if (storyCheck.operations < operationCount || storyCheck.beats < operationCount * 4)
         failures.push(vp.name + ' structured story beats do not cover all AMOS operations: ' + JSON.stringify(storyCheck));
       if (!storyCheck.current || storyCheck.current.kind !== 'operation' || !storyCheck.current.text || storyCheck.current.label !== '背景与起因')
