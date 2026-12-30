@@ -537,7 +537,8 @@ function draw(){
  __amosDrawPerf.count++;
  __amosDrawPerf.totalMs+=elapsed;
  __amosDrawPerf.maxMs=Math.max(__amosDrawPerf.maxMs,elapsed);
- __amosDrawPerf.lastMs=elapsed;\n if(__amosDrawPerf.samples.length<5000)__amosDrawPerf.samples.push(elapsed);
+ __amosDrawPerf.lastMs=elapsed;
+ if(__amosDrawPerf.samples.length<5000)__amosDrawPerf.samples.push(elapsed);
 }
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
