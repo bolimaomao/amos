@@ -49,7 +49,7 @@
   <path d="M825 395l40-19 26 9 37-26 30 7 38-25" stroke="#fff" stroke-width="5" opacity=".45"/>
   <path d="M820 410l45-20 26 10 37-26 30 8 38-25" stroke="#6f8997" stroke-width="2" opacity=".45"/>
  </g>
- <!-- Wind streaks, snow drifts and subtle exposed blue ice. -->
+ <!-- Wind-scoured snow ribs: streaks, drifts and subtle exposed blue ice. -->
  <g fill="none" stroke-linecap="round" opacity=".28">
   <path d="M110 365q65-22 130-4t128-8M170 390q75-19 145-2t110-5M690 365q75-24 145-5t125-8M760 390q70-18 135-2t115-6" stroke="#fff" stroke-width="3"/>
   <path d="M120 575q75-18 145 0t132-7M430 535q68-20 130-1t122-8M790 545q72-18 140 0t112-7" stroke="#6d8795" stroke-width="4"/>
@@ -90,6 +90,7 @@
  <rect x="50" y="60" width="1120" height="690" fill="url(#iceCracks)" opacity=".48"/>
  <g fill="none" stroke="#fff" stroke-width="2" opacity=".4"><path d="M140 340Q260 300 355 345T560 360T760 330T1020 350"/><path d="M120 620Q260 580 390 620T650 630T910 610T1120 625"/><path d="M340 70Q390 190 360 300T420 510T390 730"/><path d="M930 70Q890 180 940 290T900 490T960 720"/></g>
  <g fill="#fff" opacity=".28"><path d="M90 290l115-58-42 88z"/><path d="M430 380l95-65-30 98z"/><path d="M880 275l120-65-55 105z"/><path d="M675 620l110-78-40 112z"/></g>
+
 </g>
 <path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="none" stroke="#f6fbf8" stroke-width="4" opacity=".85"/>
 <g fill="#f4fbfb" opacity=".72"><circle cx="180" cy="130" r="3"/><circle cx="365" cy="90" r="2"/><circle cx="730" cy="115" r="3"/><circle cx="1010" cy="155" r="2"/><circle cx="1060" cy="560" r="3"/><circle cx="520" cy="675" r="2"/></g>
