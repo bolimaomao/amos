@@ -19,12 +19,14 @@ const required = [
   'video2d/assets/antarctic-terrain-sample.svg',
   'video2d/render/render-campaign.cjs',
   'video2d/render/benchmark-renderer.cjs',
+  'video2d/render/run-diagnostics.cjs',
   'video2d/render/produce-documentary.cjs',
   'video2d/tests/renderer.smoke.cjs',
   'video2d/setup-windows.bat',
   'video2d/preview-windows.bat',
   'video2d/render-windows.bat',
   'video2d/benchmark-renderer-windows.bat',
+  'video2d/run-diagnostics-windows.bat',
   'video2d/produce-documentary-windows.bat'
 ];
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)));
