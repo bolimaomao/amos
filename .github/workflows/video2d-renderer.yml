@@ -55,14 +55,18 @@ jobs:
             AMOS_DIAGNOSTIC_SUMMARY.txt
             video2d/output/amos-frozen-bastion-campaign-v1.json
           if-no-files-found: error
-      - name: Build complete Windows diagnostic package
-        run: git archive --format=zip --output=amos-2d-diagnostic-package.zip HEAD
+      - name: Assemble complete Windows diagnostic package
+        run: |
+          mkdir -p dist/amos-2d-diagnostic-package
+          git archive HEAD | tar -x -C dist/amos-2d-diagnostic-package
       - name: Upload complete Windows diagnostic package
         uses: actions/upload-artifact@v4
         with:
           name: amos-2d-diagnostic-package
-          path: amos-2d-diagnostic-package.zip
+          path: dist/amos-2d-diagnostic-package/
           if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
       - name: Render 4K campaign sample
         run: node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-4k-smoke.mp4 5
       - name: Upload 4K sample artifact
