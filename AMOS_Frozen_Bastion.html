@@ -4030,6 +4030,21 @@ function exportAMOSDocumentaryData(){
   points:r.pts.map(p=>({x:p[0],y:p[1]})),
   source_ref:"AMOS.routes["+i+"]"
  }));
+ const battleEventsOut=[];
+ unitData.forEach(u=>{
+  for(let i=1;i<u.states.length;i++){
+   const prev=u.states[i-1],curr=u.states[i],emit=(type,label)=>{
+    battleEventsOut.push({id:"battle-"+u.id+"-"+type+"-"+i,type,time:curr.time,unit_id:u.id,unit_name:u.name,faction:u.faction,x:curr.x,y:curr.y,label,authority:"amos_simulation_state",source_ref:"AMOS.units."+u.id+".states["+i+"]"});
+   };
+   if(!prev.combat&&curr.combat)emit("unit_combat_started",u.name+"进入交战状态");
+   if(!prev.moving&&curr.moving)emit("unit_movement_started",u.name+"开始机动");
+   if(!prev.suppressed&&curr.suppressed)emit("unit_suppressed",u.name+"受到压制");
+   if(!prev.dead&&curr.dead)emit("unit_destroyed",u.name+"被记录为阵亡");
+   if(!prev.surrendered&&curr.surrendered)emit("unit_surrendered",u.name+"投降");
+   if(!prev.escaped&&curr.escaped)emit("unit_escaped",u.name+"突围/脱离战场");
+  }
+ });
+ battleEventsOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
  const visualCuesOut=[
   {id:"visual-impact-radar",kind:"impact",start:Number(campaignDayFromLegacy(16).toFixed(3)),end:Number(campaignDayFromLegacy(18).toFixed(3)),x:505,y:92,label:"雷达压制演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(505,92)"},
   {id:"visual-impact-airfield",kind:"impact",start:Number(campaignDayFromLegacy(22).toFixed(3)),end:Number(campaignDayFromLegacy(25).toFixed(3)),x:315,y:465,label:"机场空袭演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(315,465)"},
@@ -4044,7 +4059,7 @@ function exportAMOSDocumentaryData(){
    time_unit:"day",start_time:1,end_time:210,
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
     background_asset:null}},
-  timeline,events,units:unitData,chapters:chaptersOut,visual_cues:visualCuesOut,
+  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,visual_cues:visualCuesOut,
   facilities:facilityData,defenses:defenseData,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
