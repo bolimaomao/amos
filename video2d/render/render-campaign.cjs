@@ -171,7 +171,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
 
   writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), duration, tempWav);
   await new Promise((resolve, reject) => {
-    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-r','30','-shortest','-movflags','+faststart',outputPath], { stdio:'inherit' });
+    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath], { stdio:'inherit' });
     ff.on('error', reject);
     ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
   });
