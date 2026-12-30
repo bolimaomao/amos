@@ -37,6 +37,9 @@ const http = require('http');
     const exportPath = await download.path();
     const campaign = JSON.parse(fs.readFileSync(exportPath, 'utf8'));
     if (campaign.schema_version !== 'amos.campaign.v1') failures.push('AMOS export schema version mismatch');
+    if (!Array.isArray(campaign.battle_events) || campaign.battle_events.length < 10 ||
+        campaign.battle_events.some(e => e.authority !== 'amos_simulation_state' || !Number.isFinite(e.time) || !Number.isFinite(e.x) || !Number.isFinite(e.y)))
+      failures.push('authoritative battle-state events missing or malformed');
     if (!Array.isArray(campaign.visual_cues) || campaign.visual_cues.length < 5 ||
         campaign.visual_cues.some(c => c.authority !== 'amos_presentation_only' || !Number.isFinite(c.x) || !Number.isFinite(c.y)))
       failures.push('source-backed visual cue export missing or malformed');
