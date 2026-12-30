@@ -234,6 +234,22 @@
         "additionalProperties": false
       }
     },
+    "audio_cues": {
+      "type": "array",
+      "description": "Source-backed presentation sound cues from AMOS playback logic; not physical weapon or impact telemetry.",
+      "items": {
+        "type": "object",
+        "required": ["id", "time", "cue", "authority", "source_ref"],
+        "properties": {
+          "id": {"type": "string"},
+          "time": {"type": "number"},
+          "cue": {"enum": ["air", "impact", "artillery", "naval"]},
+          "authority": {"const": "amos_presentation_only"},
+          "source_ref": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
     "visual_cues": {
       "type": "array",
       "description": "Source-backed visual-only cues from AMOS presentation code; these are not authoritative damage or casualty events.",
