@@ -39,6 +39,12 @@ jobs:
         run: node video2d/tests/renderer.smoke.cjs
       - name: Render 4K campaign sample
         run: node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-4k-smoke.mp4 5
+      - name: Upload 4K sample artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: amos-4k-render-smoke
+          path: /tmp/amos-4k-smoke.mp4
+          if-no-files-found: error
       - name: Clean temporary campaign fixture
         if: always()
         run: rm -f video2d/tests/.campaign-smoke.json
