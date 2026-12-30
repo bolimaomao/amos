@@ -48,7 +48,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 <label class="layer">地名与标注 <input type="checkbox" checked data-layer="labels"></label></div>
 <div class="section"><div class="section-title">镜头预设</div><button class="preset" data-camera="overview">全局战略态势</button><button class="preset" data-camera="center">战区中心</button><button class="preset" data-camera="event">当前交战区域</button></div>
 <div class="section"><div class="section-title">导入状态</div><div class="empty" id="importState">尚未导入战役数据。当前不显示任何虚构部队或战斗。</div></div></aside>
-<section id="stage"><canvas id="canvas"></canvas><div class="stage-tools"><button id="zoomIn">放大</button><button id="zoomOut">缩小</button><button id="reset">重置视图</button><button id="autoCamera" aria-pressed="false">自动镜头：关</button><button id="mobileLayers">图层</button><button id="mobileInfo">事件</button></div><div class="overlay" id="emptyOverlay"><div class="overlay-card"><strong>等待导入 AMOS 战役数据</strong><p>这里将独立绘制真实战役地图、部队、行动路线与事件。<br>不会录制原始 HTML，也不会自行编造战役进程。</p></div></div><div class="stage-label" id="stageLabel">AMOS 2D · STRATEGIC VIEW · 3840 × 2160 OUTPUT TARGET</div></section>
+<section id="stage"><canvas id="canvas"></canvas><div class="stage-tools"><button id="zoomIn">放大</button><button id="zoomOut">缩小</button><button id="reset">重置视图</button><button id="autoCamera" aria-pressed="true">自动镜头：开</button><button id="mobileLayers">图层</button><button id="mobileInfo">事件</button></div><div class="overlay" id="emptyOverlay"><div class="overlay-card"><strong>等待导入 AMOS 战役数据</strong><p>这里将独立绘制真实战役地图、部队、行动路线与事件。<br>不会录制原始 HTML，也不会自行编造战役进程。</p></div></div><div class="stage-label" id="stageLabel">AMOS 2D · STRATEGIC VIEW · 3840 × 2160 OUTPUT TARGET</div></section>
 <aside class="panel right" id="rightPanel"><h3>战役事件 / EVENTS</h3><div class="section"><div class="section-title" id="eventCount">尚无事件</div><div id="events"><div class="empty">导入数据后显示真实战役事件。</div></div></div><div class="section"><div class="section-title">项目参数</div><div class="layer"><span>制作范围</span><b>完整战役</b></div><div class="layer"><span>画面目标</span><b>4K UHD</b></div><div class="layer"><span>叙事风格</span><b>电影化</b></div><div class="layer"><span>3D 资产</span><b>暂不依赖</b></div></div></aside>
 </main>
 <footer id="timeline"><div class="controls"><button id="play" disabled>播放</button><button id="prev" disabled>◀</button><button id="next" disabled>▶</button><span class="time-label" id="timeLabel">等待数据</span><input id="range" type="range" min="0" max="0" value="0" disabled><button id="end" disabled>终点</button></div><div class="chapters" id="chapters"><span class="muted" style="font-size:10px">等待导入战役章节</span></div><div class="timeline-note" id="timelineNote">M2：真实地图、单位、设施、阵地与行动路线 2D 渲染。</div></footer>
@@ -58,7 +58,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 if(new URLSearchParams(location.search).has('render'))document.body.classList.add('render-mode');
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
 const terrainImage=new Image();window.__terrainImage=terrainImage;terrainImage.src='assets/antarctic-terrain-sample.svg';terrainImage.onload=()=>draw();
-let data=null,position=0,playing=false,autoCamera=false,renderTimeOverride=null,playbackTime=1,shotPlan=[],storyPlan=[],zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,weather:true,units:true,routes:true,events:true,sites:true,labels:true};
+let data=null,position=0,playing=false,autoCamera=true,renderTimeOverride=null,playbackTime=1,shotPlan=[],storyPlan=[],zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,weather:true,units:true,routes:true,events:true,sites:true,labels:true};
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function lerp(a,b,t){return a+(b-a)*t}
 function stateAt(unit,time){
@@ -545,39 +545,55 @@ window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__a
 
 function buildShotPlan(campaign){
  const chapters=(campaign.chapters||[]).slice().sort((a,b)=>a.time-b.time);
- if(!chapters.length)return [{time:1,kind:'establishing',zoom:1,title:'战役全景'}];
+ const campaignStart=Number(campaign.campaign?.start_time||1);
+ const campaignEnd=Number(campaign.campaign?.end_time||210);
+ if(!chapters.length)return [{time:campaignStart,kind:'establishing',zoom:1,title:'战役全景'}];
  const shots=[];
  chapters.forEach((chapter,index)=>{
-  const next=chapters[index+1]?.time??campaign.campaign.end_time??210;
+  const next=chapters[index+1]?.time??campaignEnd;
   const related=(campaign.events||[]).filter(e=>e.time>=chapter.time&&e.time<next);
   const text=[chapter.title,chapter.chapter_name,chapter.description,...related.map(e=>e.title+' '+(e.description||''))].join(' ');
-  const last=index===chapters.length-1||chapter.time>=190;
+  const last=index===chapters.length-1||chapter.time>=campaignEnd-20;
   const combat=/空袭|炮击|爆炸|登陆|交战|决战|突击|争夺|突破|反攻|合围|攻坚|火力|强攻/.test(text);
   const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署/.test(text);
   const kind=last?'aftermath':index===0?'establishing':combat?'combat':maneuver?'maneuver':'overview';
-  shots.push({time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02,title:chapter.title});
-  const candidates=[
-   ...(campaign.battle_events||[]).filter(e=>e.time>chapter.time+.25&&e.time<next&&['unit_combat_started','unit_destroyed','unit_surrendered','unit_escaped'].includes(e.type)).map(e=>({...e,focus_kind:'unit'})),
-   ...(campaign.world_events||[]).filter(e=>e.time>chapter.time+.25&&e.time<next).map(e=>({...e,focus_kind:'facility'}))
-  ].sort((a,b)=>a.time-b.time||
-   ((a.type==='facility_control_changed'?0:a.type==='unit_destroyed'||a.type==='unit_surrendered'?1:2)-
-    (b.type==='facility_control_changed'?0:b.type==='unit_destroyed'||b.type==='unit_surrendered'?1:2)));
-  const cue=candidates[0];
-  if(cue){
-   const focusKind=cue.focus_kind;
-   const cueKind=focusKind==='facility'?'facility':
-    (cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped'?'aftermath':'combat');
-   shots.push({
-    time:Number(cue.time),end:Math.min(next,Number(cue.time)+1.8),kind:cueKind,
-    zoom:focusKind==='facility'?1.42:cueKind==='aftermath'?1.72:1.55,
-    title:cue.label||cue.unit_name||cue.facility_name,
-    focusUnitId:focusKind==='unit'?cue.unit_id:undefined,
-    focusFacilityId:focusKind==='facility'?cue.facility_id:undefined,
-    focusX:Number(cue.x),focusY:Number(cue.y)
-   });
-  }
+  shots.push({time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02,title:chapter.title,source:'amos_chapter'});
  });
- return shots.sort((a,b)=>a.time-b.time||(Number(!!(a.focusUnitId||a.focusFacilityId))-Number(!!(b.focusUnitId||b.focusFacilityId))));
+ // Use every meaningful authoritative transition, not just the first event in each chapter.
+ // The minimum spacing prevents a dense cluster of state changes from creating rapid camera cuts.
+ const candidates=[
+  ...(campaign.battle_events||[])
+   .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y))&&
+    ['unit_combat_started','unit_destroyed','unit_surrendered','unit_escaped'].includes(e.type))
+   .map(e=>({...e,focus_kind:'unit'})),
+  ...(campaign.world_events||[])
+   .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y)))
+   .map(e=>({...e,focus_kind:'facility'}))
+ ].sort((a,b)=>a.time-b.time||
+  ((a.type==='facility_control_changed'?0:a.type==='unit_destroyed'||a.type==='unit_surrendered'?1:2)-
+   (b.type==='facility_control_changed'?0:b.type==='unit_destroyed'||b.type==='unit_surrendered'?1:2)));
+ let lastEventShot=-Infinity;
+ for(const cue of candidates){
+  const time=Number(cue.time);
+  if(time<campaignStart||time>=campaignEnd-.05||time-lastEventShot<.85)continue;
+  const focusKind=cue.focus_kind;
+  const terminal=cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped'||
+   cue.owner==='destroyed'||/destroy|摧毁|摧毀|失守|毁坏|损毁|严重受损/i.test(String(cue.status||''));
+  const cueKind=focusKind==='facility'?(terminal?'aftermath':'facility'):
+   (terminal?'aftermath':'combat');
+  const title=cue.label||cue.unit_name||cue.facility_name||'战场状态变化';
+  shots.push({
+   time,end:Math.min(campaignEnd,time+1.8),kind:cueKind,
+   zoom:focusKind==='facility'?(terminal?1.62:1.46):(terminal?1.68:1.55),
+   title,source:focusKind==='facility'?'amos_facility_state':'amos_simulation_state',
+   focusUnitId:focusKind==='unit'?cue.unit_id:undefined,
+   focusFacilityId:focusKind==='facility'?cue.facility_id:undefined,
+   focusX:Number(cue.x),focusY:Number(cue.y)
+  });
+  lastEventShot=time;
+ }
+ return shots.sort((a,b)=>a.time-b.time||
+  (Number(!!(a.focusUnitId||a.focusFacilityId))-Number(!!(b.focusUnitId||b.focusFacilityId))));
 }
 function shotAt(time){
  let shot=shotPlan[0]||{kind:'overview',zoom:1};
@@ -634,7 +650,7 @@ function updateAutoCamera(smoothing=1){
  zoom+=(target.zoom-zoom)*smoothing;
 }
 function validate(d){if(!d||d.schema_version!=='amos.campaign.v1')throw Error('数据版本不匹配：需要 amos.campaign.v1');for(const k of ['campaign','timeline','events','units'])if(!d[k])throw Error('缺少必要字段：'+k);for(const k of ['timeline','events','units'])if(!Array.isArray(d[k]))throw Error(k+' 必须是数组');if(!d.campaign.title||!d.campaign.map||!Number.isFinite(d.campaign.map.width)||!Number.isFinite(d.campaign.map.height))throw Error('战役名称或地图坐标信息缺失');if(d.units.some(u=>!Array.isArray(u.states)||!u.states.length))throw Error('存在没有状态时间序列的单位');if(d.timeline.some((t,i)=>i&&Number(t.time)<Number(d.timeline[i-1].time)))throw Error('时间轴顺序错误');}
-function load(d){validate(d);data=d;playing=false;renderTimeOverride=null;playbackTime=Number(d.campaign.start_time||1);last=0;shotPlan=buildShotPlan(d);storyPlan=buildStoryPlan(d);position=0;$('emptyOverlay').hidden=true;$('status').textContent='已载入：'+d.campaign.title;$('importState').textContent='战役：'+d.campaign.title+'；单位：'+d.units.length+'；战役事件：'+d.events.length+'；单位状态变化：'+(d.battle_events||[]).length+'；设施状态/控制权变化：'+(d.world_events||[]).length+'；音效提示：'+(d.audio_cues||[]).length+'；设施：'+(d.facilities||[]).length+'。';$('eventCount').textContent='战役事件 '+d.events.length+' / 单位状态变化 '+(d.battle_events||[]).length+' / 设施变化 '+(d.world_events||[]).length;$('events').innerHTML='';const panelEvents=[...d.events.map(e=>({...e,_title:e.title,_description:e.description||e.type})),...(d.world_events||[]).map(e=>({...e,_title:e.label,_description:e.status+' · '+e.owner}))].sort((a,b)=>a.time-b.time);panelEvents.slice(0,100).forEach(e=>{const n=document.createElement('div');n.className='event';const b=document.createElement('b');b.textContent=e._title+' · '+e.time;n.append(b,document.createTextNode(e._description));$('events').append(n)});$('range').max=Math.max(0,d.timeline.length-1);$('range').disabled=d.timeline.length<2;$('play').disabled=d.timeline.length<2;$('prev').disabled=false;$('next').disabled=false;$('end').disabled=false;renderTimeline();draw();$('timelineNote').textContent='真实战役地图与部队状态已载入；自动镜头已规划 '+shotPlan.length+' 个章节镜头。'}
+function load(d){validate(d);data=d;playing=false;renderTimeOverride=null;playbackTime=Number(d.campaign.start_time||1);last=0;shotPlan=buildShotPlan(d);storyPlan=buildStoryPlan(d);position=0;if(autoCamera)updateAutoCamera(1);$('emptyOverlay').hidden=true;$('status').textContent='已载入：'+d.campaign.title;$('importState').textContent='战役：'+d.campaign.title+'；单位：'+d.units.length+'；战役事件：'+d.events.length+'；单位状态变化：'+(d.battle_events||[]).length+'；设施状态/控制权变化：'+(d.world_events||[]).length+'；音效提示：'+(d.audio_cues||[]).length+'；设施：'+(d.facilities||[]).length+'。';$('eventCount').textContent='战役事件 '+d.events.length+' / 单位状态变化 '+(d.battle_events||[]).length+' / 设施变化 '+(d.world_events||[]).length;$('events').innerHTML='';const panelEvents=[...d.events.map(e=>({...e,_title:e.title,_description:e.description||e.type})),...(d.world_events||[]).map(e=>({...e,_title:e.label,_description:e.status+' · '+e.owner}))].sort((a,b)=>a.time-b.time);panelEvents.slice(0,100).forEach(e=>{const n=document.createElement('div');n.className='event';const b=document.createElement('b');b.textContent=e._title+' · '+e.time;n.append(b,document.createTextNode(e._description));$('events').append(n)});$('range').max=Math.max(0,d.timeline.length-1);$('range').disabled=d.timeline.length<2;$('play').disabled=d.timeline.length<2;$('prev').disabled=false;$('next').disabled=false;$('end').disabled=false;renderTimeline();draw();$('timelineNote').textContent='真实战役地图与部队状态已载入；自动镜头已规划 '+shotPlan.length+' 个章节镜头。'}
 function renderTimeline(){if(!data)return;const t=data.timeline[position];$('range').value=position;$('timeLabel').textContent=String(t?.label??t?.time??'时间点 '+position);$('chapters').innerHTML='';(data.chapters||[]).forEach(c=>{const s=document.createElement('span');s.className='chapter';s.textContent=c.title;s.classList.toggle('active',(t?.chapter_id||'').split(',').includes(c.id));$('chapters').append(s)});draw()}
 function step(n){if(!data)return;renderTimeOverride=null;position=Math.max(0,Math.min(data.timeline.length-1,position+n));if(autoCamera)updateAutoCamera(.35);renderTimeline();draw()}
 function tick(ts){
