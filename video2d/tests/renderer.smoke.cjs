@@ -134,6 +134,9 @@ const http = require('http');
       }
       for (let i = 0; i < 4; i++) await page.locator('#zoomIn').click();
       const localLabelCount = await page.evaluate(() => window.__amosLabelCount || 0);
+      if (vp.name === 'desktop') {
+        await page.screenshot({ path: '/tmp/amos-2d-local.png', fullPage: false });
+      }
       if (localLabelCount < 1 || localLabelCount > 35)
         failures.push(vp.name + ' local view label density is outside the expected range: ' + localLabelCount);
       await page.locator('#reset').click();
