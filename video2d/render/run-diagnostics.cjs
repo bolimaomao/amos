@@ -82,6 +82,7 @@ function run(command, args, options = {}) {
     'Campaign events: ' + campaign.events.length,
     'Canvas: ' + report.canvas.width + ' x ' + report.canvas.height,
     'WebGL renderer: ' + (report.browser?.webgl?.renderer || 'not reported'),
+    'GPU probe note: independent WebGL probe only; not a direct Canvas 2D hardware-acceleration measurement.',
     'Pure draw effective FPS: ' + report.pureDraw.effectiveFps,
     'Average draw time: ' + report.pureDraw.averageDrawMs + ' ms',
     'P95 draw time: ' + report.pureDraw.p95DrawMs + ' ms',
