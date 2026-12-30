@@ -46,7 +46,7 @@
 
 ## Windows 快捷启动
 
-- 双击 video2d/preview-windows.bat：自动启动本地预览服务并打开浏览器。预览期间保持命令窗口打开。
+- 首次使用先双击 video2d/setup-windows.bat：自动安装 Playwright 和 Chromium，并检查 FFmpeg。\n- 双击 video2d/preview-windows.bat：自动启动本地预览服务并打开浏览器。预览期间保持命令窗口打开。
 - 将 AMOS 导出的 campaign JSON 拖到 video2d/render-windows.bat：默认输出 300 秒 4K MP4；也可在命令行追加输出路径和时长。
 - 4K 渲染需要 Node.js、Playwright Chromium 和 FFmpeg；首次使用仍需按下方说明安装依赖。
 
