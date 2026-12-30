@@ -220,6 +220,9 @@ const http = require('http');
         if (!shotAudit.facilityFocuses.includes(facilityId))
           failures.push(vp.name + ' curated camera plan is missing facility focus ' + facilityId + ': ' + JSON.stringify(shotAudit.facilityFocuses));
       }
+      const finalShot = await page.evaluate(() => window.__amosShotAtProbe(210));
+      if (finalShot.title !== '敌军指挥部覆灭' || finalShot.source !== 'amos_chapter')
+        failures.push(vp.name + ' D+210 camera does not hold the final campaign chapter: ' + JSON.stringify(finalShot));
       await page.waitForFunction(() => {
         const img = window.__terrainImage;
         return img && img.complete && img.naturalWidth === 1200;
