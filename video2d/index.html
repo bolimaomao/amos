@@ -12,6 +12,10 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 #stage{position:relative;min-width:0;min-height:0;background:#09121a;overflow:hidden}#canvas{width:100%;height:100%;display:block}.stage-tools{position:absolute;left:14px;top:14px;display:flex;gap:6px;flex-wrap:wrap}.stage-tools button{font-size:11px;background:#101d29eF}.stage-label{position:absolute;left:15px;bottom:12px;color:#8298a9;font-size:10px}.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.overlay[hidden]{display:none}.overlay-card{max-width:440px;text-align:center;padding:24px 28px;border:1px solid #34495a;border-radius:8px;background:#0b1621eF;box-shadow:0 12px 50px #0008}.overlay-card strong{display:block;font-size:16px;margin-bottom:8px}.overlay-card p{margin:0;color:#91a4b4;font-size:12px;line-height:1.8}
 #events{display:flex;flex-direction:column;gap:7px}.event{padding:8px;border:1px solid #293d4d;border-radius:5px;color:#b8c8d4;font-size:11px}.event b{display:block;color:#e1edf5;margin-bottom:3px}
 #timeline{background:#0d151e;border-top:1px solid var(--line);padding:10px 14px;display:grid;grid-template-rows:34px 26px 1fr;gap:7px}.controls{display:flex;align-items:center;gap:7px;min-width:0}.controls button{font-size:11px}.time-label{min-width:115px;color:#d8e5ee;font-size:11px}.controls input{flex:1;min-width:50px;accent-color:var(--blue)}.chapters{display:flex;gap:5px;overflow-x:auto;align-items:center}.chapter{font-size:10px;padding:5px 8px;border:1px solid #293c4c;border-radius:4px;color:#8499aa;white-space:nowrap}.chapter.active{background:#17436a;color:white;border-color:#4796d1}.timeline-note{font-size:10px;color:#8499aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.render-mode #app{display:block;height:100vh;grid-template-rows:none}
+.render-mode header,.render-mode #timeline,.render-mode .panel,.render-mode .stage-tools,.render-mode .stage-label,.render-mode .overlay{display:none!important}
+.render-mode main{display:block;height:100vh}
+.render-mode #stage{height:100vh;width:100vw}
 @media(max-width:900px){#app{grid-template-rows:52px minmax(0,1fr) 140px}.brand{font-size:11px}.head-actions .status{display:none}main{grid-template-columns:1fr}.panel.left,.panel.right{display:none}.panel.mobile-open{display:block;position:absolute;z-index:5;top:52px;bottom:140px;width:250px;box-shadow:0 5px 25px #000}.panel.left.mobile-open{left:0}.panel.right.mobile-open{right:0}.stage-tools{top:10px;left:8px}.stage-tools button{padding:6px 8px;font-size:10px}.controls{gap:4px}.controls button{padding:6px 7px}.time-label{min-width:75px;font-size:10px}}
 </style>
 </head>
@@ -35,9 +39,10 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 </div>
 <script>
 (()=>{'use strict';
+if(new URLSearchParams(location.search).has('render'))document.body.classList.add('render-mode');
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
 const terrainImage=new Image();window.__terrainImage=terrainImage;terrainImage.src='assets/antarctic-terrain-sample.svg';terrainImage.onload=()=>draw();
-let data=null,position=0,playing=false,autoCamera=false,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
+let data=null,position=0,playing=false,autoCamera=false,renderTimeOverride=null,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function lerp(a,b,t){return a+(b-a)*t}
 function stateAt(unit,time){
@@ -194,7 +199,7 @@ function drawCombatAtmosphere(tr,time){
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
- const tr=worldTransform(),time=Number(data.timeline[position]?.time??1),sc=tr.scale;window.__amosScale=sc;
+ const tr=worldTransform(),time=Number(renderTimeOverride??data.timeline[position]?.time??1),sc=tr.scale;window.__amosScale=sc;
  ctx.save();ctx.translate(tr.ox,tr.oy);ctx.scale(sc,sc);
  if(layer.map){
   if(terrainImage.complete&&terrainImage.naturalWidth)ctx.drawImage(terrainImage,0,0,tr.m.width,tr.m.height);
@@ -278,6 +283,18 @@ canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return
 const stopDrag=e=>{if(drag&&drag.id===e.pointerId)drag=null};
 canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);
 new ResizeObserver(resize).observe(canvas);resize();
+window.__amosLoadCampaign=load;
+window.__amosSetAutoCamera=enabled=>{autoCamera=!!enabled;if(autoCamera)updateAutoCamera(1);draw()};
+window.__amosSetTime=time=>{
+ if(!data)return;
+ renderTimeOverride=Math.max(Number(data.campaign.start_time||1),Math.min(Number(data.campaign.end_time||210),Number(time)));
+ let lo=0,hi=data.timeline.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<renderTimeOverride)lo=mid+1;else hi=mid}
+ position=lo;
+ if(autoCamera)updateAutoCamera(.06);
+ draw();
+};
+window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0});
 })();
 </script>
 </body></html>
