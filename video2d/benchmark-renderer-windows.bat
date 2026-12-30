@@ -7,9 +7,20 @@ if "%~1"=="" (
   pause
   exit /b 2
 )
+if not exist "%~1" (
+  echo Campaign JSON not found: %~1
+  pause
+  exit /b 2
+)
 where node >nul 2>nul
 if errorlevel 1 (
-  echo Node.js was not found. Install Node.js 22 or later.
+  echo Node.js was not found. Run setup-windows.bat first.
+  pause
+  exit /b 1
+)
+node video2d\check-package.cjs --runtime
+if errorlevel 1 (
+  echo Package or runtime preflight failed. No benchmark was started.
   pause
   exit /b 1
 )
