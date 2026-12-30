@@ -359,7 +359,7 @@ function buildStoryPlan(campaign){
  const end=Number(campaign.campaign?.end_time||210);
  return operations.map((event,index)=>{
   const next=operations[index+1],nextTime=next?Number(next.time):end;
-  const span=Math.max(0, nextTime-Number(event.time));
+  const gap=Math.max(0,nextTime-Number(event.time));
   const fields=[
    {key:'cause',label:'背景与起因',text:event.cause,weight:0.20},
    {key:'action',label:'行动经过',text:event.action,weight:0.40},
@@ -367,9 +367,15 @@ function buildStoryPlan(campaign){
    {key:'effect',label:'战局影响',text:event.effect,weight:0.20}
   ].filter(x=>String(x.text||'').trim());
   const totalWeight=fields.reduce((sum,field)=>sum+field.weight,0)||1;
+  /* Do not stretch one operation's narration across the entire gap to the next
+     recorded operation. That makes a single event appear to last for days.
+     Give it a readable, text-sized narration window, then let chapter context
+     carry the intervening campaign time. This changes presentation timing only. */
+  const textLength=fields.reduce((sum,field)=>sum+Array.from(String(field.text||'')).length,0);
+  const narrationWindow=Math.min(gap,Math.max(0.65,Math.min(2.6,textLength/82)));
   let cursor=Number(event.time);
   return fields.map(field=>{
-   const duration=span*field.weight/totalWeight;
+   const duration=narrationWindow*field.weight/totalWeight;
    const beat={id:event.id+'-'+field.key,operationId:event.id,title:event.title,area:event.area||'战区未标注',
     forces:event.forces||'',field:field.key,label:field.label,text:field.text,
     start:cursor,end:cursor+duration,operationTime:Number(event.time),operationEnd:nextTime,
