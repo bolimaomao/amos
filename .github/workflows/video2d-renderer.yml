@@ -46,6 +46,7 @@ jobs:
           path: |
             /tmp/amos-4k-smoke.mp4
             /tmp/amos-2d-desktop.png
+            /tmp/amos-2d-mobile.png
           if-no-files-found: error
       - name: Clean temporary campaign fixture
         if: always()
