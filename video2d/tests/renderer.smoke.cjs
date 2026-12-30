@@ -44,7 +44,7 @@ const http = require('http');
     const terrainSvg = fs.readFileSync(path.resolve('video2d/assets/antarctic-terrain-sample.svg'), 'utf8');
     const outlineMatch = terrainSvg.match(/<clipPath id="continent"><path d="([^"]+)"/);
     if (!outlineMatch) throw new Error('Antarctic terrain land outline was not found');
-    const outlineNums = outlineMatch[1].match(/-?\\d+(?:\\.\\d+)?/g).map(Number);
+    const outlineNums = outlineMatch[1].match(/-?[0-9]+(?:[.][0-9]+)?/g).map(Number);
     const landPolygon = [];
     for (let i = 0; i + 1 < outlineNums.length; i += 2) landPolygon.push({ x: outlineNums[i], y: outlineNums[i + 1] });
     const isOnLand = (x, y) => {
