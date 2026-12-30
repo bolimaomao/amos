@@ -187,6 +187,26 @@
         "additionalProperties": false
       }
     },
+    "visual_cues": {
+      "type": "array",
+      "description": "Source-backed visual-only cues from AMOS presentation code; these are not authoritative damage or casualty events.",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "start", "end", "x", "y", "label", "authority", "source_ref"],
+        "properties": {
+          "id": {"type": "string"},
+          "kind": {"const": "impact"},
+          "start": {"type": "number"},
+          "end": {"type": "number"},
+          "x": {"type": "number"},
+          "y": {"type": "number"},
+          "label": {"type": "string"},
+          "authority": {"const": "amos_presentation_only"},
+          "source_ref": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
     "units": {
       "type": "array",
       "items": {
