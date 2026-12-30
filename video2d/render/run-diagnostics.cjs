@@ -85,6 +85,7 @@ function run(command, args, options = {}) {
     'Pure draw effective FPS: ' + report.pureDraw.effectiveFps,
     'Average draw time: ' + report.pureDraw.averageDrawMs + ' ms',
     'P95 draw time: ' + report.pureDraw.p95DrawMs + ' ms',
+    'Canvas loop control FPS (without MediaRecorder): ' + (report.captureLoopControl?.effectiveFps ?? 'not measured'),
     'Realtime capture effective FPS: ' + report.realtimeCapture.effectiveFps,
     'Late frames: ' + report.realtimeCapture.lateFramePercent + '%',
     'Browser JS heap used: ' + (report.browserMemory?.usedJSHeapSize ?? 'not exposed'),
