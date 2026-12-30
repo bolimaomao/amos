@@ -41,6 +41,25 @@
 
 建议通过本地 HTTP 服务打开工作台，以保证地形 SVG 与 Canvas 保持同源，后续才能安全进行逐帧视频捕获。Windows 在 `video2d` 上一级目录运行 `python -m http.server 8000`，然后浏览器访问 `http://127.0.0.1:8000/video2d/`。点击“导入战役数据”选择由 AMOS 导出的 JSON 文件。
 
+## 4K 成片渲染（首版管线）
+
+渲染脚本使用 Playwright 驱动独立 Canvas 工作台，以 3840×2160 画布录制完整战役时间轴，再由 FFmpeg 编码为 H.264 MP4。当前输出是无声视频样片；旁白、环境音、战场音效混音仍在后续阶段。
+
+在仓库根目录安装 Node.js 依赖并确保 FFmpeg 已加入 PATH：
+
+```bash
+npm install playwright
+npx playwright install chromium
+```
+
+导出 AMOS 战役 JSON 后运行：
+
+```bash
+node video2d/render/render-campaign.cjs campaign.json output.mp4 300
+```
+
+最后一个参数是成片时长（秒），默认 300 秒。脚本会启用自动镜头并将战役时间从 D+001 连续演绎到 D+210。首次运行需要 Chromium 和 FFmpeg。4K 渲染对显存/内存、磁盘空间和处理器负载有较高要求；建议先用 5–10 秒做短样片验证。
+
 ## 数据接口
 
 接口规范见 `campaign.schema.json`。正式导出格式与渲染器按 `amos.campaign.v1` 对接。
