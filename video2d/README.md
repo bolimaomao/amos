@@ -44,6 +44,12 @@
 3. 渲染时间与战役时间分离；快放、慢放和镜头剪辑不得改写原始事件时间。
 4. 先完成 2D/2.5D，3D 资产接入留给未来重制阶段。
 
+## Windows 快捷启动
+
+- 双击 video2d/preview-windows.bat：自动启动本地预览服务并打开浏览器。预览期间保持命令窗口打开。
+- 将 AMOS 导出的 campaign JSON 拖到 video2d/render-windows.bat：默认输出 300 秒 4K MP4；也可在命令行追加输出路径和时长。
+- 4K 渲染需要 Node.js、Playwright Chromium 和 FFmpeg；首次使用仍需按下方说明安装依赖。
+
 ## 本地预览
 
 建议通过本地 HTTP 服务打开工作台，以保证地形 SVG 与 Canvas 保持同源，后续才能安全进行逐帧视频捕获。Windows 在 `video2d` 上一级目录运行 `python -m http.server 8000`，然后浏览器访问 `http://127.0.0.1:8000/video2d/`。点击“导入战役数据”选择由 AMOS 导出的 JSON 文件。
