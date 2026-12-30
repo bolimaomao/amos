@@ -283,11 +283,46 @@ canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return
 const stopDrag=e=>{if(drag&&drag.id===e.pointerId)drag=null};
 canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);
 new ResizeObserver(resize).observe(canvas);resize();
-window.__amosLoadCampaign=load;
+let audioContext=null,audioDestination=null,audioMaster=null,audioLastTime=1;
+function startDocumentaryAudio(){
+ if(audioContext)return audioDestination.stream;
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtor)return null;
+ audioContext=new AudioCtor();audioDestination=audioContext.createMediaStreamDestination();
+ audioMaster=audioContext.createGain();audioMaster.gain.value=.9;audioMaster.connect(audioDestination);
+ const length=audioContext.sampleRate*5,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),samples=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)samples[i]=(Math.random()*2-1)*.42;
+ const wind=audioContext.createBufferSource(),windFilter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();
+ wind.buffer=buffer;wind.loop=true;windFilter.type='lowpass';windFilter.frequency.value=260;windGain.gain.value=.045;
+ wind.connect(windFilter).connect(windGain).connect(audioMaster);wind.start();
+ audioLastTime=1;
+ return audioDestination.stream;
+}
+function playDocumentaryImpact(cue){
+ if(!audioContext||!audioMaster)return;
+ const now=audioContext.currentTime,intensity=cue.id.includes('radar')?.42:cue.id.includes('airfield')?.9:.72;
+ const osc=audioContext.createOscillator(),lowGain=audioContext.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(82,now);osc.frequency.exponentialRampToValueAtTime(31,now+.72);
+ lowGain.gain.setValueAtTime(.0001,now);lowGain.gain.exponentialRampToValueAtTime(.22*intensity,now+.035);lowGain.gain.exponentialRampToValueAtTime(.0001,now+1.15);
+ osc.connect(lowGain).connect(audioMaster);osc.start(now);osc.stop(now+1.2);
+ const n=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.95),audioContext.sampleRate),samples=n.getChannelData(0);
+ for(let i=0;i<samples.length;i++){const fade=1-i/samples.length;samples[i]=(Math.random()*2-1)*fade*fade}
+ const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+ noise.buffer=n;filter.type='lowpass';filter.frequency.setValueAtTime(1500,now);filter.frequency.exponentialRampToValueAtTime(160,now+.85);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16*intensity,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.95);
+ noise.connect(filter).connect(gain).connect(audioMaster);noise.start(now);noise.stop(now+1);
+}
+function advanceDocumentaryAudio(time){
+ if(!audioContext)return;
+ if(time<audioLastTime){audioLastTime=time;return}
+ (data?.visual_cues||[]).forEach(c=>{if(c.start>audioLastTime&&c.start<=time)playDocumentaryImpact(c)});
+ audioLastTime=time;
+}
+window.__amosLoadCampaign=load;\nwindow.__amosStartAudio=async()=>{const stream=startDocumentaryAudio();if(audioContext&&audioContext.state==='suspended')await audioContext.resume();return stream};\nwindow.__amosStopAudio=async()=>{if(audioContext){await audioContext.close();audioContext=null;audioDestination=null;audioMaster=null}};
 window.__amosSetAutoCamera=enabled=>{autoCamera=!!enabled;if(autoCamera)updateAutoCamera(1);draw()};
 window.__amosSetTime=time=>{
  if(!data)return;
- renderTimeOverride=Math.max(Number(data.campaign.start_time||1),Math.min(Number(data.campaign.end_time||210),Number(time)));
+ renderTimeOverride=Math.max(Number(data.campaign.start_time||1),Math.min(Number(data.campaign.end_time||210),Number(time)));\n advanceDocumentaryAudio(renderTimeOverride);
  let lo=0,hi=data.timeline.length-1;
  while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<renderTimeOverride)lo=mid+1;else hi=mid}
  position=lo;
