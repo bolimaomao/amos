@@ -115,6 +115,26 @@ function drawUnit(u,tr,time){
  else if(st.suppressed){ctx.save();ctx.strokeStyle='#ffbf62';ctx.setLineDash([2/tr.scale,2/tr.scale]);ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.stroke();ctx.restore()}
  if(zoom>1.15||tr.scale>0.42)label(u.name,x+r+4,y-4,col,10/tr.scale);
 }
+function drawSourceVisualCues(tr,time){
+ if(!layer.events)return;
+ (data.visual_cues||[]).forEach(c=>{
+  if(time<c.start||time>c.end)return;
+  const duration=Math.max(.001,c.end-c.start),p=Math.max(0,Math.min(1,(time-c.start)/duration));
+  const x=c.x,y=c.y,r=5+p*17;
+  ctx.save();
+  ctx.globalAlpha=.18+.25*Math.sin(p*Math.PI);
+  ctx.strokeStyle='#ffb477';ctx.lineWidth=2/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=.32*(1-p*.45);
+  ctx.beginPath();ctx.moveTo(x-r*.7,y-r*.7);ctx.lineTo(x+r*.7,y+r*.7);ctx.moveTo(x+r*.7,y-r*.7);ctx.lineTo(x-r*.7,y+r*.7);ctx.stroke();
+  for(let i=0;i<4;i++){
+   const phase=p*5+i*1.57,dx=Math.cos(phase)*r*.55,dy=-p*(12+i*3)+Math.sin(phase)*3;
+   ctx.globalAlpha=.1+.1*(1-p);ctx.fillStyle='#9aa8ad';
+   ctx.beginPath();ctx.arc(x+dx,y+dy,(2+i*.7)/tr.scale,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ });
+}
 function drawCombatAtmosphere(tr,time){
  /* Visual-only atmosphere is anchored to authoritative AMOS unit/facility coordinates.
     No shell impact point is invented when the source event has no geographic coordinates. */
@@ -189,6 +209,7 @@ function draw(){
   (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},owner=st?.control?.owner,ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'},col=ownerColors[owner]||(st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee');ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(layer.labels){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10)}})
  }
  if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time));
+ drawSourceVisualCues(tr,time);
  drawCombatAtmosphere(tr,time);
  /* Events without an authoritative map coordinate remain in the event panel;
     never invent a geographic impact point for a text-only operation record. */
