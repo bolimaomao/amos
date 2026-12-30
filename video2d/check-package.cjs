@@ -50,7 +50,7 @@ for (const ref of localRefs) {
     process.exit(1);
   }
 }
-const effectsRef = html.match(/<script src="documentary-effects\\.js"><\\/script>/);
+const effectsRef = html.includes('<script src="documentary-effects.js"></script>');
 if (!effectsRef || !fs.readFileSync(path.join(root, 'video2d/documentary-effects.js'), 'utf8').includes('AMOSDocumentaryEffects')) {
   console.error('PACKAGE ERROR: isolated documentary presentation effects module is missing or not wired.');
   process.exit(1);
