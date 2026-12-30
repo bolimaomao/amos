@@ -769,11 +769,13 @@ function buildShotPlan(campaign){
   const next=chapters[index+1]?.time??campaignEnd;
   // Classify the chapter itself. Unit events from the entire chapter window must not
   // turn every chapter into a combat shot (or make a quiet logistics chapter look active).
-  const text=[chapter.title,chapter.chapter_name].join(' ');
+  // Use the concise chapter title as the editorial label. Chapter descriptions can
+  // mention earlier/later battles (e.g. "清理接近尾声") and must not override the title.
+  const text=String(chapter.title||'');
   const last=index===chapters.length-1;
   const aftermath=/爆炸|覆灭|失守|被击退|战后|清理|投降|突围|崩溃|摧毁|结束|歼灭|缴械/.test(text);
   const combat=/空袭|炮击|交战|决战|突击|争夺|突破|反攻|攻防|攻坚|火力打击|强攻|外围战/.test(text);
-  const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署|收缩|追击|封锁|返场|出动|上岸|登陆|扩张|整补/.test(text);
+  const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署|收缩|追击|封锁|返场|出动|上岸|登陆|扩张|整补|包围圈闭合/.test(text);
   const kind=last?'aftermath':index===0?'establishing':aftermath?'aftermath':combat?'combat':maneuver?'maneuver':'overview';
   shots.push({time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02,title:chapter.title,source:'amos_chapter'});
  });
