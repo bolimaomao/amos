@@ -165,12 +165,14 @@ const http = require('http');
         return d.length > 0;
       });
       if (!terrainCanvas) failures.push(vp.name + ' terrain canvas is not readable');
-      await page.locator('#autoCamera').click();
       if (await page.locator('#autoCamera').getAttribute('aria-pressed') !== 'true')
-        failures.push(vp.name + ' auto-camera toggle did not enable');
+        failures.push(vp.name + ' auto-camera is not enabled by default');
       await page.locator('#autoCamera').click();
       if (await page.locator('#autoCamera').getAttribute('aria-pressed') !== 'false')
         failures.push(vp.name + ' auto-camera toggle did not disable');
+      await page.locator('#autoCamera').click();
+      if (await page.locator('#autoCamera').getAttribute('aria-pressed') !== 'true')
+        failures.push(vp.name + ' auto-camera toggle did not re-enable');
       if (!(await page.locator('#events').textContent()).trim())
         failures.push(vp.name + ' event panel is empty');
       const timelineMax = Number(await page.locator('#range').getAttribute('max'));
