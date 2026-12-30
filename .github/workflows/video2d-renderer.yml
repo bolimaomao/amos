@@ -23,10 +23,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright Chromium
+      - name: Install Playwright Chromium and FFmpeg
         run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
           npm init -y
           npm install playwright
           npx playwright install --with-deps chromium
       - name: Run 2D renderer smoke test
         run: node video2d/tests/renderer.smoke.cjs
+      - name: Render 4K campaign sample
+        run: node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-4k-smoke.mp4 5
+      - name: Clean temporary campaign fixture
+        if: always()
+        run: rm -f video2d/tests/.campaign-smoke.json
