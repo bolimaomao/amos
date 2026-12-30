@@ -53,8 +53,7 @@ const http = require('http');
       { name: 'mobile-landscape', width: 905, height: 411 }
     ]) {
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-      page.on('pageerror', e => { failures.push(vp.name + ' PAGE: ' + e.message); process.stderr.write(vp.name + ' PAGE ERROR: ' + e.stack + '
-'); });
+      page.on('pageerror', e => { failures.push(vp.name + ' PAGE: ' + e.message); process.stderr.write(vp.name + ' PAGE ERROR: ' + e.stack + '\n'); });
       page.on('console', m => { if (m.type() === 'error') failures.push(vp.name + ' CONSOLE: ' + m.text()); });
       await page.goto(baseUrl + '/video2d/index.html', { waitUntil: 'load' });
       await page.locator('#fileInput').setInputFiles({
