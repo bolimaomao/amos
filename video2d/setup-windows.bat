@@ -13,6 +13,15 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+if not exist package.json (
+  echo Initializing local Node.js project metadata...
+  call npm init -y
+  if errorlevel 1 (
+    echo npm project initialization failed.
+    pause
+    exit /b 1
+  )
+)
 echo Installing Playwright...
 call npm install playwright
 if errorlevel 1 (
