@@ -67,6 +67,27 @@ const round = n => Math.round(Number(n || 0) * 100) / 100;
     const drawWallMs=Number(process.hrtime.bigint()-drawStart)/1e6;
     const drawCpu=process.cpuUsage(cpuStart);
 
+    // Control run: same 4K Canvas updates and 30fps timer loop, but without
+    // MediaRecorder. This separates browser scheduling/drawing from video encoding.
+    const controlSeconds=Math.min(3,captureSeconds);
+    const loopControl=await page.evaluate(async seconds=>{
+      window.__amosPerfReset();
+      const start=performance.now(),interval=1000/30;
+      let frames=0,lateFrames=0;
+      while(performance.now()-start<seconds*1000){
+        const expected=frames*interval;
+        window.__amosSetTime(1+209*Math.min(1,(frames/Math.max(1,seconds*30-1))));
+        frames++;
+        const elapsed=performance.now()-start;
+        const wait=Math.max(0,interval-(elapsed-expected));
+        if(wait===0)lateFrames++;
+        await new Promise(resolve=>setTimeout(resolve,wait));
+      }
+      const elapsedMs=performance.now()-start;
+      return {requestedSeconds:seconds,elapsedMs,frames,lateFrames,effectiveFps:frames/(elapsedMs/1000),
+        averageDrawMs:window.__amosPerfRead().averageMs};
+    },controlSeconds);
+
     const captureStart=process.hrtime.bigint(),captureCpuStart=process.cpuUsage();
     const capture=await page.evaluate(async seconds=>{
       const canvas=document.querySelector('#canvas'),stream=canvas.captureStream(0),track=stream.getVideoTracks()[0];
@@ -103,10 +124,11 @@ const round = n => Math.round(Number(n || 0) * 100) / 100;
     const report={
       generatedAt:new Date().toISOString(),
       machine:{platform:process.platform,release:os.release(),arch:os.arch(),cpus:os.cpus().length,totalMemoryBytes:os.totalmem(),freeMemoryBytes:os.freemem()},
-      browser:{userAgent:info.browser,webgl:info.webgl},
+      browser:{userAgent:info.browser,webgl:{...info.webgl,probeNote:'Independent WebGL context probe; this does not identify the Canvas 2D renderer or prove whether Canvas 2D uses hardware acceleration.'}},
       canvas:info.render,
       pureDraw:{...draw,wallMs:round(drawWallMs),cpuMs:round((drawCpu.user+drawCpu.system)/1000),effectiveFps:round(draw.frames/(draw.elapsedMs/1000)),averageDrawMs:round(draw.draw.averageMs),p95DrawMs:round(percentile(draw.draw.samples||[],.95)),maxDrawMs:round(draw.draw.maxMs),drawSamples:draw.draw.samples?.length||0},
       realtimeCapture:{...capture,wallMs:round(captureWallMs),cpuMs:round((captureCpu.user+captureCpu.system)/1000),effectiveFps:round(capture.frames/(capture.elapsedMs/1000)),averageDrawMs:round(capture.draw.averageMs),maxDrawMs:round(capture.draw.maxMs),p95DrawMs:round(percentile(capture.draw.samples||[],.95)),drawSamples:capture.draw.samples?.length||0,lateFramePercent:round(capture.lateFrames/Math.max(1,capture.frames)*100)},
+      captureLoopControl:{...loopControl,effectiveFps:round(loopControl.effectiveFps),averageDrawMs:round(loopControl.averageDrawMs),lateFramePercent:round(loopControl.lateFrames/Math.max(1,loopControl.frames)*100)},
       browserMemory:metrics.memory,
       ffmpeg:{available:ff.status===0,encoders},
       browserErrors
@@ -117,6 +139,7 @@ const round = n => Math.round(Number(n || 0) * 100) / 100;
     console.log('Canvas:',report.canvas.width+'x'+report.canvas.height,'| units:',report.canvas.units,'| shots:',report.canvas.shotCount);
     console.log('WebGL renderer:',info.webgl.renderer||'not reported');
     console.log('Pure draw:',report.pureDraw.effectiveFps,'fps | avg draw',report.pureDraw.averageDrawMs,'ms | max',report.pureDraw.maxDrawMs,'ms');
+    console.log('Canvas loop control (no recorder):',report.captureLoopControl.effectiveFps,'fps | late frames',report.captureLoopControl.lateFramePercent+'%');
     console.log('Realtime capture:',report.realtimeCapture.effectiveFps,'fps | avg draw',report.realtimeCapture.averageDrawMs,'ms | late frames',report.realtimeCapture.lateFramePercent+'%');
     console.log('Capture data:',report.realtimeCapture.encodedBytes,'bytes in',report.realtimeCapture.chunks,'chunks; file writing/Base64 transfer intentionally excluded');
     console.log('FFmpeg encoders:',JSON.stringify(encoders));
