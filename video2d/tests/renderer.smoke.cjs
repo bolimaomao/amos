@@ -22,6 +22,10 @@ const http = require('http');
   const baseUrl = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({ headless: true });
   const failures = [];
+  const workbenchHtml = fs.readFileSync(path.resolve('video2d/index.html'), 'utf8');
+  const inlineScript = workbenchHtml.match(/<script>([\\s\\S]*?)<\\/script>/);
+  if (!inlineScript) throw new Error('Workbench inline renderer script was not found');
+  new Function(inlineScript[1]);
   try {
     // Exercise the real AMOS exporter first; the workbench must consume its output unchanged.
     const source = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
