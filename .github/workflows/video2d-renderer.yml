@@ -1,0 +1,31 @@
+name: AMOS 2D renderer smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'video2d/**'
+      - '.github/workflows/video2d-renderer.yml'
+  push:
+    branches:
+      - feature/2d-documentary-studio
+    paths:
+      - 'video2d/**'
+      - '.github/workflows/video2d-renderer.yml'
+
+jobs:
+  renderer-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
+      - name: Run 2D renderer smoke test
+        run: node video2d/tests/renderer.smoke.cjs
