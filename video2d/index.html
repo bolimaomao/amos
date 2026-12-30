@@ -26,7 +26,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 <label class="layer">战斗事件 <input type="checkbox" checked data-layer="events"></label>
 <label class="layer">阵地与设施 <input type="checkbox" checked data-layer="sites"></label>
 <label class="layer">地名与标注 <input type="checkbox" checked data-layer="labels"></label></div>
-<div class="section"><div class="section-title">镜头预设</div><button class="preset" data-camera="overview">全局战略态势</button><button class="preset" data-camera="center">战区中心</button><button class="preset" data-camera="event">当前事件</button></div>
+<div class="section"><div class="section-title">镜头预设</div><button class="preset" data-camera="overview">全局战略态势</button><button class="preset" data-camera="center">战区中心</button><button class="preset" data-camera="event">当前交战区域</button></div>
 <div class="section"><div class="section-title">导入状态</div><div class="empty" id="importState">尚未导入战役数据。当前不显示任何虚构部队或战斗。</div></div></aside>
 <section id="stage"><canvas id="canvas"></canvas><div class="stage-tools"><button id="zoomIn">放大</button><button id="zoomOut">缩小</button><button id="reset">重置视图</button><button id="mobileLayers">图层</button><button id="mobileInfo">事件</button></div><div class="overlay" id="emptyOverlay"><div class="overlay-card"><strong>等待导入 AMOS 战役数据</strong><p>这里将独立绘制真实战役地图、部队、行动路线与事件。<br>不会录制原始 HTML，也不会自行编造战役进程。</p></div></div><div class="stage-label" id="stageLabel">AMOS 2D · STRATEGIC VIEW · 3840 × 2160 OUTPUT TARGET</div></section>
 <aside class="panel right" id="rightPanel"><h3>战役事件 / EVENTS</h3><div class="section"><div class="section-title" id="eventCount">尚无事件</div><div id="events"><div class="empty">导入数据后显示真实战役事件。</div></div></div><div class="section"><div class="section-title">项目参数</div><div class="layer"><span>制作范围</span><b>完整战役</b></div><div class="layer"><span>画面目标</span><b>4K UHD</b></div><div class="layer"><span>叙事风格</span><b>电影化</b></div><div class="layer"><span>3D 资产</span><b>暂不依赖</b></div></div></aside>
@@ -94,7 +94,10 @@ function draw(){
   ctx.beginPath();ctx.moveTo(150,455);ctx.bezierCurveTo(310,390,470,435,600,410);ctx.bezierCurveTo(760,440,930,420,1060,470);ctx.lineTo(1040,610);ctx.bezierCurveTo(920,690,770,680,610,710);ctx.bezierCurveTo(470,675,300,690,190,610);ctx.closePath();ctx.fillStyle='#1e6090';ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#48aaff';ctx.lineWidth=2/sc;ctx.stroke();
   ctx.fillStyle='#65baff';ctx.font='bold '+(15/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText('AMOS 核心控制区',520,650);
  }
- if(layer.routes)(data.routes||[]).forEach(r=>{if(time<r.start||time>r.end)return;strokePath(r.points.map(p=>({x:p.x,y:p.y})),tr,factionColor(r.owner),2/sc,[7/sc,5/sc])});
+ if(layer.routes){
+  (data.routes||[]).forEach(r=>{if(time<r.start||time>r.end)return;strokePath(r.points.map(p=>({x:p.x,y:p.y})),tr,factionColor(r.owner),2/sc,[7/sc,5/sc])});
+  (data.units||[]).forEach(u=>{const m=u.movement;if(!m||time<m.start||time>m.end||!m.route||m.route.length<2)return;strokePath(m.route,tr,factionColor(u.faction),.9/sc,[3/sc,5/sc])});
+ }
  if(layer.sites){
   (data.defenses||[]).forEach(d=>{if(time<d.start||time>d.end)return;strokePath(d.points,tr,'#e4b96d',2/sc,[5/sc,4/sc]);const p=d.points[Math.floor(d.points.length/2)];if(p&&layer.labels){ctx.fillStyle='#e4b96d';ctx.font=(10/sc)+'px Arial';ctx.fillText(d.name,p.x+4,p.y-5)}});
   (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},col=st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee';ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(layer.labels){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10)}})
