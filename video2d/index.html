@@ -375,7 +375,8 @@ function draw(){
 function buildShotPlan(campaign){
  const chapters=(campaign.chapters||[]).slice().sort((a,b)=>a.time-b.time);
  if(!chapters.length)return [{time:1,kind:'establishing',zoom:1,title:'战役全景'}];
- return chapters.map((chapter,index)=>{
+ const shots=[];
+ chapters.forEach((chapter,index)=>{
   const next=chapters[index+1]?.time??campaign.campaign.end_time??210;
   const related=(campaign.events||[]).filter(e=>e.time>=chapter.time&&e.time<next);
   const text=[chapter.title,chapter.chapter_name,chapter.description,...related.map(e=>e.title+' '+(e.description||''))].join(' ');
@@ -383,8 +384,29 @@ function buildShotPlan(campaign){
   const combat=/空袭|炮击|爆炸|登陆|交战|决战|突击|争夺|突破|反攻|合围|攻坚|火力|强攻/.test(text);
   const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署/.test(text);
   const kind=last?'aftermath':index===0?'establishing':combat?'combat':maneuver?'maneuver':'overview';
-  return {time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.62:kind==='maneuver'?1.28:kind==='aftermath' ? .96 : 1.02,title:chapter.title};
+  shots.push({time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02,title:chapter.title});
+  const candidates=[
+   ...(campaign.battle_events||[]).filter(e=>e.time>chapter.time+.25&&e.time<next&&['unit_combat_started','unit_destroyed','unit_surrendered','unit_escaped'].includes(e.type)).map(e=>({...e,focus_kind:'unit'})),
+   ...(campaign.world_events||[]).filter(e=>e.time>chapter.time+.25&&e.time<next).map(e=>({...e,focus_kind:'facility'}))
+  ].sort((a,b)=>a.time-b.time||
+   ((a.type==='facility_control_changed'?0:a.type==='unit_destroyed'||a.type==='unit_surrendered'?1:2)-
+    (b.type==='facility_control_changed'?0:b.type==='unit_destroyed'||b.type==='unit_surrendered'?1:2)));
+  const cue=candidates[0];
+  if(cue){
+   const focusKind=cue.focus_kind;
+   const cueKind=focusKind==='facility'?'facility':
+    (cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped'?'aftermath':'combat');
+   shots.push({
+    time:Number(cue.time),end:Math.min(next,Number(cue.time)+1.8),kind:cueKind,
+    zoom:focusKind==='facility'?1.42:cueKind==='aftermath'?1.72:1.55,
+    title:cue.label||cue.unit_name||cue.facility_name,
+    focusUnitId:focusKind==='unit'?cue.unit_id:undefined,
+    focusFacilityId:focusKind==='facility'?cue.facility_id:undefined,
+    focusX:Number(cue.x),focusY:Number(cue.y)
+   });
+  }
  });
+ return shots.sort((a,b)=>a.time-b.time||(a.focusUnitId||a.focusFacilityId?1:-1));
 }
 function shotAt(time){
  let shot=shotPlan[0]||{kind:'overview',zoom:1};
@@ -395,18 +417,43 @@ function autoCameraTarget(){
  if(!data)return null;
  const time=Number(renderTimeOverride??data.timeline[position]?.time??1),shot=shotAt(time);
  const all=(data.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&!v.st.dead&&!v.st.surrendered&&v.st.visible);
- let chosen=shot.kind==='combat'?all.filter(v=>v.st.combat):shot.kind==='maneuver'?all.filter(v=>v.st.moving):all;
- let mode=shot.kind;
- if(!chosen.length){chosen=all.filter(v=>v.st.combat);mode='combat'}
- if(!chosen.length){chosen=all;mode='overview'}
- if(!chosen.length)return null;
- const weights=chosen.map(v=>mode==='combat'?2:mode==='movement'?1.4:1);
- const total=weights.reduce((a,b)=>a+b,0);
- const x=chosen.reduce((n,v,i)=>n+v.st.x*weights[i],0)/total;
- const y=chosen.reduce((n,v,i)=>n+v.st.y*weights[i],0)/total;
- const spread=chosen.reduce((n,v)=>n+Math.hypot(v.st.x-x,v.st.y-y),0)/chosen.length;
+ let x=600,y=400,chosen=all,mode=shot.kind;
+ if(shot.focusUnitId){
+  const focusUnit=(data.units||[]).find(u=>u.id===shot.focusUnitId);
+  const focusState=focusUnit?stateAt(focusUnit,time):null;
+  if(focusState){x=focusState.x;y=focusState.y}
+  else if(Number.isFinite(shot.focusX)&&Number.isFinite(shot.focusY)){x=shot.focusX;y=shot.focusY}
+  chosen=all.filter(v=>Math.hypot(v.st.x-x,v.st.y-y)<190);
+  mode=shot.kind==='aftermath'?'aftermath':'combat';
+ }else if(shot.focusFacilityId){
+  const facility=(data.facilities||[]).find(f=>f.id===shot.focusFacilityId);
+  if(facility){x=facility.x;y=facility.y}
+  else if(Number.isFinite(shot.focusX)&&Number.isFinite(shot.focusY)){x=shot.focusX;y=shot.focusY}
+  chosen=all.filter(v=>Math.hypot(v.st.x-x,v.st.y-y)<220);
+  mode='facility';
+ }else{
+  chosen=shot.kind==='combat'?all.filter(v=>v.st.combat):shot.kind==='maneuver'?all.filter(v=>v.st.moving):all;
+  if(!chosen.length){chosen=all.filter(v=>v.st.combat);mode='combat'}
+  if(!chosen.length){chosen=all;mode='overview'}
+  if(!chosen.length)return null;
+  const weights=chosen.map(v=>mode==='combat'?2:mode==='maneuver'?1.4:1);
+  const total=weights.reduce((a,b)=>a+b,0);
+  x=chosen.reduce((n,v,i)=>n+v.st.x*weights[i],0)/total;
+  y=chosen.reduce((n,v,i)=>n+v.st.y*weights[i],0)/total;
+ }
+ if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+ if((mode==='combat'||mode==='aftermath'||mode==='facility')&&chosen.length){
+  const weight=mode==='facility'?.24:.32;
+  const ax=chosen.reduce((n,v)=>n+v.st.x,0)/chosen.length;
+  const ay=chosen.reduce((n,v)=>n+v.st.y,0)/chosen.length;
+  x=x*(1-weight)+ax*weight;y=y*(1-weight)+ay*weight;
+ }
+ const spread=chosen.length?chosen.reduce((n,v)=>n+Math.hypot(v.st.x-x,v.st.y-y),0)/chosen.length:0;
  const base=shot.zoom??1;
- const targetZoom=mode==='combat'?Math.max(1.18,Math.min(1.85,base-spread/900)):mode==='maneuver'?Math.max(1.02,Math.min(1.5,base-spread/700)):base;
+ const targetZoom=mode==='combat'?Math.max(1.2,Math.min(1.9,base-spread/1100)):
+  mode==='aftermath'?Math.max(1.25,Math.min(1.9,base-spread/1250)):
+  mode==='facility'?Math.max(1.12,Math.min(1.55,base-spread/1400)):
+  mode==='maneuver'?Math.max(1.02,Math.min(1.5,base-spread/700)):base;
  return {x,y,zoom:targetZoom,mode,count:chosen.length,title:shot.title};
 }
 function updateAutoCamera(smoothing=1){
