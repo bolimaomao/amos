@@ -41,6 +41,22 @@ const http = require('http');
     const validateSchema = new Ajv2020({ allErrors: true, strict: false }).compile(schema);
     if (!validateSchema(campaign)) failures.push('campaign schema validation failed: ' + JSON.stringify(validateSchema.errors));
     if (campaign.schema_version !== 'amos.campaign.v1') failures.push('AMOS export schema version mismatch');
+    const terrainSvg = fs.readFileSync(path.resolve('video2d/assets/antarctic-terrain-sample.svg'), 'utf8');
+    const outlineMatch = terrainSvg.match(/<clipPath id="continent"><path d="([^"]+)"/);
+    if (!outlineMatch) throw new Error('Antarctic terrain land outline was not found');
+    const outlineNums = outlineMatch[1].match(/-?\\d+(?:\\.\\d+)?/g).map(Number);
+    const landPolygon = [];
+    for (let i = 0; i + 1 < outlineNums.length; i += 2) landPolygon.push({ x: outlineNums[i], y: outlineNums[i + 1] });
+    const isOnLand = (x, y) => {
+      let inside = false;
+      for (let i = 0, j = landPolygon.length - 1; i < landPolygon.length; j = i++) {
+        const a = landPolygon[i], b = landPolygon[j];
+        if (((a.y > y) !== (b.y > y)) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+      }
+      return inside;
+    };
+    const offLandFacilities = (campaign.facilities || []).filter(f => !isOnLand(f.x, f.y));
+    if (offLandFacilities.length) failures.push('terrain outline misses strategic facilities: ' + offLandFacilities.map(f => f.id).join(', '));
     if (!Array.isArray(campaign.battle_events) || campaign.battle_events.length < 10 ||
         campaign.battle_events.some(e => e.authority !== 'amos_simulation_state' || !Number.isFinite(e.time) || !Number.isFinite(e.x) || !Number.isFinite(e.y)))
       failures.push('authoritative battle-state events missing or malformed');
