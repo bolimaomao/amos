@@ -107,6 +107,10 @@ const http = require('http');
       }, firstOperationTime);
       if (storyCheck.operations < operationCount || storyCheck.beats < operationCount * 4)
         failures.push(vp.name + ' structured story beats do not cover all AMOS operations: ' + JSON.stringify(storyCheck));
+      if (storyCheck.maxOperationWindow > 2.6001)
+        failures.push(vp.name + ' operation narration stretches too far across the gap to the next recorded operation: ' + storyCheck.maxOperationWindow);
+      if (storyCheck.missingFields.some(item => item.missing.length > 0))
+        process.stdout.write('INFO: operation records with unavailable narrative fields are left unfilled: ' + JSON.stringify(storyCheck.missingFields) + '\\n');
       if (!storyCheck.current || storyCheck.current.kind !== 'operation' || !storyCheck.current.text || storyCheck.current.label !== '背景与起因')
         failures.push(vp.name + ' operation narrative does not explain cause before action: ' + JSON.stringify(storyCheck.current));
       const playbackStart = await page.evaluate(() => window.__amosCurrentTime());
