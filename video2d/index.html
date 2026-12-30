@@ -121,6 +121,28 @@ function drawUnit(u,tr,time){
  else if(st.suppressed){ctx.save();ctx.strokeStyle='#ffbf62';ctx.setLineDash([2/tr.scale,2/tr.scale]);ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.stroke();ctx.restore()}
  if(zoom>1.15||tr.scale>0.42)label(u.name,x+r+4,y-4,col,10/tr.scale);
 }
+function drawBattleEventMarkers(tr,time){
+ if(!layer.events)return;
+ (data.battle_events||[]).forEach(e=>{
+  const age=time-e.time;if(age<0||age>1.25)return;
+  const fade=1-age/1.25,r=5+age*11;
+  ctx.save();ctx.globalAlpha=fade;ctx.lineWidth=1.8/tr.scale;
+  const color=e.type==='unit_destroyed'?'#e36c62':e.type==='unit_surrendered'?'#e8c56d':e.type==='unit_escaped'?'#72c9d2':e.type==='unit_suppressed'?'#f0a45f':e.type==='unit_movement_started'?'#82b8e8':'#ff9b65';
+  ctx.strokeStyle=color;ctx.fillStyle=color;
+  ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.stroke();
+  if(e.type==='unit_destroyed'){
+   ctx.beginPath();ctx.moveTo(e.x-4,e.y-4);ctx.lineTo(e.x+4,e.y+4);ctx.moveTo(e.x+4,e.y-4);ctx.lineTo(e.x-4,e.y+4);ctx.stroke();
+  }else if(e.type==='unit_surrendered'){
+   ctx.beginPath();ctx.arc(e.x,e.y,2.5/tr.scale,0,Math.PI*2);ctx.fill();
+  }else if(e.type==='unit_movement_started'){
+   ctx.beginPath();ctx.moveTo(e.x-4,e.y+3);ctx.lineTo(e.x+4,e.y);ctx.lineTo(e.x-4,e.y-3);ctx.stroke();
+  }else{
+   ctx.beginPath();ctx.arc(e.x,e.y,2/tr.scale,0,Math.PI*2);ctx.fill();
+  }
+  if(age<.35&&zoom>1.12){ctx.font=(9/tr.scale)+'px Arial';ctx.fillText(e.label,e.x+8,e.y-8)}
+  ctx.restore();
+ });
+}
 function drawSourceVisualCues(tr,time){
  if(!layer.events)return;
  (data.visual_cues||[]).forEach(c=>{
@@ -283,6 +305,7 @@ function draw(){
  }
  if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time));
  drawSourceVisualCues(tr,time);
+ drawBattleEventMarkers(tr,time);
  drawCombatAtmosphere(tr,time);
  /* Events without an authoritative map coordinate remain in the event panel;
     never invent a geographic impact point for a text-only operation record. */
