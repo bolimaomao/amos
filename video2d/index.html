@@ -80,7 +80,7 @@ function unitHeading(u,time){
  if(Math.hypot(dx,dy)<.08)return -Math.PI/2;
  return Math.atan2(dy,dx)+Math.PI/2;
 }
-function drawUnit(u,tr,time){
+function drawUnit(u,tr,time,showName=false){
  const st=stateAt(u,time);if(!st||(!st.visible&&!st.dead&&!st.surrendered))return;
  const [x,y]=point(st,tr),r=8,col=factionColor(u.faction),heading=unitHeading(u,time);
  const line=1.15/tr.scale;
@@ -155,7 +155,7 @@ function drawUnit(u,tr,time){
  if(st.dead){ctx.save();ctx.translate(x,y);ctx.strokeStyle='#d5dce2';ctx.lineWidth=2/tr.scale;ctx.beginPath();ctx.moveTo(-r*.7,-r*.7);ctx.lineTo(r*.7,r*.7);ctx.moveTo(r*.7,-r*.7);ctx.lineTo(-r*.7,r*.7);ctx.stroke();ctx.restore()}
  else if(st.surrendered){ctx.save();ctx.fillStyle='#e4c46e';ctx.beginPath();ctx.arc(x,y,r*.34,0,Math.PI*2);ctx.fill();ctx.restore()}
  else if(st.suppressed){ctx.save();ctx.strokeStyle='#ffbf62';ctx.setLineDash([2/tr.scale,2/tr.scale]);ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.stroke();ctx.restore()}
- if(zoom>1.15||tr.scale>0.42)label(u.name,x+r+4,y-4,col,10/tr.scale);
+ if(showName)label(u.name,x+r+4,y-4,col,10/tr.scale);
 }
 function drawBattleEventMarkers(tr,time){
  if(!layer.events)return;
@@ -336,7 +336,7 @@ function drawWeather(tr,time){
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
- const tr=worldTransform(),time=Number(renderTimeOverride??data.timeline[position]?.time??1),sc=tr.scale;window.__amosScale=sc;
+ const tr=worldTransform(),time=Number(renderTimeOverride??data.timeline[position]?.time??1),sc=tr.scale;window.__amosScale=sc;let labelCount=0;
  ctx.save();ctx.translate(tr.ox,tr.oy);ctx.scale(sc,sc);
  if(layer.map){
   if(terrainImage.complete&&terrainImage.naturalWidth)ctx.drawImage(terrainImage,0,0,tr.m.width,tr.m.height);
@@ -349,10 +349,21 @@ function draw(){
   drawMovementTraces(tr,time);
  }
  if(layer.sites){
-  (data.defenses||[]).forEach(d=>{if(time<d.start||time>d.end)return;strokePath(d.points,tr,'#e4b96d',2/sc,[5/sc,4/sc]);const p=d.points[Math.floor(d.points.length/2)];if(p&&layer.labels){ctx.fillStyle='#e4b96d';ctx.font=(10/sc)+'px Arial';ctx.fillText(d.name,p.x+4,p.y-5)}});
-  (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},owner=st?.control?.owner,ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'},col=ownerColors[owner]||(st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee');ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(layer.labels){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10)}})
+  const defenseLabelIds=new Set(layer.labels&&zoom>=1.35?(data.defenses||[]).filter(d=>time>=d.start&&time<=d.end).map(d=>({d,p:d.points[Math.floor(d.points.length/2)]})).filter(v=>v.p&&Math.hypot(v.p.x-cameraX,v.p.y-cameraY)<250).sort((a,b)=>Math.hypot(a.p.x-cameraX,a.p.y-cameraY)-Math.hypot(b.p.x-cameraX,b.p.y-cameraY)).slice(0,4).map(v=>v.d.id):[]);
+  (data.defenses||[]).forEach(d=>{if(time<d.start||time>d.end)return;strokePath(d.points,tr,'#e4b96d',2/sc,[5/sc,4/sc]);const p=d.points[Math.floor(d.points.length/2)];if(p&&defenseLabelIds.has(d.id)){ctx.fillStyle='#e4b96d';ctx.font=(10/sc)+'px Arial';ctx.fillText(d.name,p.x+4,p.y-5);labelCount++}});
+  const facilityLabelIds=new Set(layer.labels&&zoom>=1.25?(data.facilities||[]).filter(f=>Math.hypot(f.x-cameraX,f.y-cameraY)<300).sort((a,b)=>Math.hypot(a.x-cameraX,a.y-cameraY)-Math.hypot(b.x-cameraX,b.y-cameraY)).slice(0,6).map(f=>f.id):[]);
+  (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},owner=st?.control?.owner,ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'},col=ownerColors[owner]||(st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee');ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(facilityLabelIds.has(f.id)){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10);labelCount++}})
  }
- if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time));
+ const focusUnitId=shotAt(time).focusUnitId;
+ const unitLabelIds=new Set();
+ if(layer.labels&&zoom>=1.45){
+  const candidates=(data.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&v.st.visible&&Math.hypot(v.st.x-cameraX,v.st.y-cameraY)<(zoom>=1.85?180:125))
+   .map(v=>({...v,priority:v.u.id===focusUnitId?100:v.st.dead||v.st.surrendered?5:v.st.combat?4:v.st.moving?3:['hq','med'].includes(v.u.branch)?1:0,distance:Math.hypot(v.st.x-cameraX,v.st.y-cameraY)}))
+   .filter(v=>v.priority>0).sort((a,b)=>b.priority-a.priority||a.distance-b.distance).slice(0,zoom>=1.85?18:12);
+  candidates.forEach(v=>unitLabelIds.add(v.u.id));
+ }
+ if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time,unitLabelIds.has(u.id)));
+ labelCount+=unitLabelIds.size;window.__amosLabelCount=labelCount;
  drawSourceVisualCues(tr,time);
  drawBattleEventMarkers(tr,time);
  drawWorldEventMarkers(tr,time);
