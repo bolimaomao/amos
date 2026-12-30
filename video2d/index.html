@@ -580,6 +580,22 @@ window.__amosSetTime=time=>{
 };
 window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0,battleEvents:data?.battle_events?.length||0,shotCount:shotPlan.length});
 window.__amosGetShotPlan=()=>shotPlan.map(s=>({...s}));
+window.__amosMotionProbe=()=>{
+ const unit=(data?.units||[]).find(u=>{
+  const states=u.states||[];
+  return states.some((a,i)=>i<states.length-1&&Math.hypot(states[i+1].x-a.x,states[i+1].y-a.y)>.5);
+ });
+ if(!unit)return null;
+ const states=unit.states;
+ for(let i=0;i<states.length-1;i++){
+  const a=states[i],b=states[i+1],distance=Math.hypot(b.x-a.x,b.y-a.y);
+  if(distance>.5){
+   const time=(a.time+b.time)/2,mid=stateAt(unit,time);
+   return {unitId:unit.id,time,a:{x:a.x,y:a.y},mid:{x:mid.x,y:mid.y},b:{x:b.x,y:b.y},distance};
+  }
+ }
+ return null;
+};
 })();
 </script>
 </body></html>
