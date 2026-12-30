@@ -10,6 +10,8 @@
     "campaign",
     "timeline",
     "events",
+    "battle_events",
+    "visual_cues",
     "units",
     "facilities",
     "defenses",
