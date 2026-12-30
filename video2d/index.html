@@ -470,7 +470,7 @@ function drawFilmBookends(time){
   ctx.fillText(isOpening?'依据 AMOS 战役推演记录制作':'本片战役时间线与最终状态以 AMOS 推演数据为准',cx,h*.78);
   ctx.textAlign='start';ctx.restore();
 }
-function draw(){
+function drawFrame(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
  const tr=worldTransform(),time=Number(renderTimeOverride??data.timeline[position]?.time??1),sc=tr.scale;window.__amosScale=sc;let labelCount=0;
@@ -529,6 +529,19 @@ function draw(){
   drawFilmBookends(time);
  ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
 }
+const __amosDrawPerf={count:0,totalMs:0,maxMs:0,lastMs:0};
+function draw(){
+ const started=performance.now();
+ drawFrame();
+ const elapsed=performance.now()-started;
+ __amosDrawPerf.count++;
+ __amosDrawPerf.totalMs+=elapsed;
+ __amosDrawPerf.maxMs=Math.max(__amosDrawPerf.maxMs,elapsed);
+ __amosDrawPerf.lastMs=elapsed;
+}
+window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0};
+window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
+
 function buildShotPlan(campaign){
  const chapters=(campaign.chapters||[]).slice().sort((a,b)=>a.time-b.time);
  if(!chapters.length)return [{time:1,kind:'establishing',zoom:1,title:'战役全景'}];
