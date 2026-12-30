@@ -55,7 +55,7 @@ const http = require('http');
       });
       await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'));
       await page.waitForFunction(() => {
-        const img = [...document.images].find(x => x.src.includes('antarctic-terrain-sample.svg'));
+        const img = window.__terrainImage;
         return img && img.complete && img.naturalWidth === 1200;
       });
       const terrainCanvas = await page.locator('#canvas').evaluate(c => {
