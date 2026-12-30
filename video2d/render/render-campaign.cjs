@@ -189,11 +189,21 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     : ['-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p'];
   console.log('Final video encoder:', useAmf ? 'AMD AMF H.264 (validated)' : 'libx264 software fallback');
   if (process.platform === 'win32' && !useAmf) console.log('AMF probe did not pass; using libx264 fallback:', (amfProbe.stderr || amfProbe.error?.message || 'unknown AMF error').slice(-1200));
-  await new Promise((resolve, reject) => {
-    const ff = spawn('ffmpeg', ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0',...videoEncoderArgs,'-c:a','aac','-b:a','192k','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath], { stdio:'inherit' });
+  const encode = args => new Promise((resolve, reject) => {
+    const ff = spawn('ffmpeg', args, { stdio:'inherit' });
     ff.on('error', reject);
-    ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code + ' using ' + (useAmf ? 'h264_amf' : 'libx264'))));
+    ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
   });
+  const commonArgs = ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0'];
+  const finishArgs = ['-c:a','aac','-b:a','192k','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath];
+  try {
+    await encode([...commonArgs,...videoEncoderArgs,...finishArgs]);
+  } catch (error) {
+    if (!useAmf) throw error;
+    console.error('AMD AMF final encode failed; retrying with libx264:', error.message);
+    await encode([...commonArgs,'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p',...finishArgs]);
+    console.log('Fallback encoder: libx264 software');
+  }
   fs.unlinkSync(tempWebm);
   fs.unlinkSync(tempWav);
   if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size < 1024) throw new Error('MP4 output is missing or unexpectedly small');
