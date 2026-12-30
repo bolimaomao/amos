@@ -7,6 +7,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+node video2d\check-package.cjs
+if errorlevel 1 (
+  echo The downloaded project package is incomplete. Do not continue.
+  pause
+  exit /b 1
+)
 echo Installing Playwright...
 call npm install playwright
 if errorlevel 1 (
@@ -21,13 +27,19 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+node video2d\check-package.cjs --runtime
+if errorlevel 1 (
+  echo Runtime setup verification failed.
+  pause
+  exit /b 1
+)
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo WARNING: FFmpeg is not on PATH. Preview works, but MP4 rendering requires FFmpeg.
+  echo WARNING: FFmpeg is not on PATH. Preview and performance diagnosis work, but MP4 rendering requires FFmpeg.
   echo Install FFmpeg, add its bin folder to PATH, then reopen the terminal.
 ) else (
   echo FFmpeg found.
 )
-echo Setup finished. Run preview-windows.bat to open the workbench.
+echo Setup finished. Required project assets and Playwright Chromium are verified.
 pause
