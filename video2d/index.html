@@ -36,7 +36,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
-let data=null,position=0,playing=false,zoom=1,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
+let data=null,position=0,playing=false,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function lerp(a,b,t){return a+(b-a)*t}
 function stateAt(unit,time){
@@ -54,7 +54,7 @@ function stateAt(unit,time){
 function worldTransform(){
  const w=canvas.clientWidth,h=canvas.clientHeight,m=data?.campaign?.map||{width:1200,height:800};
  const fit=Math.min(w/m.width,h/m.height)*.94,scale=fit*zoom;
- return {scale,ox:(w-m.width*scale)/2,oy:(h-m.height*scale)/2,w,h,m};
+ return {scale,ox:w/2-cameraX*scale,oy:h/2-cameraY*scale,w,h,m};
 }
 function point(p,tr){return [p.x,p.y]}
 function strokePath(points,tr,color,width=2,dash=[]){
@@ -123,10 +123,25 @@ function tick(ts){if(!playing)return;if(ts-last>700){step(1);last=ts;if(position
 $('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()))}catch(err){$('status').textContent='导入失败';$('importState').textContent=err.message;$('emptyOverlay').hidden=false}e.target.value=''};
 $('play').onclick=()=>{if(!data)return;playing=!playing;$('play').textContent=playing?'暂停':'播放';if(playing){last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=()=>{if(data){position=data.timeline.length-1;renderTimeline();draw()}};$('range').oninput=e=>{position=+e.target.value;renderTimeline();draw()};
-$('zoomIn').onclick=()=>{zoom=Math.min(zoom*1.2,4);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(zoom/1.2,.5);draw()};$('reset').onclick=()=>{zoom=1;draw()};
+$('zoomIn').onclick=()=>{zoom=Math.min(zoom*1.2,4);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(zoom/1.2,.5);draw()};$('reset').onclick=()=>{zoom=1;cameraX=600;cameraY=400;draw()};
 document.querySelectorAll('[data-layer]').forEach(x=>x.onchange=()=>{layer[x.dataset.layer]=x.checked;draw()});
-document.querySelectorAll('.preset').forEach(x=>x.onclick=()=>{$('timelineNote').textContent='镜头预设已选择：'+x.textContent+'（镜头运动将在下一里程碑实现）'});
+document.querySelectorAll('.preset').forEach(x=>x.onclick=()=>{
+ if(x.dataset.camera==='overview'){zoom=1;cameraX=600;cameraY=400}
+ else if(x.dataset.camera==='center'){zoom=1.3;cameraX=600;cameraY=400}
+ else{
+  const time=Number(data?.timeline?.[position]?.time??1);
+  const combat=(data?.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&v.st.combat&&!v.st.dead);
+  const active=combat.length?combat:(data?.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&v.st.visible&&!v.st.dead);
+  if(active.length){cameraX=active.reduce((n,v)=>n+v.st.x,0)/active.length;cameraY=active.reduce((n,v)=>n+v.st.y,0)/active.length;zoom=1.65}
+ }
+ draw();$('timelineNote').textContent='镜头已定位：'+x.textContent;
+});
 $('mobileLayers').onclick=()=>$('leftPanel').classList.toggle('mobile-open');$('mobileInfo').onclick=()=>$('rightPanel').classList.toggle('mobile-open');
+canvas.style.touchAction='none';
+canvas.addEventListener('pointerdown',e=>{if(!data)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const tr=worldTransform();cameraX-=(e.clientX-drag.x)/tr.scale;cameraY-=(e.clientY-drag.y)/tr.scale;drag.x=e.clientX;drag.y=e.clientY;draw()});
+const stopDrag=e=>{if(drag&&drag.id===e.pointerId)drag=null};
+canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);
 new ResizeObserver(resize).observe(canvas);resize();
 })();
 </script>
