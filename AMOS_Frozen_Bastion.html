@@ -4030,6 +4030,11 @@ function exportAMOSDocumentaryData(){
   points:r.pts.map(p=>({x:p[0],y:p[1]})),
   source_ref:"AMOS.routes["+i+"]"
  }));
+ const visualCuesOut=[
+  {id:"visual-impact-radar",kind:"impact",start:Number(campaignDayFromLegacy(16).toFixed(3)),end:Number(campaignDayFromLegacy(18).toFixed(3)),x:505,y:92,label:"雷达压制演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(505,92)"},
+  {id:"visual-impact-airfield",kind:"impact",start:Number(campaignDayFromLegacy(22).toFixed(3)),end:Number(campaignDayFromLegacy(25).toFixed(3)),x:315,y:465,label:"机场空袭演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(315,465)"},
+  ...[[1010,430],[1040,455],[1065,470]].map((p,i)=>({id:"visual-impact-fuel-"+(i+1),kind:"impact",start:Number(campaignDayFromLegacy(27).toFixed(3)),end:Number(campaignDayFromLegacy(30).toFixed(3)),x:p[0],y:p[1],label:"燃料管廊远程火力演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact fuel-pipe point "+(i+1)}))
+ ];
  const result={
   schema_version:"amos.campaign.v1",
   source:{system:"AMOS · Operation Frozen Bastion",exporter:"AMOS Documentary Export Adapter v1",
@@ -4039,7 +4044,7 @@ function exportAMOSDocumentaryData(){
    time_unit:"day",start_time:1,end_time:210,
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
     background_asset:null}},
-  timeline,events,units:unitData,chapters:chaptersOut,
+  timeline,events,units:unitData,chapters:chaptersOut,visual_cues:visualCuesOut,
   facilities:facilityData,defenses:defenseData,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
