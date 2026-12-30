@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMOS · 2D Documentary Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#080d13;--panel:#101923;--panel2:#0c141d;--line:#263747;--text:#dce7ef;--muted:#8295a5;--blue:#48aaff;--gold:#e9c56c}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 Arial,"Microsoft YaHei",sans-serif}button{background:#192735;color:#dce7ef;border:1px solid #304354;border-radius:5px;padding:8px 11px;cursor:pointer}button:hover{background:#263d50}button:disabled{opacity:.4;cursor:not-allowed}
+#app{height:100%;display:grid;grid-template-rows:58px minmax(0,1fr) 148px}header{display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#0d151e;border-bottom:1px solid var(--line)}.brand{font-weight:700;letter-spacing:1.5px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}.head-actions{display:flex;gap:8px;align-items:center}.status{color:var(--muted);font-size:11px}
+main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.panel{background:var(--panel);overflow:auto;border-right:1px solid var(--line)}.panel.right{border-right:0;border-left:1px solid var(--line)}h3{margin:0;padding:13px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:1.5px;color:#a8bdce}.section{padding:12px;border-bottom:1px solid #1d2b38}.section-title{font-size:11px;color:#a8bdce;margin-bottom:9px}.layer{display:flex;justify-content:space-between;align-items:center;padding:6px 0;color:#b6c6d2;font-size:12px}.layer input{accent-color:var(--blue)}.muted{color:var(--muted)}.empty{border:1px dashed #34495a;border-radius:7px;padding:12px;color:#91a4b4;font-size:12px;line-height:1.7}
+#stage{position:relative;min-width:0;min-height:0;background:#09121a;overflow:hidden}#canvas{width:100%;height:100%;display:block}.stage-tools{position:absolute;left:14px;top:14px;display:flex;gap:6px;flex-wrap:wrap}.stage-tools button{font-size:11px;background:#101d29eF}.stage-label{position:absolute;left:15px;bottom:12px;color:#8298a9;font-size:10px}.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.overlay-card{max-width:440px;text-align:center;padding:24px 28px;border:1px solid #34495a;border-radius:8px;background:#0b1621eF;box-shadow:0 12px 50px #0008}.overlay-card strong{display:block;font-size:16px;margin-bottom:8px}.overlay-card p{margin:0;color:#91a4b4;font-size:12px;line-height:1.8}
+#events{display:flex;flex-direction:column;gap:7px}.event{padding:8px;border:1px solid #293d4d;border-radius:5px;color:#b8c8d4;font-size:11px}.event b{display:block;color:#e1edf5;margin-bottom:3px}
+#timeline{background:#0d151e;border-top:1px solid var(--line);padding:10px 14px;display:grid;grid-template-rows:34px 26px 1fr;gap:7px}.controls{display:flex;align-items:center;gap:7px;min-width:0}.controls button{font-size:11px}.time-label{min-width:115px;color:#d8e5ee;font-size:11px}.controls input{flex:1;min-width:50px;accent-color:var(--blue)}.chapters{display:flex;gap:5px;overflow-x:auto;align-items:center}.chapter{font-size:10px;padding:5px 8px;border:1px solid #293c4c;border-radius:4px;color:#8499aa;white-space:nowrap}.chapter.active{background:#17436a;color:white;border-color:#4796d1}.timeline-note{font-size:10px;color:#8499aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){#app{grid-template-rows:52px minmax(0,1fr) 140px}.brand{font-size:11px}.head-actions .status{display:none}main{grid-template-columns:1fr}.panel.left,.panel.right{display:none}.panel.mobile-open{display:block;position:absolute;z-index:5;top:52px;bottom:140px;width:250px;box-shadow:0 5px 25px #000}.panel.left.mobile-open{left:0}.panel.right.mobile-open{right:0}.stage-tools{top:10px;left:8px}.stage-tools button{padding:6px 8px;font-size:10px}.controls{gap:4px}.controls button{padding:6px 7px}.time-label{min-width:75px;font-size:10px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">AMOS / DOCUMENTARY STUDIO<small>2D CAMPAIGN FILM WORKBENCH · MILESTONE 0</small></div><div class="head-actions"><span class="status" id="status">未载入战役数据</span><button id="importBtn">导入战役数据</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div></header>
+<main>
+<aside class="panel left" id="leftPanel"><h3>制作图层 / LAYERS</h3><div class="section"><div class="section-title">画面元素</div>
+<label class="layer">战略地图底图 <input type="checkbox" checked data-layer="map"></label>
+<label class="layer">部队单位 <input type="checkbox" checked data-layer="units"></label>
+<label class="layer">行动路线 <input type="checkbox" checked data-layer="routes"></label>
+<label class="layer">战斗事件 <input type="checkbox" checked data-layer="events"></label>
+<label class="layer">阵地与设施 <input type="checkbox" checked data-layer="sites"></label>
+<label class="layer">地名与标注 <input type="checkbox" checked data-layer="labels"></label></div>
+<div class="section"><div class="section-title">镜头预设</div><button class="preset" data-camera="overview">全局战略态势</button><button class="preset" data-camera="center">战区中心</button><button class="preset" data-camera="event">当前事件</button></div>
+<div class="section"><div class="section-title">导入状态</div><div class="empty" id="importState">尚未导入战役数据。当前不显示任何虚构部队或战斗。</div></div></aside>
+<section id="stage"><canvas id="canvas"></canvas><div class="stage-tools"><button id="zoomIn">放大</button><button id="zoomOut">缩小</button><button id="reset">重置视图</button><button id="mobileLayers">图层</button><button id="mobileInfo">事件</button></div><div class="overlay" id="emptyOverlay"><div class="overlay-card"><strong>等待导入 AMOS 战役数据</strong><p>这里将独立绘制真实战役地图、部队、行动路线与事件。<br>不会录制原始 HTML，也不会自行编造战役进程。</p></div></div><div class="stage-label" id="stageLabel">AMOS 2D · STRATEGIC VIEW · 3840 × 2160 OUTPUT TARGET</div></section>
+<aside class="panel right" id="rightPanel"><h3>战役事件 / EVENTS</h3><div class="section"><div class="section-title" id="eventCount">尚无事件</div><div id="events"><div class="empty">导入数据后显示真实战役事件。</div></div></div><div class="section"><div class="section-title">项目参数</div><div class="layer"><span>制作范围</span><b>完整战役</b></div><div class="layer"><span>画面目标</span><b>4K UHD</b></div><div class="layer"><span>叙事风格</span><b>电影化</b></div><div class="layer"><span>3D 资产</span><b>暂不依赖</b></div></div></aside>
+</main>
+<footer id="timeline"><div class="controls"><button id="play" disabled>播放</button><button id="prev" disabled>◀</button><button id="next" disabled>▶</button><span class="time-label" id="timeLabel">等待数据</span><input id="range" type="range" min="0" max="0" value="0" disabled><button id="end" disabled>终点</button></div><div class="chapters" id="chapters"><span class="muted" style="font-size:10px">等待导入战役章节</span></div><div class="timeline-note" id="timelineNote">第一阶段：建立独立 2D 渲染工作台与真实战役数据接口。</div></footer>
+</div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+let data=null,position=0,playing=false,zoom=1,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);if(layer.map){ctx.strokeStyle='#1d2c38';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}}
+function validate(d){if(!d||d.schema_version!=='amos.campaign.v1')throw Error('数据版本不匹配：需要 amos.campaign.v1');for(const k of ['campaign','timeline','events','units'])if(!d[k])throw Error('缺少必要字段：'+k);if(!Array.isArray(d.timeline)||!Array.isArray(d.events)||!Array.isArray(d.units))throw Error('timeline、events、units 必须是数组');}
+function load(d){validate(d);data=d;position=0;$('emptyOverlay').hidden=true;$('status').textContent='已载入：'+d.campaign.title;$('importState').textContent='战役：'+d.campaign.title+'；单位：'+d.units.length+'；事件：'+d.events.length+'。';$('eventCount').textContent='共 '+d.events.length+' 条真实事件';$('events').innerHTML='';d.events.slice(0,100).forEach(e=>{const n=document.createElement('div');n.className='event';const b=document.createElement('b');b.textContent=e.title+' · '+e.time;n.append(b,document.createTextNode(e.description||e.type));$('events').append(n)});$('range').max=Math.max(0,d.timeline.length-1);$('range').disabled=d.timeline.length<2;$('play').disabled=d.timeline.length<2;$('prev').disabled=false;$('next').disabled=false;$('end').disabled=false;renderTimeline();draw();$('timelineNote').textContent='已导入数据。当前阶段仅验证数据载入与制作工作台；正式渲染器正在建设。'}
+function renderTimeline(){if(!data)return;const t=data.timeline[position];$('range').value=position;$('timeLabel').textContent=String(t?.label??t?.time??'时间点 '+position);$('chapters').innerHTML='';(data.chapters||[]).forEach(c=>{const s=document.createElement('span');s.className='chapter';s.textContent=c.title;s.classList.toggle('active',t?.chapter_id===c.id);$('chapters').append(s)});}
+function step(n){if(!data)return;position=Math.max(0,Math.min(data.timeline.length-1,position+n));renderTimeline()}
+function tick(ts){if(!playing)return;if(ts-last>700){step(1);last=ts;if(position>=data.timeline.length-1){playing=false;$('play').textContent='播放';return}}raf=requestAnimationFrame(tick)}
+$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()))}catch(err){$('status').textContent='导入失败';$('importState').textContent=err.message;$('emptyOverlay').hidden=false}e.target.value=''};
+$('play').onclick=()=>{if(!data)return;playing=!playing;$('play').textContent=playing?'暂停':'播放';if(playing){last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=()=>{if(data){position=data.timeline.length-1;renderTimeline()}};$('range').oninput=e=>{position=+e.target.value;renderTimeline()};
+$('zoomIn').onclick=()=>{zoom=Math.min(zoom*1.2,4);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(zoom/1.2,.5);draw()};$('reset').onclick=()=>{zoom=1;draw()};
+document.querySelectorAll('[data-layer]').forEach(x=>x.onchange=()=>{layer[x.dataset.layer]=x.checked;draw()});
+document.querySelectorAll('.preset').forEach(x=>x.onclick=()=>{$('timelineNote').textContent='镜头预设已选择：'+x.textContent+'（镜头运动将在下一里程碑实现）'});
+$('mobileLayers').onclick=()=>$('leftPanel').classList.toggle('mobile-open');$('mobileInfo').onclick=()=>$('rightPanel').classList.toggle('mobile-open');
+new ResizeObserver(resize).observe(canvas);resize();
+})();
+</script>
+</body></html>
