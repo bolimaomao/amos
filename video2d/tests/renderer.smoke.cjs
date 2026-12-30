@@ -54,6 +54,15 @@ const http = require('http');
         buffer: Buffer.from(JSON.stringify(campaign))
       });
       await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'));
+      await page.waitForFunction(() => {
+        const img = [...document.images].find(x => x.src.includes('antarctic-terrain-sample.svg'));
+        return img && img.complete && img.naturalWidth === 1200;
+      });
+      const terrainCanvas = await page.locator('#canvas').evaluate(c => {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        return d.length > 0;
+      });
+      if (!terrainCanvas) failures.push(vp.name + ' terrain canvas is not readable');
       if (!(await page.locator('#events').textContent()).trim())
         failures.push(vp.name + ' event panel is empty');
       const timelineMax = Number(await page.locator('#range').getAttribute('max'));
