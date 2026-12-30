@@ -343,11 +343,14 @@ function advanceDocumentaryAudio(time){
  (data?.visual_cues||[]).forEach(c=>{if(c.start>audioLastTime&&c.start<=time)playDocumentaryImpact(c)});
  audioLastTime=time;
 }
-window.__amosLoadCampaign=load;\nwindow.__amosStartAudio=async()=>{const stream=startDocumentaryAudio();if(audioContext&&audioContext.state==='suspended')await audioContext.resume();return stream};\nwindow.__amosStopAudio=async()=>{if(audioContext){await audioContext.close();audioContext=null;audioDestination=null;audioMaster=null}};
+window.__amosLoadCampaign=load;
+window.__amosStartAudio=async()=>{const stream=startDocumentaryAudio();if(audioContext&&audioContext.state==='suspended')await audioContext.resume();return stream};
+window.__amosStopAudio=async()=>{if(audioContext){await audioContext.close();audioContext=null;audioDestination=null;audioMaster=null}};
 window.__amosSetAutoCamera=enabled=>{autoCamera=!!enabled;if(autoCamera)updateAutoCamera(1);draw()};
 window.__amosSetTime=time=>{
  if(!data)return;
- renderTimeOverride=Math.max(Number(data.campaign.start_time||1),Math.min(Number(data.campaign.end_time||210),Number(time)));\n advanceDocumentaryAudio(renderTimeOverride);
+ renderTimeOverride=Math.max(Number(data.campaign.start_time||1),Math.min(Number(data.campaign.end_time||210),Number(time)));
+ advanceDocumentaryAudio(renderTimeOverride);
  let lo=0,hi=data.timeline.length-1;
  while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<renderTimeOverride)lo=mid+1;else hi=mid}
  position=lo;
