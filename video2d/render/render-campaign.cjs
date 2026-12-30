@@ -50,7 +50,8 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     const chunksWritten = await page.evaluate(async ({ durationSeconds }) => {
       const canvas = document.querySelector('#canvas');
       if (!canvas.captureStream || !window.MediaRecorder) throw new Error('Canvas recording is not supported by this Chromium build');
-      const stream = canvas.captureStream(30);
+      const stream = canvas.captureStream(0);
+      const videoTrack = stream.getVideoTracks()[0];
       const audioStream = await window.__amosStartAudio();
       if (audioStream) audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
       return await new Promise((resolve, reject) => {
@@ -73,11 +74,14 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
           catch (error) { reject(error); }
         };
         window.__amosSetAutoCamera(true);
+        window.__amosSetTime(1);
+        if (videoTrack && videoTrack.requestFrame) videoTrack.requestFrame();
         recorder.start(1000);
         const started = performance.now();
         const frame = now => {
           const p = Math.min(1, (now - started) / (durationSeconds * 1000));
           window.__amosSetTime(1 + 209 * p);
+          if (videoTrack && videoTrack.requestFrame) videoTrack.requestFrame();
           if (p < 1) requestAnimationFrame(frame);
           else setTimeout(() => recorder.stop(), 700);
         };
