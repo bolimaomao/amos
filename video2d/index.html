@@ -767,16 +767,19 @@ function buildShotPlan(campaign){
  const shots=[];
  chapters.forEach((chapter,index)=>{
   const next=chapters[index+1]?.time??campaignEnd;
-  const related=(campaign.events||[]).filter(e=>e.time>=chapter.time&&e.time<next);
-  const text=[chapter.title,chapter.chapter_name,chapter.description,...related.map(e=>e.title+' '+(e.description||''))].join(' ');
-  const last=index===chapters.length-1||chapter.time>=campaignEnd-20;
-  const combat=/空袭|炮击|爆炸|登陆|交战|决战|突击|争夺|突破|反攻|合围|攻坚|火力|强攻/.test(text);
-  const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署/.test(text);
-  const kind=last?'aftermath':index===0?'establishing':combat?'combat':maneuver?'maneuver':'overview';
+  // Classify the chapter itself. Unit events from the entire chapter window must not
+  // turn every chapter into a combat shot (or make a quiet logistics chapter look active).
+  const text=[chapter.title,chapter.chapter_name].join(' ');
+  const last=index===chapters.length-1;
+  const aftermath=/爆炸|覆灭|失守|被击退|战后|清理|投降|突围|崩溃|摧毁|结束|歼灭|缴械/.test(text);
+  const combat=/空袭|炮击|交战|决战|突击|争夺|突破|反攻|攻防|攻坚|火力打击|强攻|外围战/.test(text);
+  const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署|收缩|追击|封锁|返场|出动|上岸|登陆|扩张|整补/.test(text);
+  const kind=last?'aftermath':index===0?'establishing':aftermath?'aftermath':combat?'combat':maneuver?'maneuver':'overview';
   shots.push({time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02,title:chapter.title,source:'amos_chapter'});
  });
- // Use every meaningful authoritative transition, not just the first event in each chapter.
- // The minimum spacing prevents a dense cluster of state changes from creating rapid camera cuts.
+ // Select a curated set of authoritative event inserts. Critical outcomes and
+ // facility-control changes take precedence over routine state churn. Lower-priority
+ // movement/suppression cues only fill gaps, and event inserts never overlap.
  const candidates=[
   ...(campaign.battle_events||[])
    .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y))&&
@@ -785,13 +788,29 @@ function buildShotPlan(campaign){
   ...(campaign.world_events||[])
    .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y)))
    .map(e=>({...e,focus_kind:'facility'}))
- ].sort((a,b)=>a.time-b.time||
-  ((a.type==='facility_control_changed'?0:a.type==='unit_destroyed'||a.type==='unit_surrendered'?1:2)-
-   (b.type==='facility_control_changed'?0:b.type==='unit_destroyed'||b.type==='unit_surrendered'?1:2)));
- let lastEventShot=-Infinity;
- for(const cue of candidates){
+ ];
+ const eventPriority=cue=>{
+  const terminal=cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped';
+  if(terminal||cue.type==='facility_control_changed')return 0;
+  const status=String(cue.status||'');
+  const facilityOutcome=/失守|占领|摧毁|毁灭|瘫痪|失效|爆炸|严重受损|部分受损|损毁|丧失|中断/.test(status)||
+   ['mil','destroyed','contested'].includes(cue.owner);
+  if(cue.focus_kind==='facility'&&(facilityOutcome||['ammo','factory','airbase'].includes(cue.facility_id)))return 1;
+  if(cue.type==='unit_combat_started')return 2;
+  if(cue.type==='unit_movement_started')return 3;
+  if(cue.type==='unit_suppressed')return 4;
+  return 5;
+ };
+ const minimumEventSpacing=2.6;
+ const selected=[];
+ for(const cue of candidates.sort((a,b)=>eventPriority(a)-eventPriority(b)||Number(a.time)-Number(b.time))){
   const time=Number(cue.time);
-  if(time<campaignStart||time>=campaignEnd-.05||time-lastEventShot<.85)continue;
+  if(time<campaignStart||time>=campaignEnd-.05)continue;
+  if(selected.some(item=>Math.abs(item.time-time)<minimumEventSpacing))continue;
+  selected.push({cue,time});
+ }
+ selected.sort((a,b)=>a.time-b.time);
+ for(const {cue,time} of selected){
   const focusKind=cue.focus_kind;
   const terminal=cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped'||
    cue.owner==='destroyed'||/destroy|摧毁|摧毀|失守|毁坏|损毁|严重受损/i.test(String(cue.status||''));
@@ -806,7 +825,6 @@ function buildShotPlan(campaign){
    focusFacilityId:focusKind==='facility'?cue.facility_id:undefined,
    focusX:Number(cue.x),focusY:Number(cue.y)
   });
-  lastEventShot=time;
  }
  return shots.sort((a,b)=>a.time-b.time||
   (Number(!!(a.focusUnitId||a.focusFacilityId))-Number(!!(b.focusUnitId||b.focusFacilityId))));
@@ -968,6 +986,15 @@ window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCo
 window.__amosCurrentTime=()=>Number(renderTimeOverride??data?.timeline?.[position]?.time??1);
 window.__amosGetShotPlan=()=>shotPlan.map(s=>({...s}));
 window.__amosShotAtProbe=time=>({...shotAt(Number(time))});
+window.__amosShotPlanAudit=()=>{
+ const chapters=shotPlan.filter(s=>s.source==='amos_chapter');
+ const events=shotPlan.filter(s=>s.source==='amos_simulation_state'||s.source==='amos_facility_state');
+ const sorted=events.slice().sort((a,b)=>a.time-b.time);
+ return {chapterCount:chapters.length,eventCount:events.length,
+  eventGaps:sorted.slice(1).map((s,i)=>s.time-sorted[i].time),
+  chapterKinds:Object.fromEntries(chapters.map(s=>[s.title,s.kind])),
+  facilityFocuses:[...new Set(events.filter(s=>s.focusFacilityId).map(s=>s.focusFacilityId))]};
+};
 window.__amosFilmCardProbe=()=>{const time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1),start=Number(data?.campaign?.start_time||1),end=Number(data?.campaign?.end_time||210);return {time,opening:time<start+3.25,closing:time>=end-.0001,title:data?.campaign?.title||'',finalChapter:(data?.chapters||[]).slice(-1)[0]?.title||''}};
 window.__amosStoryProbe=()=>({beats:storyPlan.length,operations:new Set(storyPlan.map(x=>x.operationId)).size,chapters:data?.chapters?.length||0,maxOperationWindow:Math.max(0,...[...new Set(storyPlan.map(x=>x.operationId))].map(id=>{const rows=storyPlan.filter(x=>x.operationId===id);return rows.length?Math.max(...rows.map(x=>x.end))-Math.min(...rows.map(x=>x.start)):0})),missingFields:(data?.events||[]).filter(e=>e.type==='operation').map(e=>({id:e.id,missing:['cause','action','result','effect'].filter(k=>!String(e[k]||'').trim())})).filter(x=>x.missing.length),current:storyAt(Number(renderTimeOverride??data?.timeline?.[position]?.time??1))});
 window.__amosMotionProbe=()=>{
