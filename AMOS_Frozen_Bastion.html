@@ -4058,6 +4058,15 @@ function exportAMOSDocumentaryData(){
   }
  });
  worldEventsOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ const audioCueDefinitions=[
+  [16,"air"],[18,"impact"],[22,"impact"],[31,"impact"],[40,"artillery"],
+  [45,"artillery"],[47,"impact"],[56,"artillery"],[59,"artillery"],[63,"impact"],
+  [72,"naval"],[76,"naval"],[82,"impact"],[92,"artillery"],[98,"artillery"],[108,"impact"]
+ ];
+ const audioCuesOut=audioCueDefinitions.map(([legacyTime,cue],i)=>({
+  id:"audio-cue-"+String(i+1).padStart(2,"0"),time:Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
+  cue,authority:"amos_presentation_only",source_ref:"AMOS.updateBattleAudio["+legacyTime+","+cue+"]"
+ }));
  const visualCuesOut=[
   {id:"visual-impact-radar",kind:"impact",start:Number(campaignDayFromLegacy(16).toFixed(3)),end:Number(campaignDayFromLegacy(18).toFixed(3)),x:505,y:92,label:"雷达压制演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(505,92)"},
   {id:"visual-impact-airfield",kind:"impact",start:Number(campaignDayFromLegacy(22).toFixed(3)),end:Number(campaignDayFromLegacy(25).toFixed(3)),x:315,y:465,label:"机场空袭演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(315,465)"},
@@ -4072,7 +4081,7 @@ function exportAMOSDocumentaryData(){
    time_unit:"day",start_time:1,end_time:210,
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
     background_asset:null}},
-  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,visual_cues:visualCuesOut,
+  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
   facilities:facilityData,defenses:defenseData,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
