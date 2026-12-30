@@ -105,8 +105,8 @@ const round = n => Math.round(Number(n || 0) * 100) / 100;
       machine:{platform:process.platform,release:os.release(),arch:os.arch(),cpus:os.cpus().length,totalMemoryBytes:os.totalmem(),freeMemoryBytes:os.freemem()},
       browser:{userAgent:info.browser,webgl:info.webgl},
       canvas:info.render,
-      pureDraw:{...draw,wallMs:round(drawWallMs),cpuMs:round((drawCpu.user+drawCpu.system)/1000),effectiveFps:round(draw.frames/(draw.elapsedMs/1000)),averageDrawMs:round(draw.draw.averageMs),p95DrawMs:round(percentile([draw.draw.maxMs],.95)),maxDrawMs:round(draw.draw.maxMs)},
-      realtimeCapture:{...capture,wallMs:round(captureWallMs),cpuMs:round((captureCpu.user+captureCpu.system)/1000),effectiveFps:round(capture.frames/(capture.elapsedMs/1000)),averageDrawMs:round(capture.draw.averageMs),maxDrawMs:round(capture.draw.maxMs),lateFramePercent:round(capture.lateFrames/Math.max(1,capture.frames)*100)},
+      pureDraw:{...draw,wallMs:round(drawWallMs),cpuMs:round((drawCpu.user+drawCpu.system)/1000),effectiveFps:round(draw.frames/(draw.elapsedMs/1000)),averageDrawMs:round(draw.draw.averageMs),p95DrawMs:round(percentile(draw.draw.samples||[],.95)),maxDrawMs:round(draw.draw.maxMs),drawSamples:draw.draw.samples?.length||0},
+      realtimeCapture:{...capture,wallMs:round(captureWallMs),cpuMs:round((captureCpu.user+captureCpu.system)/1000),effectiveFps:round(capture.frames/(capture.elapsedMs/1000)),averageDrawMs:round(capture.draw.averageMs),maxDrawMs:round(capture.draw.maxMs),p95DrawMs:round(percentile(capture.draw.samples||[],.95)),drawSamples:capture.draw.samples?.length||0,lateFramePercent:round(capture.lateFrames/Math.max(1,capture.frames)*100)},
       browserMemory:metrics.memory,
       ffmpeg:{available:ff.status===0,encoders},
       browserErrors
