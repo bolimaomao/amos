@@ -40,22 +40,47 @@ function writeSoundtrackWav(campaign, seconds, filePath) {
     right[i] = wind * .94 + random() * .002;
   }
   const start = Number(campaign.campaign.start_time || 1), end = Number(campaign.campaign.end_time || 210);
-  (campaign.visual_cues || []).forEach((cue, cueIndex) => {
-    const cueStart = Math.max(0, (Number(cue.start) - start) / Math.max(1, end - start) * seconds);
-    const offset = Math.floor(cueStart * sampleRate), duration = 1.35, count = Math.min(Math.floor(duration * sampleRate), frames - offset);
+  const audioCues = Array.isArray(campaign.audio_cues) && campaign.audio_cues.length
+    ? campaign.audio_cues
+    : (campaign.visual_cues || []).map((cue, index) => ({ id: cue.id, time: cue.start, cue: 'impact', authority: cue.authority, index }));
+  audioCues.forEach((cue, cueIndex) => {
+    const cueTime = Number(cue.time ?? cue.start);
+    const cueStart = Math.max(0, (cueTime - start) / Math.max(1, end - start) * seconds);
+    const offset = Math.floor(cueStart * sampleRate);
+    const type = cue.cue || 'impact';
+    const duration = type === 'air' ? 2.1 : type === 'naval' ? 2.6 : type === 'artillery' ? 2.4 : 1.45;
+    const count = Math.min(Math.floor(duration * sampleRate), frames - offset);
     if (count <= 0) return;
-    let filtered = 0;
-    const intensity = String(cue.id).includes('radar') ? .42 : String(cue.id).includes('airfield') ? .9 : .72;
-    const filterAlpha = 1 - Math.exp(-2 * Math.PI * 1450 / sampleRate);
-    const pan = (cueIndex % 3 - 1) * .16;
+    let low = 0, high = 0;
+    const lowAlpha = 1 - Math.exp(-2 * Math.PI * (type === 'naval' ? 190 : 115) / sampleRate);
+    const highAlpha = 1 - Math.exp(-2 * Math.PI * (type === 'air' ? 2400 : 1250) / sampleRate);
+    const pan = (cueIndex % 5 - 2) * .11;
     for (let j = 0; j < count; j++) {
-      const t = j / sampleRate, env = Math.exp(-t * 3.25);
-      filtered += filterAlpha * (random() - filtered);
-      const phase = 2 * Math.PI * (78 * t - 17 * t * t);
-      const blast = intensity * (.19 * Math.sin(phase) * Math.exp(-t * 2.6) + .12 * filtered * env);
+      const t = j / sampleRate;
+      const noise = random();
+      low += lowAlpha * (noise - low);
+      high += highAlpha * (noise - high);
+      let sound = 0;
+      if (type === 'air') {
+        const swell = Math.sin(Math.PI * Math.min(1, t / duration));
+        sound = .075 * high * swell + .018 * Math.sin(2 * Math.PI * (520 + 210 * t) * t) * Math.exp(-t * 1.4);
+      } else if (type === 'artillery') {
+        const env = Math.exp(-t * 1.8);
+        const thump = .22 * Math.sin(2 * Math.PI * (54 * t - 3.2 * t * t)) * env;
+        const crack = .09 * high * Math.exp(-t * 5.5);
+        const tail = .055 * Math.sin(2 * Math.PI * 39 * Math.max(0, t - .42)) * Math.exp(-Math.max(0, t - .42) * 1.7);
+        sound = thump + crack + tail;
+      } else if (type === 'naval') {
+        const env = Math.exp(-t * 1.35);
+        sound = .17 * Math.sin(2 * Math.PI * 43 * t) * env + .065 * Math.sin(2 * Math.PI * 137 * t) * Math.exp(-t * 2.2) + .035 * low * env;
+      } else {
+        const env = Math.exp(-t * 3.1);
+        const phase = 2 * Math.PI * (78 * t - 17 * t * t);
+        sound = .19 * Math.sin(phase) * Math.exp(-t * 2.6) + .12 * high * env;
+      }
       const at = offset + j;
-      left[at] += blast * (1 - pan);
-      right[at] += blast * (1 + pan);
+      left[at] += sound * (1 - pan);
+      right[at] += sound * (1 + pan);
     }
   });
   for (let i = 0, p = 44; i < frames; i++, p += 4) {
