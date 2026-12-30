@@ -1,5 +1,5 @@
 name: AMOS 2D renderer smoke test
-# Validates continuous interpolation and fixed 30fps 4K output.
+# Validates continuous interpolation, source-grounded story pacing, and fixed 30fps 4K output.
 
 on:
   workflow_dispatch:
