@@ -95,6 +95,14 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const playbackStart = await page.evaluate(() => window.__amosCurrentTime());
+      await page.locator('#play').click();
+      await page.waitForTimeout(350);
+      const playbackAfter = await page.evaluate(() => window.__amosCurrentTime());
+      await page.locator('#play').click();
+      const playbackDelta = playbackAfter - playbackStart;
+      if (playbackDelta <= 0.01 || playbackDelta >= 0.5)
+        failures.push(vp.name + ' preview playback is not advancing smoothly between timeline samples: delta=' + playbackDelta.toFixed(4));
       const motionProbe = await page.evaluate(() => window.__amosMotionProbe());
       if (!motionProbe || motionProbe.distance <= 0.5)
         failures.push(vp.name + ' has no measurable moving unit for interpolation validation');
@@ -164,7 +172,7 @@ const http = require('http');
       await page.close();
     }
     if (failures.length) throw new Error(failures.join('\n'));
-    process.stdout.write('PASS: real AMOS export -> JSON -> 2D workbench import, facility control timeline, fractional-time unit motion interpolation, full D+210 scrub, canvas drawing, desktop and mobile layouts.\n');
+    process.stdout.write('PASS: real AMOS export -> JSON -> 2D workbench import, facility control timeline, continuous preview playback clock, fractional-time unit motion interpolation, full D+210 scrub, canvas drawing, desktop and mobile layouts.\n');
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
