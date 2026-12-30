@@ -129,7 +129,14 @@ const http = require('http');
       if (firstFrame < 100) failures.push(vp.name + ' canvas appears blank');
       if (vp.name === 'desktop') {
         await page.screenshot({ path: '/tmp/amos-2d-desktop.png', fullPage: false });
+      } else {
+        await page.screenshot({ path: '/tmp/amos-2d-mobile.png', fullPage: false });
       }
+      for (let i = 0; i < 4; i++) await page.locator('#zoomIn').click();
+      const localLabelCount = await page.evaluate(() => window.__amosLabelCount || 0);
+      if (localLabelCount < 1 || localLabelCount > 35)
+        failures.push(vp.name + ' local view label density is outside the expected range: ' + localLabelCount);
+      await page.locator('#reset').click();
       await page.locator('#range').evaluate(el => {
         el.value = el.max;
         el.dispatchEvent(new Event('input', { bubbles: true }));
