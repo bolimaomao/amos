@@ -1,15 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
-where node >nul 2>nul
+node video2d\check-package.cjs --render
 if errorlevel 1 (
-  echo Node.js 22 or later was not found.
-  pause
-  exit /b 1
-)
-where ffmpeg >nul 2>nul
-if errorlevel 1 (
-  echo FFmpeg was not found on PATH.
+  echo Package or render runtime preflight failed. No documentary production was started.
   pause
   exit /b 1
 )
