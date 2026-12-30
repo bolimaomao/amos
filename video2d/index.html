@@ -380,21 +380,23 @@ function storyAt(time){
  const end=Number(data.campaign.end_time||210),start=Number(data.campaign.start_time||1);
  const chapters=(data.chapters||[]).slice().sort((a,b)=>a.time-b.time);
  const chapter=chapters.reduce((v,c)=>c.time<=time?c:v,chapters[0]||null);
+ const phase=(data.phases||[]).find(p=>time>=p.start&&time<=p.end);
+ const phaseName=phase?.name||chapter?.title||'战役进程';
  const operations=(data.events||[]).filter(e=>e.type==='operation').slice().sort((a,b)=>a.time-b.time);
  if(time>=end-.0001){
   const last=operations[operations.length-1],finalChapter=chapters[chapters.length-1];
   return {kind:'final',title:finalChapter?.title||last?.title||'战役结束',
-   phase:finalChapter?.chapter_name||'最终战役阶段',label:'战役总结',
+   phase:phaseName||finalChapter?.title||'最终战役阶段',chapterTitle:finalChapter?.title||'',label:'战役总结',
    text:last?.result||finalChapter?.description||'战役时间线抵达终点。',
    secondary:last?.effect||'',area:last?.area||'',forces:last?.forces||'',
    source_ref:last?.source_ref||finalChapter?.source_ref||''};
  }
  const beat=(storyPlan||[]).find((item,i)=>time>=item.start&&(time<item.end||i===storyPlan.length-1&&time<=item.end));
- if(beat)return {...beat,kind:'operation',phase:chapter?.chapter_name||chapter?.title||'战役进程'};
+ if(beat)return {...beat,kind:'operation',phase:phaseName,chapterTitle:chapter?.title||''};
  const nextChapter=chapters.find(c=>c.time>time);
  const intro=chapters[0];
  return {kind:'chapter',title:chapter?.title||intro?.title||data.campaign.title,
-  phase:chapter?.chapter_name||'战役背景',label:'战役背景',
+  phase:phaseName,label:'战役背景',chapterTitle:chapter?.title||'',
   text:chapter?.description||'战役部署与战场态势正在展开。',
   secondary:chapter?.chapter_name||'',area:'',forces:'',
   source_ref:chapter?.source_ref||''};
@@ -421,7 +423,7 @@ function drawStoryOverlay(time){
  ctx.fillText(story.title||'战役纪事',bx+pad,by+43,bw-pad*2);
  ctx.fillStyle='#83c4e8';ctx.font='bold 11px Arial,"Microsoft YaHei"';
  ctx.fillText(story.label||'战役进程',bx+pad,by+62);
- const meta=[story.area,story.forces].filter(Boolean).join('  ·  ');
+ const meta=[story.chapterTitle,story.area,story.forces].filter(Boolean).join('  ·  ');
  if(meta){ctx.fillStyle='#9aafbd';ctx.font='10px Arial,"Microsoft YaHei"';ctx.fillText(meta,bx+pad,by+79,bw-pad*2)}
  const body=wrapStoryText(story.text||'',bw-pad*2,compact?'12px Arial,"Microsoft YaHei"':'13px Arial,"Microsoft YaHei"');
  ctx.fillStyle='#e0e8ed';ctx.font=compact?'12px Arial,"Microsoft YaHei"':'13px Arial,"Microsoft YaHei"';
