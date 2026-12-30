@@ -15,6 +15,7 @@ const required = [
   'video2d/README.md',
   'video2d/story-outline.md',
   'video2d/campaign.schema.json',
+  'video2d/check-package.cjs',
   'video2d/assets/antarctic-terrain-sample.svg',
   'video2d/render/render-campaign.cjs',
   'video2d/render/benchmark-renderer.cjs',
@@ -35,6 +36,16 @@ if (missing.length) {
 }
 
 const html = fs.readFileSync(path.join(root, 'video2d/index.html'), 'utf8');
+const localRefs = [...html.matchAll(/(?:src|href)\\s*=\\s*["']([^"'#]+)["']/g)]
+  .map(match => match[1])
+  .filter(ref => !/^(?:https?:|data:|javascript:|mailto:)/i.test(ref));
+for (const ref of localRefs) {
+  const assetPath = path.resolve(root, 'video2d', ref);
+  if (!assetPath.startsWith(path.join(root, 'video2d') + path.sep) || !fs.existsSync(assetPath)) {
+    console.error('PACKAGE ERROR: a referenced local workbench asset is missing: ' + ref);
+    process.exit(1);
+  }
+}
 const terrainRef = html.match(/terrainImage\.src\s*=\s*['"]([^'"]+)['"]/);
 if (!terrainRef) {
   console.error('PACKAGE ERROR: the workbench terrain image reference was not found.');
