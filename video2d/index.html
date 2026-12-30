@@ -406,7 +406,7 @@ function buildShotPlan(campaign){
    });
   }
  });
- return shots.sort((a,b)=>a.time-b.time||(a.focusUnitId||a.focusFacilityId?1:-1));
+ return shots.sort((a,b)=>a.time-b.time||(Number(!!(a.focusUnitId||a.focusFacilityId))-Number(!!(b.focusUnitId||b.focusFacilityId))));
 }
 function shotAt(time){
  let shot=shotPlan[0]||{kind:'overview',zoom:1};
