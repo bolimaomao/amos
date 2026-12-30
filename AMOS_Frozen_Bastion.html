@@ -4045,6 +4045,19 @@ function exportAMOSDocumentaryData(){
   }
  });
  battleEventsOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ const worldEventsOut=[];
+ facilityData.forEach(f=>{
+  for(let i=1;i<f.states.length;i++){
+   const prev=f.states[i-1],curr=f.states[i];
+   if(prev.status!==curr.status){
+    worldEventsOut.push({id:"world-"+f.id+"-state-"+i,type:"facility_state_changed",time:curr.time,facility_id:f.id,facility_name:f.name,x:f.x,y:f.y,status:curr.status,owner:curr.control?.owner||"unknown",label:f.name+"："+curr.status,authority:"amos_facility_state",source_ref:"AMOS.facilities."+f.id+".states["+i+"]"});
+   }
+   if(prev.control?.owner!==curr.control?.owner){
+    worldEventsOut.push({id:"world-"+f.id+"-control-"+i,type:"facility_control_changed",time:curr.time,facility_id:f.id,facility_name:f.name,x:f.x,y:f.y,status:curr.status,owner:curr.control?.owner||"unknown",label:f.name+"控制权变化："+(curr.control?.label||curr.control?.owner||"未知"),authority:"amos_facility_state",source_ref:"AMOS.facilities."+f.id+".states["+i+"].control"});
+   }
+  }
+ });
+ worldEventsOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
  const visualCuesOut=[
   {id:"visual-impact-radar",kind:"impact",start:Number(campaignDayFromLegacy(16).toFixed(3)),end:Number(campaignDayFromLegacy(18).toFixed(3)),x:505,y:92,label:"雷达压制演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(505,92)"},
   {id:"visual-impact-airfield",kind:"impact",start:Number(campaignDayFromLegacy(22).toFixed(3)),end:Number(campaignDayFromLegacy(25).toFixed(3)),x:315,y:465,label:"机场空袭演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(315,465)"},
@@ -4059,7 +4072,7 @@ function exportAMOSDocumentaryData(){
    time_unit:"day",start_time:1,end_time:210,
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
     background_asset:null}},
-  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,visual_cues:visualCuesOut,
+  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,visual_cues:visualCuesOut,
   facilities:facilityData,defenses:defenseData,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
