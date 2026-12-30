@@ -36,7 +36,7 @@ if (missing.length) {
 }
 
 const html = fs.readFileSync(path.join(root, 'video2d/index.html'), 'utf8');
-const localRefs = [...html.matchAll(/(?:src|href)\\s*=\\s*["']([^"'#]+)["']/g)]
+const localRefs = [...html.matchAll(/(?:src|href)\s*=\s*["']([^"'#]+)["']/g)]
   .map(match => match[1])
   .filter(ref => !/^(?:https?:|data:|javascript:|mailto:)/i.test(ref));
 for (const ref of localRefs) {
