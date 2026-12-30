@@ -104,6 +104,15 @@ function draw(){
     never invent a geographic impact point for a text-only operation record. */
  if(layer.labels){ctx.fillStyle='#a8bdce';ctx.font=(11/sc)+'px Arial';ctx.fillText('ANTARCTIC OPERATIONAL THEATER · '+(data.timeline[position]?.label||''),24,28)}
  ctx.restore();
+ if(layer.events){
+  const active=(data.events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001);
+  if(active.length){
+   const lines=active.slice(0,2),bw=Math.min(w-28,Math.max(220,...lines.map(e=>ctx.measureText(e.title).width+34))),bh=lines.length*24+16,bx=w-bw-14,by=14;
+   ctx.fillStyle='#0b1722eF';ctx.strokeStyle='#e4bd6a';ctx.lineWidth=1;ctx.fillRect(bx,by,bw,bh);ctx.strokeRect(bx,by,bw,bh);
+   ctx.fillStyle='#e4bd6a';ctx.font='bold 10px Arial,"Microsoft YaHei"';ctx.fillText('战役事件 / CAMPAIGN EVENT',bx+10,by+14);
+   ctx.fillStyle='#e6edf2';ctx.font='12px Arial,"Microsoft YaHei"';lines.forEach((e,i)=>ctx.fillText(e.title,bx+10,by+32+i*18));
+  }
+ }
  ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
 }
 function validate(d){if(!d||d.schema_version!=='amos.campaign.v1')throw Error('数据版本不匹配：需要 amos.campaign.v1');for(const k of ['campaign','timeline','events','units'])if(!d[k])throw Error('缺少必要字段：'+k);for(const k of ['timeline','events','units'])if(!Array.isArray(d[k]))throw Error(k+' 必须是数组');if(!d.campaign.title||!d.campaign.map||!Number.isFinite(d.campaign.map.width)||!Number.isFinite(d.campaign.map.height))throw Error('战役名称或地图坐标信息缺失');if(d.units.some(u=>!Array.isArray(u.states)||!u.states.length))throw Error('存在没有状态时间序列的单位');if(d.timeline.some((t,i)=>i&&Number(t.time)<Number(d.timeline[i-1].time)))throw Error('时间轴顺序错误');}
