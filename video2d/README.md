@@ -71,7 +71,7 @@
 3. 首次运行 `video2d/setup-windows.bat`，自动检查项目资源并安装 Playwright/Chromium。
 4. 以后只需双击 `video2d/run-diagnostics-windows.bat`。
 5. 程序自动启动本地 AMOS 页面，点击真实的“导出纪录片数据”入口，校验完整战役 JSON，再启动 4K Canvas 性能测试。
-6. 完成后在项目根目录生成 `video2d-performance-report.json` 和 `AMOS_DIAGNOSTIC_SUMMARY.txt`。把这两个文件发回对话即可。
+6. 完成后在项目根目录生成 `video2d-performance-report.json` 和 `AMOS_DIAGNOSTIC_SUMMARY.txt`。把这两个文件发回对话即可。新版会额外进行有头/无头浏览器对照和一次短 AMF 编码测试；Windows 桌面环境会短暂打开 Chromium 窗口。
 
 可选：双击时可在命令行传入实时捕获秒数（3–60 秒），默认 12 秒。例：`run-diagnostics-windows.bat 20`。
 
@@ -79,9 +79,12 @@
 - 4K 3840×2160 Canvas 纯绘制吞吐、平均/P95/最大绘制耗时。
 - 浏览器实时 Canvas 捕获帧率、迟到帧比例、编码缓存量和停止排空时间。
 - 增加不启用 MediaRecorder 的 4K Canvas 定时循环对照测试，用于区分页面绘制/定时调度瓶颈与视频录制编码瓶颈。
-- WebGL renderer 字段来自独立 WebGL 探针，不代表 Canvas 2D 实际使用的 GPU 后端；不能单独据此判断显卡是否参与主画布绘制。
-- 浏览器报告的 WebGL GPU/渲染器信息、JS 堆内存和系统内存。
-- FFmpeg 是否存在，以及 `libx264`、`h264_amf`、`hevc_amf` 编码器是否可用。
+- 分别启动无头 Chromium 与有头桌面 Chromium；有头模式无法启动时会记录原因，不会让整套诊断失败。
+- 通过 Chromium CDP 读取 GPU 设备 vendor/device ID、GPU feature status、驱动规避项和视频加速信息；同时记录主 Canvas 2D context attributes。不会盲目添加强制 GPU 参数。
+- 独立测量纯定时器循环、4K Canvas 更新时间循环、`requestAnimationFrame` 帧率，以及 `__amosSetTime()` 单次调用耗时，用于定位帧循环瓶颈。
+- WebGL renderer 字段来自独立 WebGL 探针，不代表 Canvas 2D 实际使用的 GPU 后端；必须结合 Chromium GPU feature status 和 Canvas 2D context 信息判断。
+- 对 FFmpeg 的 `h264_amf` 执行 60 帧 720p 短编码，验证 AMD AMF 是否真正能启动，而不只是检查编码器名称是否存在。
+- 浏览器 JS 堆内存、系统内存，以及 `libx264`、`h264_amf`、`hevc_amf` 编码器可用性。
 
 **本流程只导出真实 AMOS 数据并执行诊断，不会启动 11 分钟完整纪录片渲染，也不会修改 AMOS 推演数据。** 完整导出的战役 JSON 会保存在 `video2d/output/`，方便之后正式制作时追溯数据来源。
 
