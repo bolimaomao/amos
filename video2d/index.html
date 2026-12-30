@@ -594,6 +594,7 @@ window.__amosSetTime=time=>{
  draw();
 };
 window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0,battleEvents:data?.battle_events?.length||0,shotCount:shotPlan.length});
+window.__amosCurrentTime=()=>Number(renderTimeOverride??data?.timeline?.[position]?.time??1);
 window.__amosGetShotPlan=()=>shotPlan.map(s=>({...s}));
 window.__amosMotionProbe=()=>{
  const unit=(data?.units||[]).find(u=>{
