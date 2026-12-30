@@ -101,6 +101,14 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const perfProbe = await page.evaluate(() => {
+        window.__amosPerfReset();
+        window.__amosSetTime(42.5);
+        return window.__amosPerfRead();
+      });
+      if (!perfProbe || perfProbe.count < 1 || !Number.isFinite(perfProbe.averageMs) ||
+          !Array.isArray(perfProbe.samples) || perfProbe.samples.length < 1)
+        failures.push(vp.name + ' renderer frame timing probe did not record a draw sample: ' + JSON.stringify(perfProbe));
       const filmCards = await page.evaluate(() => {
         const start = Number(window.__amosCurrentTime());
         window.__amosSetTime(1);
