@@ -117,6 +117,9 @@ const http = require('http');
         return count;
       });
       if (firstFrame < 100) failures.push(vp.name + ' canvas appears blank');
+      if (vp.name === 'desktop') {
+        await page.screenshot({ path: '/tmp/amos-2d-desktop.png', fullPage: false });
+      }
       await page.locator('#range').evaluate(el => {
         el.value = el.max;
         el.dispatchEvent(new Event('input', { bubbles: true }));
