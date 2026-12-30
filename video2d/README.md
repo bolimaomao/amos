@@ -94,7 +94,7 @@
 - 本机性能诊断：双击 `video2d/run-diagnostics-windows.bat`。它会自动导出 AMOS 战役数据并运行诊断，不需要手动准备 JSON。
 - 完整纪录片制作：双击 `video2d/produce-documentary-windows.bat`。它会自动导出战役数据并启动 4K 成片渲染。
 - 本地预览：双击 `video2d/preview-windows.bat`，预览期间保持命令窗口打开。
-- 正式 MP4 渲染需要 FFmpeg；性能诊断本身可在未安装 FFmpeg 时运行，但会将编码器检查标记为不可用。
+- 正式 MP4 渲染需要 FFmpeg；Windows 默认使用桌面 Chromium，并在 AMF 短测通过时优先调用 RX 7900 XT 的 H.264 硬件编码，失败自动回退 libx264。性能诊断本身可在未安装 FFmpeg 时运行，但会将编码器检查标记为不可用。
 
 ## 本地预览
 
@@ -102,7 +102,7 @@
 
 ## 4K 成片渲染（首版管线）
 
-渲染脚本使用 Playwright 驱动独立 Canvas 工作台，以 3840×2160 画布和 30fps 录制完整战役时间轴；渲染器生成独立 PCM WAV 声轨，再由 FFmpeg 与 4K 画面合成为 H.264/AAC MP4。当前声轨包含程序合成的南极寒风，以及从 AMOS 原有播放逻辑提取的 16 个空袭、冲击、炮兵和海战 presentation-only 音效提示；不同提示使用不同的程序合成音色。它们是原页面演示音效，不代表真实武器发射或命中。叙事字幕已按真实行动记录分段；正式旁白、丰富载具声和配乐仍在后续阶段。
+渲染脚本使用 Playwright 驱动独立 Canvas 工作台，以 3840×2160 画布和 30fps 录制完整战役时间轴；Windows 默认启动有头桌面 Chromium，让浏览器使用系统已启用的 RX 7900 XT 等硬件加速设备；Linux/CI 默认仍使用无头模式。可通过 `AMOS_RENDER_HEADLESS=1` 强制无头，或 `AMOS_RENDER_HEADLESS=0` 强制有头。渲染器生成独立 PCM WAV 声轨，再由 FFmpeg 与 4K 画面合成为 H.264/AAC MP4。Windows 上会先进行短 AMF H.264 编码探测，成功后优先使用 AMD 硬件编码；探测或正式编码失败会自动回退到 libx264 软件编码。当前声轨包含程序合成的南极寒风，以及从 AMOS 原有播放逻辑提取的 16 个空袭、冲击、炮兵和海战 presentation-only 音效提示；不同提示使用不同的程序合成音色。它们是原页面演示音效，不代表真实武器发射或命中。叙事字幕已按真实行动记录分段；正式旁白、丰富载具声和配乐仍在后续阶段。Windows 正式渲染默认会打开 Chromium 窗口，渲染期间不要关闭；如果机器没有可用桌面会话，可设置 `AMOS_RENDER_HEADLESS=1`，但无头模式可能退回软件图形渲染。
 
 在仓库根目录安装 Node.js 依赖并确保 FFmpeg 已加入 PATH：
 
