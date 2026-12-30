@@ -36,8 +36,11 @@ jobs:
           node --check video2d/tests/renderer.smoke.cjs
           node --check video2d/render/render-campaign.cjs
           node --check video2d/render/benchmark-renderer.cjs
+          node --check video2d/check-package.cjs
           node --check video2d/render/produce-documentary.cjs
           node -e "JSON.parse(require('fs').readFileSync('video2d/campaign.schema.json', 'utf8'))"
+      - name: Verify complete documentary package and local assets
+        run: node video2d/check-package.cjs --runtime
       - name: Run 2D renderer smoke test
         run: node video2d/tests/renderer.smoke.cjs
       - name: Render 4K campaign sample
