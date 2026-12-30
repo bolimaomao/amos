@@ -38,6 +38,7 @@ const http = require('http');
       failures.push('source-backed visual cue export missing or malformed');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
+    fs.writeFileSync(path.resolve('video2d/tests/.campaign-smoke.json'), JSON.stringify(campaign));
     const owners = new Set((campaign.facilities || []).flatMap(f => (f.states || []).map(s => s.control?.owner).filter(Boolean)));
     if (!['amos', 'mil', 'contested', 'destroyed'].some(x => owners.has(x)))
       failures.push('facility control ownership timeline missing');
