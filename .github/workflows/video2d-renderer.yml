@@ -30,6 +30,11 @@ jobs:
           npm init -y
           npm install playwright
           npx playwright install --with-deps chromium
+      - name: Check renderer scripts and schema
+        run: |
+          node --check video2d/tests/renderer.smoke.cjs
+          node --check video2d/render/render-campaign.cjs
+          node -e "JSON.parse(require('fs').readFileSync('video2d/campaign.schema.json', 'utf8'))"
       - name: Run 2D renderer smoke test
         run: node video2d/tests/renderer.smoke.cjs
       - name: Render 4K campaign sample
