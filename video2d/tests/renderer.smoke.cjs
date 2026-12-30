@@ -27,6 +27,12 @@ const http = require('http');
   const inlineScript = workbenchHtml.match(/<script>([\s\S]*?)<\/script>/);
   if (!inlineScript) throw new Error('Workbench inline renderer script was not found');
   new Function(inlineScript[1]);
+  const effectsSource = fs.readFileSync(path.resolve('video2d/documentary-effects.js'), 'utf8');
+  new Function(effectsSource);
+  if (!workbenchHtml.includes('<script src="documentary-effects.js"></script>') ||
+      !effectsSource.includes('AMOSDocumentaryEffects') ||
+      !effectsSource.includes('decorativeParticles: 26'))
+    throw new Error('Isolated documentary presentation module is missing or not wired into the workbench');
   const frameStart = workbenchHtml.indexOf('function drawFrame(){');
   const frameEnd = workbenchHtml.indexOf('const __amosDrawPerf=', frameStart);
   const frameSource = workbenchHtml.slice(frameStart, frameEnd);
@@ -111,6 +117,25 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const effectsProbe = await page.evaluate(() => {
+        const api = window.AMOSDocumentaryEffects;
+        if (!api) return { missing: true };
+        const canvas = document.createElement('canvas');
+        canvas.width = 640; canvas.height = 360;
+        const ctx = canvas.getContext('2d');
+        const before = api.probe();
+        const result = api.render(ctx, canvas, 42.5, { schema_version: 'amos.campaign.v1' }, { kind: 'combat' });
+        const after = api.probe();
+        api.setEnabled(false);
+        const disabled = api.render(ctx, canvas, 43, null, null);
+        api.setEnabled(true);
+        return { version: after.version, enabled: api.isEnabled(), beforeFrames: before.frames,
+          afterFrames: after.frames, result, disabled };
+      });
+      if (effectsProbe.missing || effectsProbe.version !== '1.0.0' ||
+          !effectsProbe.enabled || effectsProbe.afterFrames <= effectsProbe.beforeFrames ||
+          !effectsProbe.result.rendered || effectsProbe.disabled.rendered !== false)
+        failures.push(vp.name + ' isolated documentary effects module failed its enable/render/disable contract: ' + JSON.stringify(effectsProbe));
       const cutawayMapping = await page.evaluate(() => ({
         depot: window.__amosResolveFacilityScene({ id: 'ammo', name: '中央弹药库' }, {}),
         factory: window.__amosResolveFacilityScene({ id: 'factory', name: '重型制造工厂' }, {}),
