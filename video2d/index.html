@@ -832,6 +832,14 @@ function buildShotPlan(campaign){
   (Number(!!(a.focusUnitId||a.focusFacilityId))-Number(!!(b.focusUnitId||b.focusFacilityId))));
 }
 function shotAt(time){
+ // Keep the final chapter framing active at the exact campaign end. Chapter windows
+ // are otherwise end-exclusive, so without this explicit hold D+210 falls back to
+ // the opening shot after every event insert has expired.
+ const campaignEnd=Number(data?.campaign?.end_time||210);
+ if(Number(time)>=campaignEnd-.0001){
+  const finalChapter=shotPlan.filter(item=>item.source==='amos_chapter').slice(-1)[0];
+  if(finalChapter)return finalChapter;
+ }
  // Chapter shots remain active through their chapter; event inserts expire at their
  // explicit end time so the camera returns to the chapter view instead of sticking
  // to an old unit or facility after the event has passed.
