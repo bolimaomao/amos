@@ -598,10 +598,11 @@ function drawFrame(){
  }
  if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time,unitLabelIds.has(u.id)));
  labelCount+=unitLabelIds.size;window.__amosLabelCount=labelCount;
+ // Draw atmospheric smoke/fire first so authoritative event markers remain legible above it.
+ drawCombatAtmosphere(tr,time);
  drawSourceVisualCues(tr,time);
  drawBattleEventMarkers(tr,time);
  drawWorldEventMarkers(tr,time);
- drawCombatAtmosphere(tr,time);
  /* Events without an authoritative map coordinate remain in the event panel;
     never invent a geographic impact point for a text-only operation record. */
  if(layer.labels){ctx.fillStyle='#a8bdce';ctx.font=(11/sc)+'px Arial';ctx.fillText('ANTARCTIC OPERATIONAL THEATER · '+(data.timeline[position]?.label||''),24,28)}
