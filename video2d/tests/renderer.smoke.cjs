@@ -167,6 +167,27 @@ const http = require('http');
         failures.push(vp.name + ' operation narration stretches too far across the gap to the next recorded operation: ' + storyCheck.maxOperationWindow);
       if (storyCheck.missingFields.some(item => item.missing.length > 0))
         process.stdout.write('INFO: operation records with unavailable narrative fields are left unfilled: ' + JSON.stringify(storyCheck.missingFields) + '\\n');
+      const captionLayout = await page.evaluate(() => {
+        const longStory = {
+          kind: 'operation', phase: '战役阶段', title: '字幕布局压力测试',
+          label: '行动经过', chapterTitle: '南极纵深战区', area: '北部作战区',
+          forces: 'AMOS 联合部队',
+          text: '这是一段专门用于检查长篇战役叙事字幕是否被截断的测试文字。'.repeat(30),
+          secondary: '战役影响与后续态势说明'
+        };
+        return {
+          desktop: window.__amosStoryLayoutProbe(longStory, 1920, 1080),
+          mobile: window.__amosStoryLayoutProbe(longStory, 390, 844)
+        };
+      });
+      if (!captionLayout.desktop.truncated || captionLayout.desktop.bodyLines !== 6 ||
+          !captionLayout.desktop.body[5].endsWith('…') ||
+          captionLayout.desktop.y + captionLayout.desktop.height > 1056)
+        failures.push(vp.name + ' desktop documentary caption layout clips or overflows: ' + JSON.stringify(captionLayout.desktop));
+      if (!captionLayout.mobile.truncated || captionLayout.mobile.bodyLines > 4 ||
+          !captionLayout.mobile.body[captionLayout.mobile.bodyLines - 1].endsWith('…') ||
+          captionLayout.mobile.y + captionLayout.mobile.height > 814)
+        failures.push(vp.name + ' mobile documentary caption layout clips or overflows: ' + JSON.stringify(captionLayout.mobile));
       if (!storyCheck.current || storyCheck.current.kind !== 'operation' || !storyCheck.current.text || storyCheck.current.label !== '背景与起因')
         failures.push(vp.name + ' operation narrative does not explain cause before action: ' + JSON.stringify(storyCheck.current));
       const playbackStart = await page.evaluate(() => window.__amosCurrentTime());
