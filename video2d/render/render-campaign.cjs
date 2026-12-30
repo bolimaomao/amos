@@ -17,7 +17,7 @@ if (!process.argv[2] || !fs.existsSync(campaignPath)) {
   process.exit(2);
 }
 const root = path.resolve(__dirname, '../..');
-const tempWebm = outputPath.replace(/\.mp4$/i, '') + '.source.webm';
+const tempFrames = outputPath.replace(/\.mp4$/i, '') + '.source.mjpeg';
 const tempWav = outputPath.replace(/\.mp4$/i, '') + '.soundtrack.wav';
 function writeSoundtrackWav(campaign, seconds, filePath) {
   const sampleRate = 48000, channels = 2, frames = Math.ceil(seconds * sampleRate);
@@ -113,11 +113,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
     page.on('pageerror', error => console.error('Browser error:', error.message));
-    await page.exposeFunction('writeVideoChunk', base64 => {
-      fs.appendFileSync(tempWebm, Buffer.from(base64, 'base64'));
-    });
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-    fs.writeFileSync(tempWebm, '');
     await page.goto('http://127.0.0.1:' + server.address().port + '/video2d/index.html?render=1', { waitUntil: 'load' });
     await page.locator('#fileInput').setInputFiles(campaignPath);
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'));
@@ -125,68 +121,34 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     const info = await page.evaluate(() => window.__amosRenderInfo());
     if (info.width !== 3840 || info.height !== 2160) throw new Error('Expected 4K canvas, got ' + info.width + 'x' + info.height);
 
-    const capture = await page.evaluate(async ({ durationSeconds, fps }) => {
-      const canvas = document.querySelector('#canvas');
-      if (!canvas.captureStream || !window.MediaRecorder) throw new Error('Canvas recording is not supported by this Chromium build');
-      // Let Chromium's capture clock produce a native 30 fps track. Manual
-      // requestFrame() plus setTimeout() caused irregular WebM timestamps and
-      // thousands of CFR duplicates during the 60-second hardware test.
-      const stream = canvas.captureStream(fps);
-      const frameCount = Math.max(2, Math.round(durationSeconds * fps));
-      const frameIntervalMs = 1000 / fps;
-      const recordingDone = new Promise((resolve, reject) => {
-        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
-        const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 32000000 });
-        recorder.onerror = event => reject(event.error || new Error('MediaRecorder failed'));
-        let writeChain = Promise.resolve(), chunks = 0;
-        recorder.ondataavailable = event => {
-          if (!event.data || !event.data.size) return;
-          chunks++;
-          writeChain = writeChain.then(() => new Promise((done, fail) => {
-            const reader = new FileReader();
-            reader.onload = () => window.writeVideoChunk(String(reader.result).slice(String(reader.result).lastIndexOf(',') + 1)).then(done, fail);
-            reader.onerror = () => fail(reader.error || new Error('Could not read encoded video chunk'));
-            reader.readAsDataURL(event.data);
-          }));
-        };
-        recorder.onstop = async () => {
-          try { await writeChain; stream.getTracks().forEach(track => track.stop()); resolve(chunks); }
-          catch (error) { reject(error); }
-        };
-        window.__amosSetAutoCamera(true);
-        window.__amosStopRecording = () => { if (recorder.state !== 'inactive') recorder.stop(); };
-        recorder.start(1000);
-      });
-      let nextFrameAt = performance.now();
-      for (let frame = 0; frame < frameCount; frame++) {
-        const filmProgress = frame / (frameCount - 1);
-        const outroHoldSeconds = Math.min(15, durationSeconds * 0.03);
-        const storyProgress = Math.min(1, filmProgress * durationSeconds / Math.max(1, durationSeconds - outroHoldSeconds));
-        const frameStartedAt = performance.now();
-        window.__amosSetTime(1 + 209 * storyProgress);
-        // Give Chromium a paint opportunity before the next deterministic state.
-        await new Promise(resolve => requestAnimationFrame(() => resolve()));
-        nextFrameAt += frameIntervalMs;
-        const waitMs = nextFrameAt - performance.now();
-        if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
-        else nextFrameAt = performance.now();
-        if (frame === 0 && performance.now() - frameStartedAt > frameIntervalMs * 2)
-          console.warn('Initial canvas render exceeded two frame intervals.');
-      }
-      await new Promise(resolve => setTimeout(resolve, 250));
-      window.__amosStopRecording();
-      const chunks = await recordingDone;
-      return { chunks, frameCount, fps };
-    }, { durationSeconds: duration, fps: 30 });
-    console.log('Captured deterministic frames:', capture.frameCount, 'at', capture.fps, 'fps; WebM chunks:', capture.chunks, 'bytes:', fs.statSync(tempWebm).size);
-    const sourceProbe = spawnSync('ffprobe', ['-v','error','-count_frames','-show_entries','stream=codec_type,avg_frame_rate,r_frame_rate,nb_read_frames,duration','-of','json',tempWebm], { encoding:'utf8' });
-    if (sourceProbe.status !== 0) throw new Error('ffprobe could not inspect captured WebM: ' + sourceProbe.stderr);
-    const sourceStreams = JSON.parse(sourceProbe.stdout).streams || [];
-    const sourceVideo = sourceStreams.find(stream => stream.codec_type === 'video');
-    if (!sourceVideo) throw new Error('Captured WebM has no video stream');
-    console.log('Captured WebM timing:', JSON.stringify({ avgFrameRate: sourceVideo.avg_frame_rate, nominalFrameRate: sourceVideo.r_frame_rate, frames: sourceVideo.nb_read_frames, duration: sourceVideo.duration }));
-    if (capture.frameCount !== Math.round(duration * 30) || capture.chunks < 1 || fs.statSync(tempWebm).size < 4096)
-      throw new Error('Canvas recording did not produce the expected fixed-rate frame sequence');
+    // Capture each completed 4K canvas image as an explicit JPEG frame.
+    // FFmpeg assigns exact CFR timestamps; MediaRecorder/WebM timing is bypassed.
+    const frameCount = Math.max(2, Math.round(duration * 30));
+    const frameStream = fs.createWriteStream(tempFrames, { flags: 'w' });
+    const waitForDrain = () => new Promise((resolve, reject) => {
+      frameStream.once('drain', resolve);
+      frameStream.once('error', reject);
+    });
+    const waitForPaint = () => page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    for (let frame = 0; frame < frameCount; frame++) {
+      const filmProgress = frame / (frameCount - 1);
+      const outroHoldSeconds = Math.min(15, duration * 0.03);
+      const storyProgress = Math.min(1, filmProgress * duration / Math.max(1, duration - outroHoldSeconds));
+      await page.evaluate(time => window.__amosSetTime(time), 1 + 209 * storyProgress);
+      await waitForPaint();
+      const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
+      if (!frameStream.write(jpeg)) await waitForDrain();
+      if ((frame + 1) % 60 === 0 || frame === frameCount - 1)
+        console.log('Captured image frames:', frame + 1, '/', frameCount);
+    }
+    await new Promise((resolve, reject) => {
+      frameStream.once('error', reject);
+      frameStream.end(resolve);
+    });
+    if (!fs.existsSync(tempFrames) || fs.statSync(tempFrames).size < frameCount * 1024)
+      throw new Error('Deterministic image-frame capture produced an unexpectedly small file');
+    console.log('Captured deterministic image frames:', frameCount, 'at 30 fps; MJPEG bytes:', fs.statSync(tempFrames).size);
     await page.close();
   } finally {
     await browser.close();
@@ -210,7 +172,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     ff.on('error', reject);
     ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
   });
-  const commonArgs = ['-y','-i',tempWebm,'-i',tempWav,'-map','0:v:0','-map','1:a:0'];
+  const commonArgs = ['-y','-framerate','30','-f','image2pipe','-vcodec','mjpeg','-i',tempFrames,'-i',tempWav,'-map','0:v:0','-map','1:a:0'];
   const finishArgs = ['-c:a','aac','-b:a','192k','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath];
   try {
     await encode([...commonArgs,...videoEncoderArgs,...finishArgs]);
@@ -220,7 +182,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     await encode([...commonArgs,'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p',...finishArgs]);
     console.log('Fallback encoder: libx264 software');
   }
-  fs.unlinkSync(tempWebm);
+  fs.unlinkSync(tempFrames);
   fs.unlinkSync(tempWav);
   if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size < 1024) throw new Error('MP4 output is missing or unexpectedly small');
   const probe = spawnSync('ffprobe', ['-v','error','-count_frames','-show_entries','stream=codec_type,width,height,avg_frame_rate,nb_read_frames,duration','-of','json',outputPath], { encoding:'utf8' });
@@ -233,7 +195,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
   if (Math.abs(actualFps - 30) > 0.1) throw new Error('MP4 is not constant 30 fps: ' + video.avg_frame_rate);
   const expectedFrames = Math.round(duration * 30);
   const actualFrames = Number(video.nb_read_frames || 0);
-  if (actualFrames < expectedFrames - 1) throw new Error('MP4 is missing captured frames: expected ' + expectedFrames + ', got ' + actualFrames);
+  if (actualFrames !== expectedFrames) throw new Error('MP4 frame count mismatch: expected exactly ' + expectedFrames + ', got ' + actualFrames);
   if (!streams.some(stream => stream.codec_type === 'audio'))
     throw new Error('MP4 does not contain the generated ambience/effects audio stream');
   console.log('Rendered 4K campaign documentary with audio:', outputPath);
