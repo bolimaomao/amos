@@ -95,3 +95,14 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 660
 ## 数据接口
 
 接口规范见 `campaign.schema.json`。正式导出格式与渲染器按 `amos.campaign.v1` 对接。
+
+
+## Windows 一键制作完整纪录片
+
+1. 先运行 `setup-windows.bat`，安装 Playwright Chromium；电脑还需要 Node.js 22+ 和 FFmpeg。
+2. 双击 `produce-documentary-windows.bat`。
+3. 程序会自动打开正式 AMOS 战役页面、导出完整战役数据，再调用 4K 渲染器制作完整纪录片。
+4. 默认时长为 660 秒（11 分钟），输出在 `video2d/output/AMOS_Frozen_Bastion_4K.mp4`；旁边会保留对应的 `.campaign.json`，便于追溯本片使用的战役数据。
+5. 也可从命令行指定输出路径和时长：`produce-documentary-windows.bat "D:\\AMOS\\FrozenBastion.mp4" 660`。
+
+完整渲染采用真实 30 FPS 逐帧捕获，耗时至少接近影片时长，4K 编码还会额外占用时间和磁盘空间。CI 的短样片成功不等于完整 11 分钟成片已经在用户电脑生成；完整制作需在 Windows 本机运行。
