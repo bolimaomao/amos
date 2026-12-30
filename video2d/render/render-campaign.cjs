@@ -47,19 +47,20 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     await page.waitForFunction(() => window.__terrainImage?.complete && window.__terrainImage.naturalWidth === 1200);
     const info = await page.evaluate(() => window.__amosRenderInfo());
     if (info.width !== 3840 || info.height !== 2160) throw new Error('Expected 4K canvas, got ' + info.width + 'x' + info.height);
-    await page.evaluate(async ({ durationSeconds }) => {
+    const chunksWritten = await page.evaluate(async ({ durationSeconds }) => {
       const canvas = document.querySelector('#canvas');
       if (!canvas.captureStream || !window.MediaRecorder) throw new Error('Canvas recording is not supported by this Chromium build');
       const stream = canvas.captureStream(30);
       const audioStream = await window.__amosStartAudio();
       if (audioStream) audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
       return await new Promise((resolve, reject) => {
-        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
         const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 24000000 });
         recorder.onerror = event => reject(event.error || new Error('MediaRecorder failed'));
-        let writeChain = Promise.resolve();
+        let writeChain = Promise.resolve(), chunks = 0;
         recorder.ondataavailable = event => {
           if (!event.data || !event.data.size) return;
+          chunks++;
           writeChain = writeChain.then(() => new Promise((done, fail) => {
             const reader = new FileReader();
             reader.onload = () => window.writeVideoChunk(String(reader.result).split(',')[1]).then(done, fail);
@@ -68,7 +69,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
           }));
         };
         recorder.onstop = async () => {
-          try { await writeChain; stream.getTracks().forEach(track => track.stop()); await window.__amosStopAudio(); resolve(); }
+          try { await writeChain; stream.getTracks().forEach(track => track.stop()); await window.__amosStopAudio(); resolve(chunks); }
           catch (error) { reject(error); }
         };
         window.__amosSetAutoCamera(true);
@@ -83,6 +84,8 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
         requestAnimationFrame(frame);
       });
     }, { durationSeconds: duration });
+    console.log('Recorded WebM chunks:', chunksWritten, 'bytes:', fs.statSync(tempWebm).size);
+    if (chunksWritten < 1 || fs.statSync(tempWebm).size < 4096) throw new Error('Canvas MediaRecorder produced no usable WebM data');
     await page.close();
   } finally {
     await browser.close();
