@@ -691,7 +691,7 @@ window.__amosSetTime=time=>{
 window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0,battleEvents:data?.battle_events?.length||0,shotCount:shotPlan.length});
 window.__amosCurrentTime=()=>Number(renderTimeOverride??data?.timeline?.[position]?.time??1);
 window.__amosGetShotPlan=()=>shotPlan.map(s=>({...s}));
-window.__amosStoryProbe=()=>({beats:storyPlan.length,operations:new Set(storyPlan.map(x=>x.operationId)).size,chapters:data?.chapters?.length||0,current:storyAt(Number(renderTimeOverride??data?.timeline?.[position]?.time??1))});
+window.__amosStoryProbe=()=>({beats:storyPlan.length,operations:new Set(storyPlan.map(x=>x.operationId)).size,chapters:data?.chapters?.length||0,maxOperationWindow:Math.max(0,...[...new Set(storyPlan.map(x=>x.operationId))].map(id=>{const rows=storyPlan.filter(x=>x.operationId===id);return rows.length?Math.max(...rows.map(x=>x.end))-Math.min(...rows.map(x=>x.start)):0})),missingFields:(data?.events||[]).filter(e=>e.type==='operation').map(e=>({id:e.id,missing:['cause','action','result','effect'].filter(k=>!String(e[k]||'').trim())})).filter(x=>x.missing.length),current:storyAt(Number(renderTimeOverride??data?.timeline?.[position]?.time??1))});
 window.__amosMotionProbe=()=>{
  const unit=(data?.units||[]).find(u=>{
   const states=u.states||[];
