@@ -62,24 +62,26 @@
 - 默认完整纪录片目标 660 秒，约 11 分钟；210 天战役按连续时间演绎，并为每项行动记录分配叙事段落。结尾额外保留 15 秒，在 D+210 最终态势上完成总结。
 - CI 的 5 秒样片只用于快速验证 4K 编码、音轨和帧率，完整战役被极度压缩，不能作为最终播放节奏/流畅度的观感样片。
 
-## 本地性能诊断（新增）
+## 本地一键性能诊断
 
-在 Windows 上先从 AMOS 导出完整战役 JSON，然后把 JSON 拖到 `benchmark-renderer-windows.bat`，或在命令行运行：
+诊断已整理为单入口工作流，不再要求手动导出 JSON 或把文件拖到另一个脚本上。
 
-```bat
-video2d\\benchmark-renderer-windows.bat campaign.json 12
-```
+1. 首次下载完整开发包并解压，保留全部目录结构。
+2. 安装 Node.js 22 或更新版本；若尚未安装 FFmpeg，性能诊断仍可运行，但无法检查本机实际可用的 FFmpeg 编码器。
+3. 首次运行 `video2d/setup-windows.bat`，自动检查项目资源并安装 Playwright/Chromium。
+4. 以后只需双击 `video2d/run-diagnostics-windows.bat`。
+5. 程序自动启动本地 AMOS 页面，点击真实的“导出纪录片数据”入口，校验完整战役 JSON，再启动 4K Canvas 性能测试。
+6. 完成后在项目根目录生成 `video2d-performance-report.json` 和 `AMOS_DIAGNOSTIC_SUMMARY.txt`。把这两个文件发回对话即可。
 
-诊断程序使用与正式渲染相同的 4K Canvas 工作台，分别执行：
+可选：双击时可在命令行传入实时捕获秒数（3–60 秒），默认 12 秒。例：`run-diagnostics-windows.bat 20`。
 
-- **纯绘制测试**：连续设置战役时间，测量 Canvas 每帧绘制平均值、P95 和最大耗时，以及不受实时帧率限制时的吞吐量。
-- **实时捕获测试**：使用 Canvas `captureStream(0)`、`requestFrame()` 和 MediaRecorder，记录实际帧率、迟到帧比例、编码数据量与停止时的排空耗时；测试数据只在内存中统计，不生成大型 WebM。
-- **图形设备识别**：读取 WebGL 报告的 GPU/渲染器名称。该信息用于判断浏览器实际暴露的渲染设备，不等于证明 Canvas 全部工作都由 GPU 执行。
-- **资源与编码器检查**：记录 Node/浏览器可用的内存信息，并检查 FFmpeg 是否提供 `libx264`、`h264_amf`、`hevc_amf` 编码器。
+诊断内容包括：
+- 4K 3840×2160 Canvas 纯绘制吞吐、平均/P95/最大绘制耗时。
+- 浏览器实时 Canvas 捕获帧率、迟到帧比例、编码缓存量和停止排空时间。
+- 浏览器报告的 WebGL GPU/渲染器信息、JS 堆内存和系统内存。
+- FFmpeg 是否存在，以及 `libx264`、`h264_amf`、`hevc_amf` 编码器是否可用。
 
-结束后在仓库根目录生成 `video2d-performance-report.json`。请把该报告发回对话，我会根据真实数据判断瓶颈。此诊断不导出影片，也不会修改 AMOS 战役数据。默认实时捕获测试 12 秒，可将第二个参数调整为 3–60 秒。
-
-注意：本轮诊断会测量绘制和浏览器实时捕获，但不会把 MediaRecorder 数据经 Base64 写入磁盘；正式渲染的写盘开销需要结合下一轮独立测量。GPU 硬件编码也只先检查 FFmpeg 是否提供 AMF 编码器，是否可用、速度如何仍需实际编码测试。
+**本流程只导出真实 AMOS 数据并执行诊断，不会启动 11 分钟完整纪录片渲染，也不会修改 AMOS 推演数据。** 完整导出的战役 JSON 会保存在 `video2d/output/`，方便之后正式制作时追溯数据来源。
 
 ## Windows 快捷启动
 
