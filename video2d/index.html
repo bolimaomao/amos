@@ -156,7 +156,7 @@ function draw(){
  }
  if(layer.sites){
   (data.defenses||[]).forEach(d=>{if(time<d.start||time>d.end)return;strokePath(d.points,tr,'#e4b96d',2/sc,[5/sc,4/sc]);const p=d.points[Math.floor(d.points.length/2)];if(p&&layer.labels){ctx.fillStyle='#e4b96d';ctx.font=(10/sc)+'px Arial';ctx.fillText(d.name,p.x+4,p.y-5)}});
-  (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},col=st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee';ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(layer.labels){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10)}})
+  (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},owner=st?.control?.owner,ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'},col=ownerColors[owner]||(st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee');ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(layer.labels){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10)}})
  }
  if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time));
  drawCombatAtmosphere(tr,time);
