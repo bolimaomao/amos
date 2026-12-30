@@ -129,6 +129,14 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 660
 完整渲染采用真实 30 FPS 逐帧捕获，耗时至少接近影片时长，4K 编码还会额外占用时间和磁盘空间。CI 的短样片成功不等于完整 11 分钟成片已经在用户电脑生成；完整制作需在 Windows 本机运行。
 
 
+## 从 GitHub Actions 下载完整诊断包
+
+每次开发分支的自动化工作流成功运行后，会在 GitHub Actions 的本次运行页面发布一个名为 `amos-2d-diagnostic-package` 的完整 ZIP artifact。打开 [AMOS 2D renderer smoke test 工作流](https://github.com/bolimaomao/amos/actions/workflows/video2d-renderer.yml)，进入最新成功的运行记录，在页面底部 Artifacts 区域下载该压缩包。
+
+同一次运行还会发布 `amos-diagnostics-workflow-smoke`，用于证明一键诊断链路在 CI 环境中能自动导出战役数据并生成报告。**这个 CI 报告只验证工作流可运行，不代表你的 RX 7900 XT 本机性能；本机性能仍要在 Windows 解压包后运行一键诊断取得。**
+
+也可以直接下载开发分支 ZIP：[完整开发分支压缩包](https://github.com/bolimaomao/amos/archive/refs/heads/feature/2d-documentary-studio.zip)。
+
 ## 完整开发包下载与资源检查
 
 **不要只下载某一个 BAT、HTML 或渲染脚本。** 工作台需要同一目录结构下的 AMOS 主页面、video2d/index.html、video2d/assets/ 地形 SVG、渲染脚本、数据 Schema 和测试文件。
