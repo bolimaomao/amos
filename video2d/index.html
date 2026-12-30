@@ -544,6 +544,7 @@ function draw(){
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
 window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time));return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
+window.__amosCutawayCoverageProbe=()=>((data?.world_events||[]).filter(e=>e.authority==='amos_facility_state').map(e=>{const f=(data?.facilities||[]).find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));return f?{time:Number(e.time),facilityId:f.id,scene:resolveFacilityScene(f,e)}:null}).filter(v=>v&&v.scene));
 window.__amosResolveFacilityScene=resolveFacilityScene;
 
 
