@@ -17,7 +17,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 </head>
 <body>
 <div id="app">
-<header><div class="brand">AMOS / DOCUMENTARY STUDIO<small>2D CAMPAIGN FILM WORKBENCH · MILESTONE 0</small></div><div class="head-actions"><span class="status" id="status">未载入战役数据</span><button id="importBtn">导入战役数据</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div></header>
+<header><div class="brand">AMOS / DOCUMENTARY STUDIO<small>2D CAMPAIGN FILM WORKBENCH · MILESTONE 2</small></div><div class="head-actions"><span class="status" id="status">未载入战役数据</span><button id="importBtn">导入战役数据</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div></header>
 <main>
 <aside class="panel left" id="leftPanel"><h3>制作图层 / LAYERS</h3><div class="section"><div class="section-title">画面元素</div>
 <label class="layer">战略地图底图 <input type="checkbox" checked data-layer="map"></label>
@@ -31,22 +31,91 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 <section id="stage"><canvas id="canvas"></canvas><div class="stage-tools"><button id="zoomIn">放大</button><button id="zoomOut">缩小</button><button id="reset">重置视图</button><button id="mobileLayers">图层</button><button id="mobileInfo">事件</button></div><div class="overlay" id="emptyOverlay"><div class="overlay-card"><strong>等待导入 AMOS 战役数据</strong><p>这里将独立绘制真实战役地图、部队、行动路线与事件。<br>不会录制原始 HTML，也不会自行编造战役进程。</p></div></div><div class="stage-label" id="stageLabel">AMOS 2D · STRATEGIC VIEW · 3840 × 2160 OUTPUT TARGET</div></section>
 <aside class="panel right" id="rightPanel"><h3>战役事件 / EVENTS</h3><div class="section"><div class="section-title" id="eventCount">尚无事件</div><div id="events"><div class="empty">导入数据后显示真实战役事件。</div></div></div><div class="section"><div class="section-title">项目参数</div><div class="layer"><span>制作范围</span><b>完整战役</b></div><div class="layer"><span>画面目标</span><b>4K UHD</b></div><div class="layer"><span>叙事风格</span><b>电影化</b></div><div class="layer"><span>3D 资产</span><b>暂不依赖</b></div></div></aside>
 </main>
-<footer id="timeline"><div class="controls"><button id="play" disabled>播放</button><button id="prev" disabled>◀</button><button id="next" disabled>▶</button><span class="time-label" id="timeLabel">等待数据</span><input id="range" type="range" min="0" max="0" value="0" disabled><button id="end" disabled>终点</button></div><div class="chapters" id="chapters"><span class="muted" style="font-size:10px">等待导入战役章节</span></div><div class="timeline-note" id="timelineNote">第一阶段：建立独立 2D 渲染工作台与真实战役数据接口。</div></footer>
+<footer id="timeline"><div class="controls"><button id="play" disabled>播放</button><button id="prev" disabled>◀</button><button id="next" disabled>▶</button><span class="time-label" id="timeLabel">等待数据</span><input id="range" type="range" min="0" max="0" value="0" disabled><button id="end" disabled>终点</button></div><div class="chapters" id="chapters"><span class="muted" style="font-size:10px">等待导入战役章节</span></div><div class="timeline-note" id="timelineNote">M2：真实地图、单位、设施、阵地与行动路线 2D 渲染。</div></footer>
 </div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
 let data=null,position=0,playing=false,zoom=1,raf=0,last=0,layer={map:true,units:true,routes:true,events:true,sites:true,labels:true};
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);if(layer.map){ctx.strokeStyle='#1d2c38';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}}
+function lerp(a,b,t){return a+(b-a)*t}
+function stateAt(unit,time){
+ const states=unit.states||[];if(!states.length)return null;
+ if(time<=states[0].time)return states[0];
+ if(time>=states[states.length-1].time)return states[states.length-1];
+ let lo=0,hi=states.length-1;
+ while(lo+1<hi){const mid=(lo+hi)>>1;if(states[mid].time<=time)lo=mid;else hi=mid}
+ const a=states[lo],b=states[hi],q=(time-a.time)/Math.max(.0001,b.time-a.time);
+ return {...a,time,x:lerp(a.x,b.x,q),y:lerp(a.y,b.y,q),strength:lerp(a.strength??1,b.strength??1,q),
+  status:q<.5?a.status:b.status,visible:q<.5?a.visible:b.visible,dead:a.dead||b.dead,
+  surrendered:a.surrendered||b.surrendered,escaped:a.escaped||b.escaped,
+  suppressed:q<.5?a.suppressed:b.suppressed,combat:q<.5?a.combat:b.combat,moving:q<.5?a.moving:b.moving};
+}
+function worldTransform(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,m=data?.campaign?.map||{width:1200,height:800};
+ const fit=Math.min(w/m.width,h/m.height)*.94,scale=fit*zoom;
+ return {scale,ox:(w-m.width*scale)/2,oy:(h-m.height*scale)/2,w,h,m};
+}
+function point(p,tr){return [tr.ox+p.x*tr.scale,tr.oy+p.y*tr.scale]}
+function strokePath(points,tr,color,width=2,dash=[]){
+ if(!points||points.length<2)return;ctx.beginPath();points.forEach((p,i)=>{const [x,y]=point(p,tr);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+}
+function label(text,x,y,color='#c7d5df',size=10,align='left'){
+ ctx.font='bold '+size+'px Arial,"Microsoft YaHei",sans-serif';ctx.textAlign=align;ctx.lineWidth=3;ctx.strokeStyle='#071019';ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
+}
+function factionColor(f){return f==='amos'?'#55b6ff':f==='origin'?'#c18bff':'#f16d70'}
+function drawUnit(u,tr,time){
+ const st=stateAt(u,time);if(!st||(!st.visible&&!st.dead&&!st.surrendered))return;
+ const [x,y]=point(st,tr),r=Math.max(4,Math.min(9,tr.scale*7)),col=factionColor(u.faction);
+ ctx.save();ctx.translate(x,y);
+ ctx.globalAlpha=st.dead?.48:st.surrendered?.62:1;
+ ctx.fillStyle='#0b1722';ctx.strokeStyle=st.dead?'#8d98a1':st.surrendered?'#e4c46e':col;ctx.lineWidth=1.5;
+ if(u.branch==='armor'){ctx.beginPath();ctx.roundRect(-r*1.35,-r*.8,r*2.7,r*1.6,2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.6,0);ctx.lineTo(r*1.8,0);ctx.stroke()}
+ else if(u.branch==='art'){ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r,r);ctx.lineTo(-r,r);ctx.closePath();ctx.fill();ctx.stroke()}
+ else if(u.branch==='air'){ctx.beginPath();ctx.moveTo(0,-r*1.5);ctx.lineTo(r*.55,r);ctx.lineTo(0,r*.55);ctx.lineTo(-r*.55,r);ctx.closePath();ctx.fill();ctx.stroke()}
+ else if(u.branch==='hq'||u.branch==='log'||u.branch==='med'){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ else{ctx.fillRect(-r,-r,r*2,r*2);ctx.strokeRect(-r,-r,r*2,r*2)}
+ if(st.dead){ctx.strokeStyle='#d5dce2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*.65,-r*.65);ctx.lineTo(r*.65,r*.65);ctx.moveTo(r*.65,-r*.65);ctx.lineTo(-r*.65,r*.65);ctx.stroke()}
+ else if(st.surrendered){ctx.fillStyle='#e4c46e';ctx.beginPath();ctx.arc(0,0,r*.28,0,Math.PI*2);ctx.fill()}
+ else if(st.suppressed){ctx.strokeStyle='#ffbf62';ctx.setLineDash([2,2]);ctx.beginPath();ctx.arc(0,0,r+3,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+ if(zoom>1.15||tr.scale>0.42)label(u.name,x+r+3,y-3,col,Math.max(8,Math.min(11,tr.scale*10)));
+ ctx.restore();
+}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
+ if(!data){if(layer.map){ctx.strokeStyle='#1d2c38';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}return}
+ const tr=worldTransform(),time=Number(data.timeline[position]?.time??1),sc=tr.scale;
+ ctx.save();ctx.translate(tr.ox,tr.oy);ctx.scale(sc,sc);
+ if(layer.map){
+  ctx.fillStyle='#0a141c';ctx.fillRect(0,0,tr.m.width,tr.m.height);
+  ctx.strokeStyle='#20303c';ctx.lineWidth=1/sc;for(let x=0;x<=tr.m.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,tr.m.height);ctx.stroke()}for(let y=0;y<=tr.m.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(tr.m.width,y);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(75,115);[[160,75],[270,82],[360,55],[470,85],[560,62],[660,95],[750,75],[850,95],[950,75],[1080,125],[1135,210],[1100,300],[1140,380],[1080,465],[1100,555],[1010,635],[930,690],[820,710],[720,680],[620,730],[520,690],[420,710],[330,660],[230,640],[150,570],[105,470],[65,370],[90,275],[55,190]].forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle='#182630';ctx.strokeStyle='#496071';ctx.lineWidth=3/sc;ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(150,455);ctx.bezierCurveTo(310,390,470,435,600,410);ctx.bezierCurveTo(760,440,930,420,1060,470);ctx.lineTo(1040,610);ctx.bezierCurveTo(920,690,770,680,610,710);ctx.bezierCurveTo(470,675,300,690,190,610);ctx.closePath();ctx.fillStyle='#1e6090';ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#48aaff';ctx.lineWidth=2/sc;ctx.stroke();
+  ctx.fillStyle='#65baff';ctx.font='bold 15px Arial,"Microsoft YaHei"';ctx.fillText('AMOS 核心控制区',520,650);
+ }
+ if(layer.routes)(data.routes||[]).forEach(r=>{if(time<r.start||time>r.end)return;strokePath(r.points.map(p=>({x:p.x,y:p.y})),tr,factionColor(r.owner),2/sc,[7/sc,5/sc])});
+ if(layer.sites){
+  (data.defenses||[]).forEach(d=>{if(time<d.start||time>d.end)return;strokePath(d.points,tr,'#e4b96d',2/sc,[5/sc,4/sc]);const p=d.points[Math.floor(d.points.length/2)];if(p&&layer.labels){ctx.fillStyle='#e4b96d';ctx.font=(10/sc)+'px Arial';ctx.fillText(d.name,p.x+4,p.y-5)}});
+  (data.facilities||[]).forEach(f=>{const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);const p={x:f.x,y:f.y},col=st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee';ctx.fillStyle='#0b1822';ctx.strokeStyle=col;ctx.lineWidth=2/sc;ctx.beginPath();ctx.rect(f.x-8,f.y-8,16,16);ctx.fill();ctx.stroke();if(layer.labels){ctx.fillStyle=col;ctx.font=(11/sc)+'px Arial,"Microsoft YaHei"';ctx.fillText(f.name,f.x+12,f.y-10)}})
+ }
+ if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time));
+ if(layer.events){
+  const ev=(data.events||[]).filter(e=>Math.abs(Number(e.time)-time)<.251);
+  ev.forEach(e=>{const x=tr.m.width/2,y=tr.m.height/2;ctx.strokeStyle='#f2d17a';ctx.lineWidth=2/sc;ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.stroke();if(layer.labels){ctx.fillStyle='#f2d17a';ctx.font=(12/sc)+'px Arial';ctx.fillText(e.title,x+25,y)}});
+ }
+ if(layer.labels){ctx.fillStyle='#a8bdce';ctx.font=(11/sc)+'px Arial';ctx.fillText('ANTARCTIC OPERATIONAL THEATER · '+(data.timeline[position]?.label||''),24,28)}
+ ctx.restore();
+ ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
+}
 function validate(d){if(!d||d.schema_version!=='amos.campaign.v1')throw Error('数据版本不匹配：需要 amos.campaign.v1');for(const k of ['campaign','timeline','events','units'])if(!d[k])throw Error('缺少必要字段：'+k);for(const k of ['timeline','events','units'])if(!Array.isArray(d[k]))throw Error(k+' 必须是数组');if(!d.campaign.title||!d.campaign.map||!Number.isFinite(d.campaign.map.width)||!Number.isFinite(d.campaign.map.height))throw Error('战役名称或地图坐标信息缺失');if(d.units.some(u=>!Array.isArray(u.states)||!u.states.length))throw Error('存在没有状态时间序列的单位');if(d.timeline.some((t,i)=>i&&Number(t.time)<Number(d.timeline[i-1].time)))throw Error('时间轴顺序错误');}
-function load(d){validate(d);data=d;position=0;$('emptyOverlay').hidden=true;$('status').textContent='已载入：'+d.campaign.title;$('importState').textContent='战役：'+d.campaign.title+'；单位：'+d.units.length+'；事件：'+d.events.length+'；设施：'+(d.facilities||[]).length+'。';$('eventCount').textContent='共 '+d.events.length+' 条真实事件';$('events').innerHTML='';d.events.slice(0,100).forEach(e=>{const n=document.createElement('div');n.className='event';const b=document.createElement('b');b.textContent=e.title+' · '+e.time;n.append(b,document.createTextNode(e.description||e.type));$('events').append(n)});$('range').max=Math.max(0,d.timeline.length-1);$('range').disabled=d.timeline.length<2;$('play').disabled=d.timeline.length<2;$('prev').disabled=false;$('next').disabled=false;$('end').disabled=false;renderTimeline();draw();$('timelineNote').textContent='已接入 AMOS 真实导出：每日单位状态、章节、行动事件、设施、阵地与路线均已载入。当前画布渲染将在下一里程碑完成。'}
-function renderTimeline(){if(!data)return;const t=data.timeline[position];$('range').value=position;$('timeLabel').textContent=String(t?.label??t?.time??'时间点 '+position);$('chapters').innerHTML='';(data.chapters||[]).forEach(c=>{const s=document.createElement('span');s.className='chapter';s.textContent=c.title;s.classList.toggle('active',(t?.chapter_id||'').split(',').includes(c.id));$('chapters').append(s)});}
-function step(n){if(!data)return;position=Math.max(0,Math.min(data.timeline.length-1,position+n));renderTimeline()}
+function load(d){validate(d);data=d;position=0;$('emptyOverlay').hidden=true;$('status').textContent='已载入：'+d.campaign.title;$('importState').textContent='战役：'+d.campaign.title+'；单位：'+d.units.length+'；事件：'+d.events.length+'；设施：'+(d.facilities||[]).length+'。';$('eventCount').textContent='共 '+d.events.length+' 条真实事件';$('events').innerHTML='';d.events.slice(0,100).forEach(e=>{const n=document.createElement('div');n.className='event';const b=document.createElement('b');b.textContent=e.title+' · '+e.time;n.append(b,document.createTextNode(e.description||e.type));$('events').append(n)});$('range').max=Math.max(0,d.timeline.length-1);$('range').disabled=d.timeline.length<2;$('play').disabled=d.timeline.length<2;$('prev').disabled=false;$('next').disabled=false;$('end').disabled=false;renderTimeline();draw();$('timelineNote').textContent='真实战役地图与部队状态已载入；拖动时间轴可查看半日关键帧。'}
+function renderTimeline(){if(!data)return;const t=data.timeline[position];$('range').value=position;$('timeLabel').textContent=String(t?.label??t?.time??'时间点 '+position);$('chapters').innerHTML='';(data.chapters||[]).forEach(c=>{const s=document.createElement('span');s.className='chapter';s.textContent=c.title;s.classList.toggle('active',(t?.chapter_id||'').split(',').includes(c.id));$('chapters').append(s)});draw()}
+function step(n){if(!data)return;position=Math.max(0,Math.min(data.timeline.length-1,position+n));renderTimeline();draw()}
 function tick(ts){if(!playing)return;if(ts-last>700){step(1);last=ts;if(position>=data.timeline.length-1){playing=false;$('play').textContent='播放';return}}raf=requestAnimationFrame(tick)}
 $('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()))}catch(err){$('status').textContent='导入失败';$('importState').textContent=err.message;$('emptyOverlay').hidden=false}e.target.value=''};
 $('play').onclick=()=>{if(!data)return;playing=!playing;$('play').textContent=playing?'暂停':'播放';if(playing){last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)};
-$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=()=>{if(data){position=data.timeline.length-1;renderTimeline()}};$('range').oninput=e=>{position=+e.target.value;renderTimeline()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=()=>{if(data){position=data.timeline.length-1;renderTimeline();draw()}};$('range').oninput=e=>{position=+e.target.value;renderTimeline();draw()};
 $('zoomIn').onclick=()=>{zoom=Math.min(zoom*1.2,4);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(zoom/1.2,.5);draw()};$('reset').onclick=()=>{zoom=1;draw()};
 document.querySelectorAll('[data-layer]').forEach(x=>x.onchange=()=>{layer[x.dataset.layer]=x.checked;draw()});
 document.querySelectorAll('.preset').forEach(x=>x.onclick=()=>{$('timelineNote').textContent='镜头预设已选择：'+x.textContent+'（镜头运动将在下一里程碑实现）'});
