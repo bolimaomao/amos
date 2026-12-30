@@ -361,19 +361,22 @@ function buildStoryPlan(campaign){
   const next=operations[index+1],nextTime=next?Number(next.time):end;
   const span=Math.max(0, nextTime-Number(event.time));
   const fields=[
-   {key:'cause',label:'背景与起因',text:event.cause},
-   {key:'action',label:'行动经过',text:event.action},
-   {key:'result',label:'直接结果',text:event.result},
-   {key:'effect',label:'战局影响',text:event.effect}
+   {key:'cause',label:'背景与起因',text:event.cause,weight:0.20},
+   {key:'action',label:'行动经过',text:event.action,weight:0.40},
+   {key:'result',label:'直接结果',text:event.result,weight:0.20},
+   {key:'effect',label:'战局影响',text:event.effect,weight:0.20}
   ].filter(x=>String(x.text||'').trim());
-  const count=Math.max(1,fields.length);
-  return fields.map((field,i)=>({
-   id:event.id+'-'+field.key,operationId:event.id,title:event.title,area:event.area||'战区未标注',
-   forces:event.forces||'',field:field.key,label:field.label,text:field.text,
-   start:Number(event.time)+span*i/count,end:Number(event.time)+span*(i+1)/count,
-   source_ref:event.source_ref,chapter:chapters.reduce((v,c)=>c.time<=event.time?c:v,null)
-  }));
- }).flat();
+  const totalWeight=fields.reduce((sum,field)=>sum+field.weight,0)||1;
+  let cursor=Number(event.time);
+  return fields.map(field=>{
+   const duration=span*field.weight/totalWeight;
+   const beat={id:event.id+'-'+field.key,operationId:event.id,title:event.title,area:event.area||'战区未标注',
+    forces:event.forces||'',field:field.key,label:field.label,text:field.text,
+    start:cursor,end:cursor+duration,operationTime:Number(event.time),operationEnd:nextTime,
+    source_ref:event.source_ref,chapter:chapters.reduce((v,c)=>c.time<=event.time?c:v,null)};
+   cursor+=duration;
+   return beat;
+  }); }).flat();
 }
 function storyAt(time){
  if(!data)return null;
@@ -409,7 +412,7 @@ function wrapStoryText(text,maxWidth,font){
 function drawStoryOverlay(time){
  const story=storyAt(time);if(!story)return;
  const w=canvas.clientWidth,h=canvas.clientHeight;
- const compact=w<760,pad=compact?12:17,bw=Math.min(w-28,compact?680:760),bh=compact?154:166;
+ const compact=w<760,pad=compact?12:17,bw=Math.min(w-28,compact?680:760),bh=compact?178:188;
  const bx=14,by=h-bh-(compact?30:24);
  const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210);
  const day='D+'+String(Math.floor(time)).padStart(3,'0');
@@ -427,7 +430,7 @@ function drawStoryOverlay(time){
  if(meta){ctx.fillStyle='#9aafbd';ctx.font='10px Arial,"Microsoft YaHei"';ctx.fillText(meta,bx+pad,by+79,bw-pad*2)}
  const body=wrapStoryText(story.text||'',bw-pad*2,compact?'12px Arial,"Microsoft YaHei"':'13px Arial,"Microsoft YaHei"');
  ctx.fillStyle='#e0e8ed';ctx.font=compact?'12px Arial,"Microsoft YaHei"':'13px Arial,"Microsoft YaHei"';
- const maxLines=compact?3:3;body.slice(0,maxLines).forEach((line,i)=>ctx.fillText(line,bx+pad,by+(meta?101:91)+i*18,bw-pad*2));
+ const maxLines=4;body.slice(0,maxLines).forEach((line,i)=>ctx.fillText(line,bx+pad,by+(meta?101:91)+i*(compact?16:18),bw-pad*2));
  if(story.secondary){
   ctx.fillStyle='#a9bac4';ctx.font='10px Arial,"Microsoft YaHei"';
   const secondary=wrapStoryText(story.secondary,bw-pad*2,'10px Arial,"Microsoft YaHei"')[0]||'';
