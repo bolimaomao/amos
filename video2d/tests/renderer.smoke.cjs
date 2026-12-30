@@ -191,6 +191,13 @@ const http = require('http');
         failures.push(vp.name + ' event-driven shot plan has no source-backed focus targets');
       if (shotPlan.length < 5 || !shotPlan.some(shot => shot.kind === 'combat') || !shotPlan.some(shot => shot.kind === 'aftermath'))
         failures.push(vp.name + ' chapter-driven cinematic shot plan is incomplete');
+      const shotExpiry = await page.evaluate(() => {
+        const source = window.__amosGetShotPlan().find(shot =>
+          (shot.focusUnitId || shot.focusFacilityId) && Number.isFinite(Number(shot.end)));
+        return source ? { source, after: window.__amosShotAtProbe(Number(source.end) + 0.01) } : null;
+      });
+      if (!shotExpiry || shotExpiry.after.time === shotExpiry.source.time)
+        failures.push(vp.name + ' expired event shot did not return control to a later chapter/event shot: ' + JSON.stringify(shotExpiry));
       await page.waitForFunction(() => {
         const img = window.__terrainImage;
         return img && img.complete && img.naturalWidth === 1200;
