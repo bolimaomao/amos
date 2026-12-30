@@ -125,3 +125,16 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 660
 5. 也可从命令行指定输出路径和时长：`produce-documentary-windows.bat "D:\\AMOS\\FrozenBastion.mp4" 660`。
 
 完整渲染采用真实 30 FPS 逐帧捕获，耗时至少接近影片时长，4K 编码还会额外占用时间和磁盘空间。CI 的短样片成功不等于完整 11 分钟成片已经在用户电脑生成；完整制作需在 Windows 本机运行。
+
+
+## 完整开发包下载与资源检查
+
+**不要只下载某一个 BAT、HTML 或渲染脚本。** 工作台需要同一目录结构下的 AMOS 主页面、video2d/index.html、video2d/assets/ 地形 SVG、渲染脚本、数据 Schema 和测试文件。
+
+- [下载完整开发分支 ZIP](https://github.com/bolimaomao/amos/archive/refs/heads/feature/2d-documentary-studio.zip)
+- 下载后先完整解压，保留 ZIP 内原有的目录层级；不要把 BAT 单独移动到桌面运行。
+- 解压后先双击 video2d/setup-windows.bat。它会先检查必需文件和地形 SVG，再安装 Playwright/Chromium，最后再次验证运行环境。
+- 性能诊断和正式渲染的 BAT 入口都会在开始前执行资源预检；缺少必需文件或地形图时会停止，不会带着残缺资源继续渲染。
+- 预检脚本为 video2d/check-package.cjs。当前工作台引用的本地地形资源是 video2d/assets/antarctic-terrain-sample.svg，以相对路径加载；因此必须保留 video2d/assets/ 文件夹。
+
+这份 ZIP 是开发分支的完整仓库快照，不是只有几个入口脚本的精简包。PR #10 仍保持 Draft，未合并到 main。
