@@ -74,6 +74,10 @@ const http = require('http');
       failures.push('source-backed visual cue export missing or malformed');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
+    const operationCount = campaign.events.filter(e => e.type === 'operation').length;
+    if (operationCount < 15 || !campaign.events.some(e => e.type === 'chapter'))
+      failures.push('campaign narrative source material is incomplete');
+
     fs.writeFileSync(path.resolve('video2d/tests/.campaign-smoke.json'), JSON.stringify(campaign));
     const owners = new Set((campaign.facilities || []).flatMap(f => (f.states || []).map(s => s.control?.owner).filter(Boolean)));
     if (!['amos', 'mil', 'contested', 'destroyed'].some(x => owners.has(x)))
@@ -95,6 +99,14 @@ const http = require('http');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const storyCheck = await page.evaluate(() => {
+        window.__amosSetTime(4.1);
+        return window.__amosStoryProbe();
+      });
+      if (storyCheck.operations < operationCount || storyCheck.beats < operationCount * 4)
+        failures.push(vp.name + ' structured story beats do not cover all AMOS operations: ' + JSON.stringify(storyCheck));
+      if (!storyCheck.current || storyCheck.current.kind !== 'operation' || !storyCheck.current.text || storyCheck.current.label !== '背景与起因')
+        failures.push(vp.name + ' operation narrative does not explain cause before action: ' + JSON.stringify(storyCheck.current));
       const playbackStart = await page.evaluate(() => window.__amosCurrentTime());
       await page.locator('#play').click();
       await page.waitForTimeout(350);
