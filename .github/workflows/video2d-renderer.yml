@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'video2d/**'
+      - 'AMOS_Frozen_Bastion.html'
       - '.github/workflows/video2d-renderer.yml'
   push:
     branches:
