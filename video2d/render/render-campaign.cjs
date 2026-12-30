@@ -128,8 +128,10 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     const capture = await page.evaluate(async ({ durationSeconds, fps }) => {
       const canvas = document.querySelector('#canvas');
       if (!canvas.captureStream || !window.MediaRecorder) throw new Error('Canvas recording is not supported by this Chromium build');
-      const stream = canvas.captureStream(0);
-      const videoTrack = stream.getVideoTracks()[0];
+      // Let Chromium's capture clock produce a native 30 fps track. Manual
+      // requestFrame() plus setTimeout() caused irregular WebM timestamps and
+      // thousands of CFR duplicates during the 60-second hardware test.
+      const stream = canvas.captureStream(fps);
       const frameCount = Math.max(2, Math.round(durationSeconds * fps));
       const frameIntervalMs = 1000 / fps;
       const recordingDone = new Promise((resolve, reject) => {
@@ -155,13 +157,21 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
         window.__amosStopRecording = () => { if (recorder.state !== 'inactive') recorder.stop(); };
         recorder.start(1000);
       });
+      let nextFrameAt = performance.now();
       for (let frame = 0; frame < frameCount; frame++) {
         const filmProgress = frame / (frameCount - 1);
         const outroHoldSeconds = Math.min(15, durationSeconds * 0.03);
         const storyProgress = Math.min(1, filmProgress * durationSeconds / Math.max(1, durationSeconds - outroHoldSeconds));
+        const frameStartedAt = performance.now();
         window.__amosSetTime(1 + 209 * storyProgress);
-        if (videoTrack && videoTrack.requestFrame) videoTrack.requestFrame();
-        await new Promise(resolve => setTimeout(resolve, frameIntervalMs));
+        // Give Chromium a paint opportunity before the next deterministic state.
+        await new Promise(resolve => requestAnimationFrame(() => resolve()));
+        nextFrameAt += frameIntervalMs;
+        const waitMs = nextFrameAt - performance.now();
+        if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+        else nextFrameAt = performance.now();
+        if (frame === 0 && performance.now() - frameStartedAt > frameIntervalMs * 2)
+          console.warn('Initial canvas render exceeded two frame intervals.');
       }
       await new Promise(resolve => setTimeout(resolve, 250));
       window.__amosStopRecording();
@@ -169,6 +179,12 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
       return { chunks, frameCount, fps };
     }, { durationSeconds: duration, fps: 30 });
     console.log('Captured deterministic frames:', capture.frameCount, 'at', capture.fps, 'fps; WebM chunks:', capture.chunks, 'bytes:', fs.statSync(tempWebm).size);
+    const sourceProbe = spawnSync('ffprobe', ['-v','error','-count_frames','-show_entries','stream=codec_type,avg_frame_rate,r_frame_rate,nb_read_frames,duration','-of','json',tempWebm], { encoding:'utf8' });
+    if (sourceProbe.status !== 0) throw new Error('ffprobe could not inspect captured WebM: ' + sourceProbe.stderr);
+    const sourceStreams = JSON.parse(sourceProbe.stdout).streams || [];
+    const sourceVideo = sourceStreams.find(stream => stream.codec_type === 'video');
+    if (!sourceVideo) throw new Error('Captured WebM has no video stream');
+    console.log('Captured WebM timing:', JSON.stringify({ avgFrameRate: sourceVideo.avg_frame_rate, nominalFrameRate: sourceVideo.r_frame_rate, frames: sourceVideo.nb_read_frames, duration: sourceVideo.duration }));
     if (capture.frameCount !== Math.round(duration * 30) || capture.chunks < 1 || fs.statSync(tempWebm).size < 4096)
       throw new Error('Canvas recording did not produce the expected fixed-rate frame sequence');
     await page.close();
