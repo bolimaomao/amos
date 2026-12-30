@@ -21,7 +21,7 @@ if errorlevel 1 (
 )
 set "INPUT=%~1"
 if "%~2"=="" (set "OUTPUT=%CD%\amos-documentary.mp4") else (set "OUTPUT=%~2")
-if "%~3"=="" (set "DURATION=300") else (set "DURATION=%~3")
+if "%~3"=="" (set "DURATION=660") else (set "DURATION=%~3")
 node video2d\render\render-campaign.cjs "%INPUT%" "%OUTPUT%" "%DURATION%"
 if errorlevel 1 (
   echo Render failed. Read the error above.
