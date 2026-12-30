@@ -560,7 +560,7 @@ function facilityCutawayAt(time){
  if(!data)return null;
  const events=(data.world_events||[]).filter(e=>
   e.authority==='amos_facility_state'&&Number.isFinite(Number(e.time))&&
-  Number(e.time)<=time&&time-Number(e.time)<=1.35);
+  Number(e.time)<=time&&time-Number(e.time)<=1.35).sort((a,b)=>Number(a.time)-Number(b.time));
  for(let i=events.length-1;i>=0;i--){
   const e=events[i];
   const facility=(data.facilities||[]).find(f=>
@@ -579,6 +579,7 @@ function drawFacilityCutaway(time,w,h){
  const {facility,event,scene,age,phase}=cut;
  const scale=Math.min((w-44)/1200,(h-104)/800),ox=(w-1200*scale)/2,oy=(h-800*scale)/2+12;
  ctx.save();
+ ctx.globalAlpha=Math.max(0,Math.min(1,age/.10,(1.35-age)/.10));
  ctx.fillStyle='#071018';ctx.fillRect(0,0,w,h);
  ctx.fillStyle='#0d1a23';ctx.fillRect(12,12,w-24,h-24);
  ctx.strokeStyle='#334b5a';ctx.lineWidth=1;ctx.strokeRect(12,12,w-24,h-24);
