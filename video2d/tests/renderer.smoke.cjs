@@ -209,6 +209,7 @@ const http = require('http');
         '战后重组': 'aftermath',
         '纵深行军': 'maneuver',
         '敌军指挥部攻坚': 'combat',
+        '包围圈闭合': 'maneuver',
         '敌军指挥部覆灭': 'aftermath'
       };
       for (const [title, expected] of Object.entries(expectedChapterKinds)) {
