@@ -4010,7 +4010,7 @@ function exportAMOSDocumentaryData(){
     assault:Number(campaignDayFromLegacy(plan.assault).toFixed(3)),
     finish:Number(campaignDayFromLegacy(plan.finish).toFixed(3)),
     attacker:plan.attacker,approach:plan.approach,final:plan.final}:null,
-   states:sampleTimes.map(day=>({time:day,status:facilityState(f,dayToLegacy(day))})),
+   states:sampleTimes.map(day=>{const legacy=dayToLegacy(day),control=facilityControl(f,legacy);return {time:day,status:facilityState(f,legacy),control:{owner:control.owner,label:control.label}};}),
    source_ref:"AMOS.facilities."+f.id
   };
  });
