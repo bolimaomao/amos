@@ -187,6 +187,28 @@
         "additionalProperties": false
       }
     },
+    "battle_events": {
+      "type": "array",
+      "description": "Authoritative unit-state transitions derived from AMOS sampled simulation states, with exact source times and map coordinates.",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "time", "unit_id", "unit_name", "faction", "x", "y", "label", "authority", "source_ref"],
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"enum": ["unit_combat_started", "unit_movement_started", "unit_suppressed", "unit_destroyed", "unit_surrendered", "unit_escaped"]},
+          "time": {"type": "number"},
+          "unit_id": {"type": "string"},
+          "unit_name": {"type": "string"},
+          "faction": {"type": "string"},
+          "x": {"type": "number"},
+          "y": {"type": "number"},
+          "label": {"type": "string"},
+          "authority": {"const": "amos_simulation_state"},
+          "source_ref": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
     "visual_cues": {
       "type": "array",
       "description": "Source-backed visual-only cues from AMOS presentation code; these are not authoritative damage or casualty events.",
