@@ -447,6 +447,29 @@ function drawStoryOverlay(time){
  ctx.fillStyle='#d9b76f';ctx.fillRect(bx+pad,by+bh-5,(bw-pad*2)*progress,2);
  ctx.restore();
 }
+function drawFilmBookends(time){
+  if(!data)return;
+  const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210);
+  const w=canvas.clientWidth,h=canvas.clientHeight,openingEnd=start+3.25;
+  const isOpening=time<openingEnd,isFinal=time>=end-.0001;
+  if(!isOpening&&!isFinal)return;
+  const progress=isOpening?(time-start)/Math.max(.001,openingEnd-start):1;
+  const fade=isOpening?Math.min(1,Math.max(0,progress*5),Math.max(0,(1-progress)*5)):1;
+  ctx.save();ctx.globalAlpha=isFinal?1:fade;
+  ctx.fillStyle=isOpening?'rgba(3,9,15,.64)':'rgba(3,8,13,.72)';ctx.fillRect(0,0,w,h);
+  const cx=w/2,cy=h*.43;ctx.textAlign='center';ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=18;
+  ctx.fillStyle='#d8b56f';ctx.font='bold '+Math.max(11,Math.min(16,w*.014))+'px Arial,"Microsoft YaHei"';
+  ctx.fillText(isOpening?'AMOS  ·  OPERATION FROZEN BASTION':'AMOS  ·  CAMPAIGN RECORD',cx,cy-40);
+  ctx.fillStyle='#f1f5f7';ctx.font='bold '+Math.max(25,Math.min(48,w*.043))+'px Arial,"Microsoft YaHei"';
+  ctx.fillText(isOpening?'冰封堡垒':'战役记录结束',cx,cy+5);
+  ctx.fillStyle='#c2d0d9';ctx.font=Math.max(12,Math.min(19,w*.017))+'px Arial,"Microsoft YaHei"';
+  const sub=isOpening?'南极战役纪录片  ·  D+001—D+210':(data.chapters||[]).slice(-1)[0]?.title||'D+210 · 最终战役状态';
+  ctx.fillText(sub,cx,cy+42);
+  ctx.shadowBlur=0;ctx.fillStyle='rgba(220,232,239,.72)';
+  ctx.font=Math.max(9,Math.min(13,w*.011))+'px Arial,"Microsoft YaHei"';
+  ctx.fillText(isOpening?'依据 AMOS 战役推演记录制作':'本片战役时间线与最终状态以 AMOS 推演数据为准',cx,h*.78);
+  ctx.textAlign='start';ctx.restore();
+}
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
@@ -503,6 +526,7 @@ function draw(){
   }
  }
  drawStoryOverlay(time);
+  drawFilmBookends(time);
  ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
 }
 function buildShotPlan(campaign){
@@ -691,6 +715,7 @@ window.__amosSetTime=time=>{
 window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0,battleEvents:data?.battle_events?.length||0,shotCount:shotPlan.length});
 window.__amosCurrentTime=()=>Number(renderTimeOverride??data?.timeline?.[position]?.time??1);
 window.__amosGetShotPlan=()=>shotPlan.map(s=>({...s}));
+window.__amosFilmCardProbe=()=>{const time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1),start=Number(data?.campaign?.start_time||1),end=Number(data?.campaign?.end_time||210);return {time,opening:time<start+3.25,closing:time>=end-.0001,title:data?.campaign?.title||'',finalChapter:(data?.chapters||[]).slice(-1)[0]?.title||''}};
 window.__amosStoryProbe=()=>({beats:storyPlan.length,operations:new Set(storyPlan.map(x=>x.operationId)).size,chapters:data?.chapters?.length||0,maxOperationWindow:Math.max(0,...[...new Set(storyPlan.map(x=>x.operationId))].map(id=>{const rows=storyPlan.filter(x=>x.operationId===id);return rows.length?Math.max(...rows.map(x=>x.end))-Math.min(...rows.map(x=>x.start)):0})),missingFields:(data?.events||[]).filter(e=>e.type==='operation').map(e=>({id:e.id,missing:['cause','action','result','effect'].filter(k=>!String(e[k]||'').trim())})).filter(x=>x.missing.length),current:storyAt(Number(renderTimeOverride??data?.timeline?.[position]?.time??1))});
 window.__amosMotionProbe=()=>{
  const unit=(data?.units||[]).find(u=>{
