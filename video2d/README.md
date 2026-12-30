@@ -154,3 +154,8 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 660
 - 预检脚本为 video2d/check-package.cjs。当前工作台引用的本地地形资源是 video2d/assets/antarctic-terrain-sample.svg，以相对路径加载；因此必须保留 video2d/assets/ 文件夹。
 
 这份 ZIP 是开发分支的完整仓库快照，不是只有几个入口脚本的精简包。PR #10 仍保持 Draft，未合并到 main。
+
+
+### Facility cutaway inserts
+
+The renderer can now open short facility cutaways from authoritative AMOS facility-state events for the ammunition depot, heavy factory and airbase. Each insert moves through an exterior structural view, an interior structural schematic and a facility-status hold, then returns to the strategic campaign. A small locator uses the real strategic coordinates and current unit states. Interior plans are explicitly structure-only: no local unit positions, invented routes, impacts or casualties are shown. These are first-pass structural schematics, not yet exact extracted copies of the main page's SVG scenes. The deterministic simulation and the JPEG/MJPEG + FFmpeg + AMD AMF render pipeline are unchanged.
