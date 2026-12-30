@@ -7,15 +7,14 @@ if "%~1"=="" (
   pause
   exit /b 2
 )
-where node >nul 2>nul
-if errorlevel 1 (
-  echo Node.js was not found. Install Node.js 22 or later.
+if not exist "%~1" (
+  echo Campaign JSON not found: %~1
   pause
-  exit /b 1
+  exit /b 2
 )
-where ffmpeg >nul 2>nul
+node video2d\check-package.cjs --render
 if errorlevel 1 (
-  echo FFmpeg was not found on PATH. Install FFmpeg and reopen this window.
+  echo Package or render runtime preflight failed. No render was started.
   pause
   exit /b 1
 )
