@@ -85,10 +85,11 @@
 
 ## Windows 快捷启动
 
-- 首次使用先双击 video2d/setup-windows.bat：自动安装 Playwright 和 Chromium，并检查 FFmpeg。
-- 双击 video2d/preview-windows.bat：自动启动本地预览服务并打开浏览器。预览期间保持命令窗口打开。
-- 将 AMOS 导出的 campaign JSON 拖到 video2d/render-windows.bat：默认输出 660 秒（11 分钟）4K MP4；也可在命令行追加输出路径和时长。
-- 4K 渲染需要 Node.js、Playwright Chromium 和 FFmpeg；首次使用仍需按下方说明安装依赖。
+- 首次使用：安装 Node.js 22 或更新版本，然后双击 `video2d/setup-windows.bat`，自动安装 Playwright/Chromium 并检查项目资源。
+- 本机性能诊断：双击 `video2d/run-diagnostics-windows.bat`。它会自动导出 AMOS 战役数据并运行诊断，不需要手动准备 JSON。
+- 完整纪录片制作：双击 `video2d/produce-documentary-windows.bat`。它会自动导出战役数据并启动 4K 成片渲染。
+- 本地预览：双击 `video2d/preview-windows.bat`，预览期间保持命令窗口打开。
+- 正式 MP4 渲染需要 FFmpeg；性能诊断本身可在未安装 FFmpeg 时运行，但会将编码器检查标记为不可用。
 
 ## 本地预览
 
