@@ -1,0 +1,49 @@
+name: AMOS full 4K documentary production
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/2d-documentary-studio
+    paths:
+      - 'video2d/production/REQUEST_FULL_RENDER.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amos-full-documentary-{github.ref}
+  cancel-in-progress: false
+
+jobs:
+  render-full-documentary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install rendering dependencies and CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
+      - name: Validate production scripts
+        run: |
+          node --check video2d/render/produce-documentary.cjs
+          node --check video2d/render/render-campaign.cjs
+      - name: Render complete 4K campaign documentary
+        run: node video2d/render/produce-documentary.cjs /tmp/AMOS_Frozen_Bastion_4K.mp4 660
+      - name: Upload complete documentary and source campaign
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMOS-Frozen-Bastion-Full-4K-Documentary
+          path: |
+            /tmp/AMOS_Frozen_Bastion_4K.mp4
+            /tmp/AMOS_Frozen_Bastion_4K.campaign.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
