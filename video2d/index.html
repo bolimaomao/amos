@@ -658,6 +658,26 @@ window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__am
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
 window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time),true);return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
 window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,source:g.events[0]?.source||'unknown',facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event),source:e.source,sourceStart:e.sourceStart,sourceAssault:e.sourceAssault,sourceEnd:e.sourceEnd,sourceRef:e.event?.source_ref||null})),count:g.events.length}));
+function buildFacilitySamplePlan(campaign,facilityId){
+ const id=String(facilityId||'').trim();
+ const facility=(campaign?.facilities||[]).find(f=>String(f.id)===id);
+ if(!facility)return {ok:false,reason:'facility_not_found',facilityId:id,groups:[]};
+ const subset={...campaign,facilities:[facility],world_events:(campaign.world_events||[]).filter(e=>
+  (e.facility_id!=null&&String(e.facility_id)===id)||(e.facility_name&&String(e.facility_name)===String(facility.name)))};
+ const groups=buildEventSequencePlan(subset);
+ return {ok:groups.length>0,reason:groups.length?'':'no_source_engagement_or_state_window',facilityId:id,groups};
+}
+window.__amosFacilitySampleProbe=(facilityId,campaign=data)=>{
+ const result=buildFacilitySamplePlan(campaign,facilityId);
+ return {ok:result.ok,reason:result.reason,facilityId:result.facilityId,
+  groups:result.groups.map(g=>({id:g.id,facilities:g.events.map(e=>e.facility.id),sources:g.events.map(e=>e.source)}))};
+};
+window.__amosSetFacilitySample=facilityId=>{
+ const result=buildFacilitySamplePlan(data,facilityId);
+ if(!result.ok)return {ok:false,reason:result.reason,facilityId:result.facilityId};
+ eventSequencePlan=result.groups;eventSequenceState=null;eventSequenceCursor=0;
+ return {ok:true,facilityId:result.facilityId,groups:result.groups.length};
+};
 window.__amosFacilityEventMergeProbe=()=>{
  const synthetic={campaign:{start_time:1,end_time:210},facilities:[
   {id:'ammo',name:'中央弹药库',x:100,y:100,source_ref:'AMOS.facilities.ammo',
