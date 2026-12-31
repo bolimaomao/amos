@@ -691,8 +691,9 @@ window.__amosStandaloneCutawayBreachProbe=()=>{
  const explosionOnly=facilityCutawayAt(60.6,true);
  data.world_events[0].status='外围防线被攻破';
  const confirmedBreach=facilityCutawayAt(60.6,true);
+ const realWorldingEvidence=facilityBreachEvidence({status:'北侧工程破障队先夺取外围交通壕，装甲车辆沿北部主入口压进，步兵随后进入仓储区'});
  data=saved.data;eventSequencePlan=saved.eventSequencePlan;eventSequenceState=saved.state;
- return {explosionOnly:explosionOnly?.phase||null,confirmedBreach:confirmedBreach?.phase||null};
+ return {explosionOnly:explosionOnly?.phase||null,confirmedBreach:confirmedBreach?.phase||null,realWorldingEvidence};
 };
 window.__amosEventSequenceStateProbe=()=>eventSequenceState?{anchorTime:eventSequenceState.group.anchorTime,index:eventSequenceState.index,elapsed:eventSequenceState.elapsed,stage:eventSequenceStage(eventSequenceState).stage,facilityId:eventSequenceStage(eventSequenceState).item?.facility.id}:null;
 window.__amosCutawayCoverageProbe=()=>((data?.world_events||[]).filter(e=>e.authority==='amos_facility_state').map(e=>{const f=(data?.facilities||[]).find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));return f?{time:Number(e.time),facilityId:f.id,scene:resolveFacilityScene(f,e),breach:facilityBreachEvidence(e)}:null}).filter(v=>v&&v.scene));
@@ -738,7 +739,7 @@ function facilityBreachEvidence(event){
  const text=[event?.status,event?.label,event?.description].filter(Boolean).join(' ');
  // A facility explosion, damage or ownership change is not proof that its outer
  // defensive perimeter was breached. Require explicit perimeter/outer-line wording.
- return /(?:外围|外圈|外部防线|外围阵地|外围防御|警戒线).{0,12}(?:突破|失守|被攻破|被突破|崩溃)|(?:突破|攻破|摧毁).{0,8}(?:外围防线|外圈防御|外围阵地)|攻入内部|进入内部阵地|内部被攻占/.test(text);
+ return /(?:外围|外圈|外部防线|外围阵地|外围防御|警戒线).{0,12}(?:突破|失守|被攻破|被突破|崩溃)|(?:夺取|突破|攻破|摧毁).{0,8}(?:外围防线|外圈防御|外围阵地|外围交通壕)|攻入内部|进入(?:内部阵地|内部|仓储区|库区|厂区内部|跑道核心区)|内部被攻占/.test(text);
 }
 function eventSequenceStage(state){
  const item=state.group.events[state.index];if(!item)return {stage:'done',item:null};
