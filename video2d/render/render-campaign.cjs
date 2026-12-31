@@ -17,6 +17,7 @@ if (!process.argv[2] || !fs.existsSync(campaignPath)) {
   console.error('Usage: node video2d/render/render-campaign.cjs campaign.json output.mp4 [duration-seconds]');
   process.exit(2);
 }
+const campaignData = JSON.parse(fs.readFileSync(campaignPath, 'utf8'));
 const root = path.resolve(__dirname, '../..');
 const tempFrames = outputPath.replace(/\.mp4$/i, '') + '.source.mjpeg';
 const tempWav = outputPath.replace(/\.mp4$/i, '') + '.soundtrack.wav';
@@ -202,7 +203,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       aftermath_frames: 0, aftermath_states: {}, damage_events: {},
       defense_site_count: 0, front_region_count: 0, obstacle_frames: 0, trench_frames: 0,
       active_obstacles: {}, active_trenches: {},
-      support_frames: 0, combat_zone_frames: 0, encirclement_frames: 0, strategic_combat_timeline_frames: 0,
+      support_frames: 0, combat_zone_frames: 0, encirclement_frames: 0, strategic_combat_timeline_frames: 0, strategic_combat_timeline_expected: (campaignData.strategic_combat_timeline || []).length, strategic_combat_timeline_unseen: [],
       support_activities: {}, combat_zones: {}, encirclement_lines: {}, combat_phases: {}, strategic_combat_timeline: {},
       unit_milestone_frames: 0, unit_milestones: {},
       facility_milestone_frames: 0, facility_milestones: {},
@@ -357,6 +358,12 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         console.log('Captured image frames:', frame + 1, '/', frameCount);
     }
     frameAudit.strategic_frames = frameAudit.frames_captured - frameAudit.local_scene_frames;
+    frameAudit.strategic_combat_timeline_unseen = (campaignData.strategic_combat_timeline || [])
+      .filter(event => !frameAudit.strategic_combat_timeline[event.id])
+      .map(event => ({ id: event.id, kind: event.kind, start: event.start, end: event.end, source_ref: event.source_ref }));
+    frameAudit.strategic_combat_timeline_covered = frameAudit.strategic_combat_timeline_expected - frameAudit.strategic_combat_timeline_unseen.length;
+    frameAudit.strategic_combat_timeline_coverage_ratio = frameAudit.strategic_combat_timeline_expected
+      ? Number((frameAudit.strategic_combat_timeline_covered / frameAudit.strategic_combat_timeline_expected).toFixed(4)) : 1;
     frameAudit.local_scene_facility_count = Object.keys(frameAudit.facilities).length;
     const frameAuditPath = outputPath + '.frame-audit.json';
     fs.writeFileSync(frameAuditPath, JSON.stringify(frameAudit, null, 2));
@@ -377,7 +384,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     await new Promise(resolve => server.close(resolve));
   }
 
-  writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), Math.ceil(presentationDuration * 30) / 30, tempWav, { activeStoryDuration, groups: sequenceGroups });
+  writeSoundtrackWav(campaignData, Math.ceil(presentationDuration * 30) / 30, tempWav, { activeStoryDuration, groups: sequenceGroups });
   // Prefer AMD AMF on Windows only after a real short encode succeeds; otherwise fall back safely.
   const amfArgs = ['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=30','-frames:v','30','-an','-c:v','h264_amf','-quality','quality','-rc','cqp','-qp_i','18','-qp_p','20','-f','null', process.platform === 'win32' ? 'NUL' : '/dev/null'];
   const amfProbe = process.platform === 'win32'
