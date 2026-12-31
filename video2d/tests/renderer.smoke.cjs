@@ -316,6 +316,8 @@ const os = require('os');
           hasSceneContent: !!model && (model.units.length + model.routes.length + model.structures.length > 0),
           unitCount: model?.units?.length || 0, routeCount: model?.routes?.length || 0,
           structureCount: model?.structures?.length || 0, effectCount: model?.effects?.length || 0, facilityStructureCount: model?.facility_structures?.length || 0,
+          primitiveCount: model?.primitives?.length || 0, geometryScale: model?.geometry_scale || 0,
+          sourcedPrimitives: model?.primitives?.every(p => p.authority === 'amos_source_presentation' && p.source_ref?.startsWith((model.source_ref || '') + '.primitives[')) ?? false,
           sourcedUnits: model?.units?.every(u => u.authority === 'amos_source_presentation' && !!u.source_ref) ?? false,
           sourcedStructures: model?.facility_structures?.every(v => v.authority === 'amos_source_presentation' && v.source_ref?.startsWith((model.source_ref || '') + '.facility_structures[')) ?? false };
       });
@@ -337,9 +339,9 @@ const os = require('os');
       }));
     if (localSceneProbe.length !== 18 || localSceneProbe.some(item =>
         !item.ok || item.authority !== 'amos_source_presentation' || !item.hasFortification ||
-        !item.hasSceneContent || !item.sourcedUnits || !item.sourcedStructures || (item.scene === 'generic' && (item.facilityStructureCount < 2 || item.sourceRef !== 'AMOS.local_tactical_scene.facilities.' + item.facilityId))) ||
+        !item.hasSceneContent || !item.sourcedUnits || !item.sourcedStructures || !item.sourcedPrimitives || item.primitiveCount < 8 || !(item.geometryScale > 0) || (item.scene === 'generic' && (item.facilityStructureCount < 2 || item.sourceRef !== 'AMOS.local_tactical_scene.facilities.' + item.facilityId))) ||
         !localSceneModelFixture || !localSceneModelFixture.units.length || !localSceneModelFixture.routes.length || !localSceneModelFixture.effects.length)
-      failures.push('structured local tactical presentation export is incomplete: ' + JSON.stringify(localSceneProbe));
+      failures.push('structured local tactical presentation export is incomplete (including source-derived geometry primitives): ' + JSON.stringify(localSceneProbe.map(({model,...item})=>item)));
     await source.close();
 
     for (const vp of [
