@@ -18,9 +18,9 @@ This map separates source-page systems from documentary presentation. A source f
 | Strategic defensive works | `defenses`, `defenseSites`, `defenseSiteTier`, `defenseSiteControl`, `regionOwnership`, `drawFrontControl`, `drawDefenses`, `drawObstacles`, `trenches` | `defenses[]`, `defense_sites[]`, `front_regions[]`, `obstacles[]`, `trenches[]` | Defense lines, tiered site glyphs, regional ownership rings, obstacle belts and zoomed trench geometry | Phase 2C connected for all source defensive sites and their sampled ownership, region control counts, obstacle windows and trench windows; the original source geometry/time windows remain authoritative |
 | Facility state / ownership | `facilities`, `facilityCampaign`, `facilityState`, `facilityControl` | `facilities[].campaign`, `facilities[].states[]`, `world_events` | Facility markers, state labels, cutaway scheduler | Partial; campaign contact/assault/finish now drives the local-scene schedule |
 | Local facility battles | Scene-specific tactical state, `enterScene`, `drawSceneFortifications`, scene draw functions, `__amosRenderLocalTacticalScene` | Facility campaign windows plus source-page SVG bridge | Per-frame source SVG cutaway | Phase 1 connected: single-facility windows included; source campaign time advances from contact to finish; source SVG provenance is audited |
-| Firefights / bombardment / local impacts | `drawCombat`, `drawCombinedSupport`, scene-local fire-effect schedules | Limited `visual_cues` tagged `amos_presentation_only`; no complete authoritative fire-event stream | Visual cue and combat-atmosphere layers | Partial / missing; presentation cues are not authoritative weapon-impact or damage telemetry |
+| Firefights / bombardment / local impacts | `drawCombat`, `drawCombinedSupport`, scene-local fire-effect schedules | `support_activities[]`, `combat_zones[]`, `encirclement_lines[]`, `combat_phase_labels[]`, plus local scene source-time rendering | Animated source support routes/markers, active combat zones, staged Wolf Fang encirclement and phase labels | Phase 3 connected for the source-page combined-support presentation chronology; these are explicitly presentation schedules, not authoritative weapon-launch/impact telemetry or a complete simulated firefight log |
 | Landing fleet / fleet return | `drawLandingFleet`, `drawFleetReturn` | `operational_assets[]` source-presentation trajectories with exact activity windows and source refs | Strategic asset renderer and per-frame asset audit | Phase 2A connected for the source-page displayed transport groups, landing craft and three returning vessels; these remain presentation trajectories, not authoritative vessel telemetry |
-| Combined fire support | `drawCombinedSupport` | A small set of presentation-only visual cues | Generic impact cue layer | Missing / cue-only; no support mission, platform, timing and effect contract |
+| Combined fire support | `drawCombinedSupport` | `support_activities[]` with 36 source-backed routes/markers, source windows, cyclic phase timing and source refs | Animated aircraft/artillery/naval/landing routes and impact markers | Phase 3 connected for the source-page displayed support activity timeline; not an independent fire-control/weapon telemetry model |
 | Aircraft / vessels / rail artillery | `drawOperationalAssets` and source asset state | No dedicated asset-state export collection | Unit symbols only where represented as strategic units | Missing as a complete operational-asset system |
 | Damage / aftermath | `drawDamage`, `burningSite` and facility state functions | No persistent damage/aftermath timeline | Facility state colours and limited transient effects | Missing as a persistent state timeline |
 | Terrain / strategic map layers | `drawBase`, `drawTerrain`, `drawFrontControl`, `drawObstacles`, `safeMapLayer`, `mapLOD` | Map dimensions, coordinates, routes and defense polylines | Independent Canvas terrain and strategic overlays | Partial; original layer stack is not fully transferred |
@@ -66,6 +66,16 @@ This map separates source-page systems from documentary presentation. A source f
 5. Playwright smoke tests validate source record counts, ownership values, region coverage and a source-time obstacle probe.
 
 **Authority boundary:** site ownership is sampled from the original `defenseSiteControl` function. Obstacles/trenches are source geometry and visibility windows. No new defensive line, capture event or tactical outcome is invented.
+
+## Phase 3 implementation completed in code
+
+1. The exporter now emits 36 `support_activities[]` records from `drawCombinedSupport`: aircraft routes, repeated artillery streams, naval routes, landing-group routes and source-page impact markers.
+2. Repeated support animations retain their original period and phase offsets instead of being flattened into a single static cue.
+3. Seven source combat zones, six staged Wolf Fang encirclement line segments and five source combat-phase labels are exported with canonical time windows.
+4. The Canvas renderer animates support paths/markers, displays active combat zones and progressively draws encirclement lines; the per-frame audit records active IDs.
+5. Playwright smoke coverage checks source authority, path/time fields, support activity windows, combat-zone windows and encirclement activation.
+
+**Authority boundary:** all new records are tagged `amos_source_presentation`. They reproduce the original HTML's combined-support and combat visualization schedule. They are not upgraded into authoritative weapon launches, hit confirmations, damage, or new casualty outcomes.
 
 ## Important interpretation rules
 
