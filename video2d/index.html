@@ -721,8 +721,9 @@ function buildEventSequencePlan(campaign){
 }
 function facilityBreachEvidence(event){
  const text=[event?.status,event?.label,event?.description].filter(Boolean).join(' ');
- const owner=String(event?.owner||event?.control?.owner||'').toLowerCase();
- return /外围.*(突破|失守|被攻破)|防线.*(突破|失守|被攻破)|被攻破|突破防线|攻入内部|内部被攻占|失守|陷落/.test(text)||['destroyed','contested'].includes(owner)&&/爆炸|摧毁|毁灭|失守/.test(text);
+ // A facility explosion, damage or ownership change is not proof that its outer
+ // defensive perimeter was breached. Require explicit perimeter/outer-line wording.
+ return /(?:外围|外圈|外部防线|外围阵地|外围防御|警戒线).{0,12}(?:突破|失守|被攻破|被突破|崩溃)|(?:突破|攻破|摧毁).{0,8}(?:外围防线|外圈防御|外围阵地)|攻入内部|进入内部阵地|内部被攻占/.test(text);
 }
 function eventSequenceStage(state){
  const item=state.group.events[state.index];if(!item)return {stage:'done',item:null};
@@ -816,8 +817,8 @@ function facilityCutawayAt(time,includeGrouped=false){
   if(!facility)continue;
   const scene=resolveFacilityScene(facility,e);
   if(!scene)continue;
-  const age=time-Number(e.time);
-  return {facility,event:e,scene,age,phase:age<.38?'exterior':age<.94?'interior':'status'};
+  const age=time-Number(e.time),breached=facilityBreachEvidence(e);
+  return {facility,event:e,scene,age,phase:age<.38?'exterior':breached&&age<.94?'interior':'status'};
  }
  return null;
 }
