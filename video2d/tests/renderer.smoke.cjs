@@ -77,6 +77,9 @@ const os = require('os');
       !renderSource.includes('active_support_activities:') ||
       !renderSource.includes('active_combat_zones:') ||
       !renderSource.includes('active_encirclement_lines:') ||
+      !renderSource.includes('strategic_combat_timeline: {}') ||
+      !renderSource.includes('combatSupport.timeline.forEach') ||
+      !renderSource.includes('strategic_combat_timeline_frames') ||
       !renderSource.includes('unitMilestones: window.__amosUnitMilestoneProbe') ||
       !renderSource.includes('active_unit_milestones:') ||
       !renderSource.includes('facilityMilestones: window.__amosFacilityMilestoneProbe') ||
@@ -246,6 +249,18 @@ const os = require('os');
         !Array.isArray(campaign.encirclement_lines) || campaign.encirclement_lines.length < 6 ||
         !Array.isArray(campaign.combat_phase_labels) || campaign.combat_phase_labels.length < 5)
       failures.push('combined fire-support and strategic combat chronology export missing or malformed');
+    const strategicCombatTimeline = campaign.strategic_combat_timeline || [];
+    const strategicCombatIds = new Set(strategicCombatTimeline.map(e => e.id));
+    const expectedStrategicCombatCount = campaign.support_activities.length + campaign.combat_zones.length +
+      campaign.encirclement_lines.length + campaign.combat_phase_labels.length;
+    const strategicKinds = new Set(strategicCombatTimeline.map(e => e.kind));
+    if (strategicCombatTimeline.length !== expectedStrategicCombatCount ||
+        strategicCombatIds.size !== strategicCombatTimeline.length ||
+        !['support_activity','combat_zone','encirclement_segment','combat_phase'].every(k => strategicKinds.has(k)) ||
+        strategicCombatTimeline.some((e,i) => !e.id || !e.label || !(e.end > e.start) ||
+          e.authority !== 'amos_source_presentation' || !e.source_ref ||
+          (i > 0 && e.start < strategicCombatTimeline[i-1].start)))
+      failures.push('unified strategic combat timeline is incomplete, unordered or has invalid source provenance');
     const milestoneTypes = new Set((campaign.unit_milestones || []).map(m => m.type));
     if (!Array.isArray(campaign.unit_milestones) || campaign.unit_milestones.length < campaign.units.length * 4 ||
         !['combat-started','combat-ended','suppressed','suppression-ended','unit_destroyed'].every(t => milestoneTypes.has(t)) ||
