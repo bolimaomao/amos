@@ -31,6 +31,16 @@ const os = require('os');
   const effectsSource = fs.readFileSync(path.resolve('video2d/documentary-effects.js'), 'utf8');
   new Function(effectsSource);
   const cameraSource = workbenchHtml;
+  if (!workbenchHtml.includes('function drawDefenseLine') ||
+      !workbenchHtml.includes('function drawTrench') ||
+      !workbenchHtml.includes('activeDefenseLineKinds') ||
+      !workbenchHtml.includes('"警戒线"') ||
+      !workbenchHtml.includes('"主防线"') ||
+      !workbenchHtml.includes('"纵深防线"') ||
+      !workbenchHtml.includes('"支撑线"') ||
+      !workbenchHtml.includes('"设施防线"') ||
+      !workbenchHtml.includes('"最终防线"'))
+    throw new Error('Layered defensive depth rendering is missing source-kind-specific line styles or recessed trench treatment');
   if (!cameraSource.includes('chapter.camera') ||
       !cameraSource.includes("cameraSource:sourceCamera?'amos_chapter_cam':'documentary_fallback'") ||
       !cameraSource.includes('focusX:sourceCamera?Number(sourceCamera.x):null') ||
@@ -71,6 +81,9 @@ const os = require('os');
       !renderSource.includes('active_aftermath_states:') ||
       !renderSource.includes('active_damage_events:') ||
       !renderSource.includes('defensiveWorks: window.__amosDefensiveWorksProbe') ||
+      !renderSource.includes('active_defense_lines:') ||
+      !renderSource.includes('defense_line_kinds:') ||
+      !renderSource.includes('defense_line_frames') ||
       !renderSource.includes('active_obstacles:') ||
       !renderSource.includes('active_trenches:') ||
       !renderSource.includes('combatSupport: window.__amosCombatSupportProbe') ||
@@ -439,6 +452,23 @@ const os = require('os');
       await page.locator('#fileInput').setInputFiles(exportPath);
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const defensiveDepth = await page.evaluate(() => ({
+        early: window.__amosDefensiveWorksProbe(20),
+        facility: window.__amosDefensiveWorksProbe(60),
+        final: window.__amosDefensiveWorksProbe(90)
+      }));
+      const earlyKinds = defensiveDepth.early.activeDefenseLineKinds || [];
+      if (defensiveDepth.early.authorityBoundary !== 'amos_source_presentation' ||
+          !['警戒线','主防线','纵深防线','支撑线'].every(kind => earlyKinds.includes(kind)) ||
+          !(defensiveDepth.facility.activeDefenseLineKinds || []).includes('设施防线') ||
+          !(defensiveDepth.final.activeDefenseLineKinds || []).includes('最终防线') ||
+          defensiveDepth.early.activeTrenches.length < 20 ||
+          defensiveDepth.early.activeObstacles.length < 15 ||
+          defensiveDepth.early.sites < 45 ||
+          defensiveDepth.early.regions.length < 8 ||
+          !defensiveDepth.early.defenseLineSourceRefsValid ||
+          !defensiveDepth.early.trenchSourceRefsValid)
+        failures.push(vp.name + ' layered defensive depth does not preserve source line classes, time windows, geometry coverage and provenance: ' + JSON.stringify(defensiveDepth));
       const localSceneBridge = await page.evaluate(() => ({
         set: typeof window.__amosSetLocalTacticalModel === 'function',
         clear: typeof window.__amosClearLocalTacticalModel === 'function',
