@@ -4126,11 +4126,16 @@ window.__amosRenderLocalTacticalScene = ({ scene: sceneId, phase = "exterior", t
  if(scene!==next)enterScene(next);
  else render();
  applyTransform();
+ const mapSvg = $("map").cloneNode(true);
+ const viewBox = mapSvg.getAttribute("viewBox") || "0 0 1200 800";
+ const dimensions = viewBox.trim().split(/\s+/).map(Number);
+ mapSvg.setAttribute("width", String(dimensions[2] || 1200));
+ mapSvg.setAttribute("height", String(dimensions[3] || 800));
  return {
   scene: String(sceneId),
   phase: phase === "interior" && breach ? "interior" : "exterior",
-  viewBox: $("map").getAttribute("viewBox") || "0 0 1200 800",
-  svg: new XMLSerializer().serializeToString($("map"))
+  viewBox,
+  svg: new XMLSerializer().serializeToString(mapSvg)
  };
 };
 
