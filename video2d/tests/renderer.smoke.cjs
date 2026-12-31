@@ -207,6 +207,8 @@ const http = require('http');
           !Number.isFinite(eventSequence.presentationStart) ||
           Math.abs(eventSequence.freezeProbe?.time - 60.1) > 0.001 ||
           eventSequence.freezeProbe?.stage !== 'exterior' ||
+          eventSequence.firstCamera?.facilityId !== 'ammo' ||
+          eventSequence.secondCamera?.facilityId !== 'airbase' ||
           !(eventSequence.resumeProbe?.time > 60.1) || !eventSequence.resumeProbe?.cleared)
         failures.push(vp.name + ' synchronized multi-facility event sequence contract failed: ' + JSON.stringify(eventSequence));
       const presentationApi = await page.evaluate(() => ({
