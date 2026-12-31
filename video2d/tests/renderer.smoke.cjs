@@ -130,9 +130,19 @@ const os = require('os');
   try {
     // Exercise the real AMOS exporter first; the workbench must consume its output unchanged.
     const source = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-    source.on('pageerror', e => failures.push('AMOS PAGE: ' + e.message));
+    let exportConsoleError = null;
+    source.on('pageerror', e => { exportConsoleError = e.message; failures.push('AMOS PAGE: ' + e.message); });
+    source.on('console', msg => {
+      if (msg.type() === 'error') {
+        exportConsoleError = msg.text();
+        failures.push('AMOS CONSOLE: ' + msg.text());
+      }
+    });
     await source.goto(baseUrl + '/AMOS_Frozen_Bastion.html', { waitUntil: 'load' });
-    const downloadPromise = source.waitForEvent('download');
+    const downloadPromise = source.waitForEvent('download', { timeout: 120000 }).catch(error => {
+      throw new Error('AMOS export did not produce a download. Export console: ' +
+        (exportConsoleError || 'no browser error captured') + '. Wait error: ' + error.message);
+    });
     await source.locator('#exportCampaignBtn').click();
     const download = await downloadPromise;
     const exportPath = path.resolve('video2d/tests/.campaign-smoke.json');
