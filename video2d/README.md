@@ -255,6 +255,12 @@ All 16 original battle-audio cue timestamps and four `playBattleCue` profiles ar
 
 The source `drawLandingFleet` and `drawFleetReturn` sequences now export three transport-group routes, nine individual landing-craft routes and three returning AMOS vessels. Movement-end and visibility-end times are kept separate so each vessel stops at its source destination but remains visible for the original window. These join the shared support activity renderer; they remain source presentation trajectories, not independent vessel telemetry.
 
+### Native source-geometry reconstruction for local facilities
+
+The local-scene bridge now exports source-derived SVG geometry primitives (paths, rectangles, polylines, lines, circles and ellipses) from the active AMOS scene group, with per-primitive source references and an explicit `amos_source_presentation` authority label. The renderer reconstructs these primitives in its own documentary Canvas palette; it does not embed the source SVG or copy its original visual styling. This adds source-derived architectural coverage for the ammunition depot, factory, power station, shipyard, airbase and enemy headquarters, as well as the 13 individually laid-out support facilities.
+
+The local tactical schema validates the geometry contract. Frame audits now count geometry-bearing frames and total/max source primitives per facility. These remain source-page presentation geometry, not surveyed geography or independent simulation telemetry. The source geometry extraction is not yet a visual acceptance: short facility samples still need captured-frame inspection before the final 4K campaign render.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
