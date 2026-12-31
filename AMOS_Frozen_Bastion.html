@@ -4030,6 +4030,52 @@ function exportAMOSDocumentaryData(){
   points:r.pts.map(p=>({x:p[0],y:p[1]})),
   source_ref:"AMOS.routes["+i+"]"
  }));
+ /* Strategic assets are exported from the exact source-page animation schedules below.
+    These are source-presentation trajectories, not additional simulated unit states. */
+ const operationalAssetsOut=[];
+ const addOperationalAsset=(id,name,kind,faction,legacyStart,legacyEnd,points,sourceRef)=>{
+  const start=Number(campaignDayFromLegacy(legacyStart).toFixed(3));
+  const end=Number(campaignDayFromLegacy(legacyEnd).toFixed(3));
+  const path=points.map(p=>({x:Number(p[0].toFixed(3)),y:Number(p[1].toFixed(3))}));
+  if(!(end>start)||path.length<2||path.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))
+   throw new Error("战略资产轨迹无效："+id);
+  operationalAssetsOut.push({id,name,kind,faction,start,end,path,authority:"amos_source_presentation",source_ref:sourceRef});
+ };
+ [
+  ["landing-transport-1","军方运输编队","transport_vessel","mil",2.2,36.2,[[120,28],[210,46]],"AMOS.drawLandingFleet:transport-1"],
+  ["landing-transport-2","军方第二运输梯队","transport_vessel","mil",2.2,36.2,[[430,8],[495,32]],"AMOS.drawLandingFleet:transport-2"],
+  ["landing-transport-3","Origin海上运输群","transport_vessel","origin",2.2,36.2,[[1110,120],[1075,175]],"AMOS.drawLandingFleet:transport-3"]
+ ].forEach(a=>addOperationalAsset(...a));
+ for(let i=0;i<9;i++){
+  const start=4.5+i*3.3,east=i>=6;
+  const from=east?[1190,165+i*24]:[95+i*76,12];
+  const to=east?[1070-i*13,220+i*30]:[110+i*78,112+i*20];
+  addOperationalAsset("landing-craft-"+String(i+1).padStart(2,"0"),"登陆艇 "+(i+1),"landing_craft",i%3===2?"origin":"mil",
+   start,start+4.5,[from,to],"AMOS.drawLandingFleet:landing-craft["+i+"]");
+ }
+ [
+  ["enemy-carrier-aircraft","敌军舰载攻击机","bomber","mil",14,26,[[1160,70],[980,75],[790,95],[600,125],[430,175]],"AMOS.drawOperationalAssets:enemy-carrier-aircraft"],
+  ["amos-interceptor","AMOS截击机","fighter","amos",16,25,[[80,370],[200,340],[350,300],[500,255]],"AMOS.drawOperationalAssets:amos-interceptor"],
+  ["enemy-airborne-transport","敌军空降运输机","transport_aircraft","mil",18,26,[[1050,20],[900,80],[760,130],[620,180]],"AMOS.drawOperationalAssets:enemy-airborne-transport"],
+  ["amos-carrier-cover","AMOS舰载机掩护","fighter","amos",75,82,[[1120,90],[1045,140],[970,190],[900,240]],"AMOS.drawOperationalAssets:amos-carrier-cover"]
+ ].forEach(a=>addOperationalAsset(...a));
+ [
+  ["amos-destroyer","AMOS护卫舰编队","destroyer","amos",70,83,[[1170,100],[990,190]],"AMOS.drawOperationalAssets:amos-destroyer"],
+  ["amos-patrol","AMOS巡逻舰","patrol_vessel","amos",70,83,[[1190,220],[1080,260]],"AMOS.drawOperationalAssets:amos-patrol"],
+  ["enemy-landing-ship","敌军两栖攻击舰","landing_ship","mil",70,83,[[1140,350],[1050,330]],"AMOS.drawOperationalAssets:enemy-landing-ship"],
+  ["origin-support-ship","Origin海上支援舰","support_vessel","origin",70,83,[[1090,420],[1120,380]],"AMOS.drawOperationalAssets:origin-support-ship"]
+ ].forEach(a=>addOperationalAsset(...a));
+ [
+  ["amos-heavy-rail-artillery","AMOS重型铁路炮列车","rail_artillery","amos",37,52,[[230,610],[340,570],[455,525],[575,480],[700,430],[830,375]],"AMOS.drawOperationalAssets:amos-heavy-rail-artillery"],
+  ["wolf-fang-counterattack-rail-artillery","狼牙峰反攻炮列车","rail_artillery","amos",87,105,[[230,610],[340,570],[455,525],[575,480],[700,430],[830,375]],"AMOS.drawOperationalAssets:wolf-fang-counterattack-rail-artillery"]
+ ].forEach(a=>addOperationalAsset(...a));
+ [
+  ["amos-fleet-flagship-return","AMOS北方编队旗舰","returning_vessel","amos",86,90,[[1080,760],[970,265]],"AMOS.drawFleetReturn:flagship"],
+  ["amos-patrol-return","AMOS巡逻舰返航","returning_vessel","amos",86,90,[[1140,720],[1030,300]],"AMOS.drawFleetReturn:patrol"],
+  ["amos-escort-remnant-return","AMOS护卫舰残部返航","returning_vessel","amos",86,90,[[1010,790],[920,325]],"AMOS.drawFleetReturn:escort-remnant"]
+ ].forEach(a=>addOperationalAsset(...a));
+ operationalAssetsOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+
  const battleEventsOut=[];
  unitData.forEach(u=>{
   for(let i=1;i<u.states.length;i++){
@@ -4082,6 +4128,7 @@ function exportAMOSDocumentaryData(){
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
     background_asset:null}},
   timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
+  operational_assets:operationalAssetsOut,
   facilities:facilityData,defenses:defenseData,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
@@ -4091,6 +4138,10 @@ function exportAMOSDocumentaryData(){
  if(invalidUnit)throw new Error("单位状态数据校验失败："+invalidUnit.id);
  if(result.timeline.length!==sampleTimes.length||result.timeline.some((p,i)=>i&&p.time<result.timeline[i-1].time))
   throw new Error("战役时间轴校验失败");
+ if(result.operational_assets.length<20||result.operational_assets.some(a=>
+  !a.id||!a.name||!a.kind||!a.faction||!(a.end>a.start)||a.path.length<2||
+  a.authority!=="amos_source_presentation"||!a.source_ref))
+  throw new Error("战略资产轨迹导出校验失败");
  return result;
 }
 function downloadAMOSDocumentaryData(){
