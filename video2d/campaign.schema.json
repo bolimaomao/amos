@@ -15,7 +15,8 @@
     "units",
     "facilities",
     "defenses",
-    "routes"
+    "routes",
+    "strategic_combat_timeline"
   ],
   "properties": {
     "schema_version": {
@@ -1899,6 +1900,60 @@
           },
           "source_ref": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "strategic_combat_timeline": {
+      "type": "array",
+      "description": "Unified, ordered index of source-page strategic combat presentation windows. This is an index over displayed support routes, combat zones, encirclement segments and phase labels; it is not an authoritative weapon-hit or combat-outcome log.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "start",
+          "end",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "support_activity",
+              "combat_zone",
+              "encirclement_segment",
+              "combat_phase"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false
