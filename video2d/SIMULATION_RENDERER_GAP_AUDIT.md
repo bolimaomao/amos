@@ -174,6 +174,14 @@ The next implementation phases should be based on this audit. During development
 - The Canvas facility marker uses these exact windows instead of relying solely on sampled half-day status states; exact milestone pulses are frame-audited.
 - Playwright checks the source plan's ammunition-depot contact/assault/finish boundaries.
 
+### Phase 4 extension — unified authoritative simulation event chronology
+
+- Unit state milestones and facility contact/assault/finish/control milestones are compiled into `simulation_event_timeline[]`.
+- Each event retains actor ID/name, event type, coordinates, status, source reference and a bounded visibility window.
+- Authority remains separated: `amos_simulation_state` for unit state transitions and `amos_facility_state` for facility/control transitions. Presentation-only fire/support cues are intentionally excluded.
+- The renderer records per-event frame counts and expected/covered/unseen totals with a coverage ratio. During facility cutaways, a facility event counts as visible only when the matching facility is on screen.
+- This is an auditability improvement, not an expansion of the underlying combat simulation or a claim of verified weapon hits.
+
 ## Phase 4 implementation update — 2026-12-31
 
 - Unit state keyframes now include hidden/landing flags, movement phase, formation ID and planned arrival in addition to the existing combat/status/strength/personnel-loss fields.
