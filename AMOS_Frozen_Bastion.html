@@ -4205,7 +4205,7 @@ function exportAMOSDocumentaryData(){
  operationalAssetsOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
  /* Combined-support and strategic combat presentation schedules from the source HTML. */
  const supportActivitiesOut=[];
- const addSupportActivity=(id,name,kind,faction,legacyStart,legacyEnd,points,sourceRef,periodDays=null,phaseOffset=0,triggerThreshold=null)=>{
+ const addSupportActivity=(id,name,kind,faction,legacyStart,legacyEnd,points,sourceRef,periodDays=null,phaseOffset=0,triggerThreshold=null,motionEndLegacy=null)=>{
   const start=Number(campaignDayFromLegacy(legacyStart).toFixed(3));
   const end=Number(campaignDayFromLegacy(legacyEnd).toFixed(3));
   const path=points.map(p=>({x:Number(p[0].toFixed(3)),y:Number(p[1].toFixed(3))}));
@@ -4214,6 +4214,7 @@ function exportAMOSDocumentaryData(){
   supportActivitiesOut.push({id,name,kind,faction,start,end,path,
    period_days:periodDays==null?null:Number((campaignDayFromLegacy(legacyStart+periodDays)-campaignDayFromLegacy(legacyStart)).toFixed(6)),
   phase_offset:phaseOffset,trigger_threshold:triggerThreshold,
+   motion_end:motionEndLegacy==null?null:Number(campaignDayFromLegacy(motionEndLegacy).toFixed(3)),
    authority:"amos_source_presentation",source_ref:sourceRef});
  };
  [
@@ -4248,6 +4249,24 @@ function exportAMOSDocumentaryData(){
  [[350,470],[410,455],[690,450],[750,430]].forEach((p,i)=>
   addSupportActivity("amos-late-fire-support-"+(i+1),"AMOS后期炮兵支援航迹 "+(i+1),"artillery_stream","amos",90,116,[p,lateArtilleryTargets[i%lateArtilleryTargets.length]],"AMOS.drawCombinedSupport:late-artillery["+i+"]",1/.55,i*.22));
  addSupportActivity("amos-residual-air-support","AMOS残存航空支援","air_support_route","amos",92,101,[[1040,760],[900,690],[780,640],[650,625]],"AMOS.drawCombinedSupport:residual-air-support");
+
+ /* Original landing fleet movement and the later surviving-fleet return. */
+ [
+  ["landing-fleet-military-main","军方运输编队","mil",[[120,28],[210,46]],2.2,36.2,42],
+  ["landing-fleet-military-second","军方第二运输梯队","mil",[[430,8],[495,32]],2.2,36.2,42],
+  ["landing-fleet-origin","Origin海上运输群","origin",[[1110,120],[1075,175]],2.2,36.2,42]
+ ].forEach(v=>addSupportActivity(v[0],v[1],"naval_route",v[2],v[4],v[6],v[3],"AMOS.drawLandingFleet:"+v[0],null,0,null,v[5]));
+ for(let i=0;i<9;i++){
+  const start=4.5+i*3.3,east=i>=6;
+  const from=east?[1190,165+i*24]:[95+i*76,12],to=east?[1070-i*13,220+i*30]:[110+i*78,112+i*20];
+  addSupportActivity("landing-craft-"+String(i+1).padStart(2,"0"),"首轮登陆艇 "+(i+1),"landing_route",i%3===2?"origin":"mil",
+   start,start+4.5,[from,to],"AMOS.drawLandingFleet:landing-craft["+i+"]",null,0,null,start+3.8);
+ }
+ [
+  ["fleet-return-flagship","AMOS北方编队旗舰",[[1080,760],[970,265]]],
+  ["fleet-return-patrol","AMOS巡逻舰",[[1140,720],[1030,300]]],
+  ["fleet-return-escort","AMOS护卫舰残部",[[1010,790],[920,325]]]
+ ].forEach(v=>addSupportActivity(v[0],v[1],"naval_route","amos",86,91,v[2],"AMOS.drawFleetReturn:"+v[0],null,0,null,90));
  supportActivitiesOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
  const combatZonesOut=[
   {id:"combat-zone-north-breakthrough",x:260,y:205,radius:95,start:10,end:24,label:"北岸突破战区"},
@@ -4396,7 +4415,7 @@ function exportAMOSDocumentaryData(){
   throw new Error("防御阵地控制权导出校验失败");
  if(result.front_regions.length<5||result.obstacles.length<15||result.trenches.length<10)
   throw new Error("前线区域/障碍物/交通壕导出校验失败");
- if(result.support_activities.length<30||result.support_activities.some(s=>
+ if(result.support_activities.length<51||result.support_activities.some(s=>
   !s.id||!s.name||!s.kind||!s.faction||!(s.end>s.start)||s.path.length<2||
   s.authority!=="amos_source_presentation"||!s.source_ref))
   throw new Error("联合火力支援活动导出校验失败");
