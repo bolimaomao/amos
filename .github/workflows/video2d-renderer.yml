@@ -67,7 +67,7 @@ jobs:
       - name: Render five-second 4K campaign sample
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         run: |
-          node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-phase3-5s-4k.mp4 5
+          AMOS_RENDER_STRATEGIC_ONLY=1 node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-phase3-5s-4k.mp4 5
           mkdir -p /tmp/amos-phase3-sample-frames
           ffmpeg -hide_banner -loglevel error -ss 0.5 -i /tmp/amos-phase3-5s-4k.mp4 -frames:v 1 /tmp/amos-phase3-sample-frames/frame-0.5s.png
           ffmpeg -hide_banner -loglevel error -ss 2.5 -i /tmp/amos-phase3-5s-4k.mp4 -frames:v 1 /tmp/amos-phase3-sample-frames/frame-2.5s.png
