@@ -204,6 +204,12 @@ The campaign export now includes `operational_assets[]` for the original HTML's 
 
 These are explicitly tagged `amos_source_presentation`: they reproduce the original HTML's displayed animation paths and must not be described as independently simulated platform telemetry, weapon launches or authoritative combat outcomes. Older campaign JSON files remain readable; this collection is optional.
 
+### Phase 2B: persistent damage and environmental aftermath
+
+The original AMOS exporter now carries four persistent damage markers and 13 timed aftermath states (burning/smoldering) for the fuel reserve, factory and shipyard areas. The Canvas renderer reconstructs these effects from the original source-page time windows and the frame audit records which effects are active on strategic frames.
+
+All records use `amos_source_presentation` authority. They reproduce the source HTML's visual layer; they are not new damage calculations, fire propagation, casualty events or facility-control transitions.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
