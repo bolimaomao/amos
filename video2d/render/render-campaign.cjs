@@ -197,6 +197,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       local_tactical_effect_frames: 0, local_tactical_effects: 0,
       local_tactical_route_frames: 0, local_tactical_routes: 0,
       local_facility_structure_frames: 0, local_facility_structures: 0,
+      local_tactical_geometry_frames: 0, local_tactical_primitives: 0,
       operational_asset_frames: 0, operational_assets: {},
       aftermath_frames: 0, aftermath_states: {}, damage_events: {},
       defense_site_count: 0, front_region_count: 0, obstacle_frames: 0, trench_frames: 0,
@@ -231,6 +232,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       let localTacticalEffectCount = 0;
       let localTacticalRouteCount = 0;
       let localFacilityStructureCount = 0;
+      let localTacticalPrimitiveCount = 0;
       if (activeScene) {
         const localPhase = activeScene.scene === 'generic' ? 'exterior' : activeScene.phase === 'interior' || (activeScene.phase === 'status' && activeScene.breach) ? 'interior' : 'exterior';
         const sourceScene = await tacticalPage.evaluate(args =>
@@ -242,6 +244,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         localTacticalEffectCount = Array.isArray(sourceScene.model.effects) ? sourceScene.model.effects.length : 0;
         localTacticalRouteCount = Array.isArray(sourceScene.model.routes) ? sourceScene.model.routes.length : 0;
         localFacilityStructureCount = Array.isArray(sourceScene.model.facility_structures) ? sourceScene.model.facility_structures.length : 0;
+        localTacticalPrimitiveCount = Array.isArray(sourceScene.model.primitives) ? sourceScene.model.primitives.length : 0;
         const accepted = await page.evaluate(model => window.__amosSetLocalTacticalModel(model), sourceScene.model);
         if (!accepted) throw new Error('Documentary workbench rejected the structured AMOS tactical model: ' + activeScene.scene);
         const facilityKey = String(activeScene.facilityId || activeScene.scene);
@@ -256,6 +259,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         facilityAudit.tactical_effects_total = (facilityAudit.tactical_effects_total || 0) + localTacticalEffectCount;
         facilityAudit.tactical_routes_total = (facilityAudit.tactical_routes_total || 0) + localTacticalRouteCount;
         facilityAudit.facility_structures_total = (facilityAudit.facility_structures_total || 0) + localFacilityStructureCount;
+        facilityAudit.geometry_primitives_total = (facilityAudit.geometry_primitives_total || 0) + localTacticalPrimitiveCount;
+        facilityAudit.geometry_primitives_max = Math.max(facilityAudit.geometry_primitives_max || 0, localTacticalPrimitiveCount);
         facilityAudit.phases[String(activeScene.phase || localPhase)] =
           (facilityAudit.phases[String(activeScene.phase || localPhase)] || 0) + 1;
         facilityAudit.first_source_time = Math.min(facilityAudit.first_source_time, Number(activeScene.time));
@@ -270,6 +275,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         frameAudit.local_tactical_routes += localTacticalRouteCount;
         if (localFacilityStructureCount > 0) frameAudit.local_facility_structure_frames++;
         frameAudit.local_facility_structures += localFacilityStructureCount;
+        if (localTacticalPrimitiveCount > 0) frameAudit.local_tactical_geometry_frames++;
+        frameAudit.local_tactical_primitives += localTacticalPrimitiveCount;
         nativeLocalSceneUsed = true;
         localSceneActive = true;
       } else if (localSceneActive) {
