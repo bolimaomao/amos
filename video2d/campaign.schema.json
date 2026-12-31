@@ -994,6 +994,265 @@
         },
         "additionalProperties": false
       }
+    },
+    "defense_sites": {
+      "type": "array",
+      "description": "All original AMOS defensive sites with source type, tier, region and sampled owner/control timeline.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "tier",
+          "region",
+          "x",
+          "y",
+          "states",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "states": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "time",
+                "owner"
+              ],
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "owner": {
+                  "enum": [
+                    "amos",
+                    "contested",
+                    "mil"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "front_regions": {
+      "type": "array",
+      "description": "Source map regions with defensive-site ownership counts and dominant/mixed front-control states.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "short",
+          "center",
+          "site_count",
+          "states",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "short": {
+            "type": "string"
+          },
+          "center": {
+            "$ref": "#/$defs/point"
+          },
+          "site_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "states": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "time",
+                "counts",
+                "dominant",
+                "mixed"
+              ],
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "counts": {
+                  "type": "object",
+                  "required": [
+                    "amos",
+                    "contested",
+                    "mil"
+                  ],
+                  "properties": {
+                    "amos": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "contested": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "mil": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "dominant": {
+                  "enum": [
+                    "amos",
+                    "contested",
+                    "mil"
+                  ]
+                },
+                "mixed": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "obstacles": {
+      "type": "array",
+      "description": "Source-page obstacle belts and minefields with original visibility windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "type",
+          "start",
+          "end",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "type": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "trenches": {
+      "type": "array",
+      "description": "Source-page trench/communication-trench rectangles with original visibility windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "type",
+          "start",
+          "end",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "type": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "$defs": {
