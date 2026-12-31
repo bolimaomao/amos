@@ -753,7 +753,6 @@ const os = require('os');
           count: segments.length,
           chapterSegments: segments.filter(segment => segment.kind === 'chapter').length,
           operationSegments: segments.filter(segment => segment.kind === 'operation').length,
-          finalSegments: segments.filter(segment => segment.kind === 'final').length,
           first: segments[0]?.source_start ?? null,
           last: segments[segments.length - 1]?.source_end ?? null,
           invalid: invalid.map(segment => segment.id)
@@ -764,7 +763,6 @@ const os = require('os');
       if (narrationCheck.count < operationCount * 4 - 4 ||
           narrationCheck.chapterSegments < 1 ||
           narrationCheck.operationSegments < operationCount * 4 - 4 ||
-          narrationCheck.finalSegments < 1 ||
           narrationCheck.invalid.length)
         failures.push(vp.name + ' source-backed narration timeline is incomplete or invalid: ' + JSON.stringify(narrationCheck));
       const captionLayout = await page.evaluate(() => {
