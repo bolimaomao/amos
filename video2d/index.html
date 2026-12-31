@@ -513,6 +513,43 @@ function drawFilmBookends(time){
   ctx.fillText(isOpening?'依据 AMOS 战役推演记录制作':'本片战役时间线与最终状态以 AMOS 推演数据为准',cx,h*.78);
   ctx.textAlign='start';ctx.restore();
 }
+function drawOperationalAssets(tr,time){
+ (data.operational_assets||[]).forEach(asset=>{
+  if(time<asset.start||time>asset.end||!Array.isArray(asset.path)||asset.path.length<2)return;
+  const path=asset.path,total=path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-path[i].x,p.y-path[i].y),0);
+  if(!(total>0))return;
+  let remaining=Math.max(0,Math.min(1,(time-asset.start)/(asset.end-asset.start)))*total;
+  let x=path[0].x,y=path[0].y,heading=0;
+  for(let i=1;i<path.length;i++){
+   const a=path[i-1],b=path[i],length=Math.hypot(b.x-a.x,b.y-a.y);
+   if(remaining<=length||i===path.length-1){
+    const p=length?Math.max(0,Math.min(1,remaining/length)):0;
+    x=a.x+(b.x-a.x)*p;y=a.y+(b.y-a.y)*p;heading=Math.atan2(b.y-a.y,b.x-a.x);break;
+   }
+   remaining-=length;
+  }
+  const color=factionColor(asset.faction),trail=path.map(p=>({x:p.x,y:p.y}));
+  strokePath(trail,tr,color+'55',1.05/tr.scale,[4/tr.scale,5/tr.scale]);
+  const [sx,sy]=point({x,y},tr);
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(heading);
+  ctx.fillStyle='rgba(8,17,25,.96)';ctx.strokeStyle=color;ctx.lineWidth=1.7/tr.scale;
+  if(asset.kind==='fighter'||asset.kind==='bomber'||asset.kind==='transport_aircraft'){
+   const size=asset.kind==='bomber'?1.18:1;
+   ctx.beginPath();ctx.moveTo(13*size,0);ctx.lineTo(3*size,-3*size);ctx.lineTo(-2*size,-12*size);
+   ctx.lineTo(-5*size,-12*size);ctx.lineTo(-4*size,-3*size);ctx.lineTo(-14*size,0);
+   ctx.lineTo(-4*size,3*size);ctx.lineTo(-5*size,12*size);ctx.lineTo(-2*size,12*size);
+   ctx.lineTo(3*size,3*size);ctx.closePath();ctx.fill();ctx.stroke();
+  }else if(asset.kind==='rail_artillery'){
+   ctx.strokeStyle=color;ctx.lineWidth=2.2/tr.scale;ctx.beginPath();ctx.moveTo(-25,8);ctx.lineTo(25,8);ctx.stroke();
+   for(let i=0;i<5;i++){ctx.fillStyle='rgba(8,17,25,.96)';ctx.fillRect(-22+i*11,-5,9,11);ctx.strokeRect(-22+i*11,-5,9,11);}
+  }else{
+   ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(9,-5);ctx.lineTo(-13,-5);ctx.lineTo(-18,0);ctx.lineTo(-13,5);ctx.lineTo(9,5);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle=color;ctx.fillRect(-3,-7,7,4);
+  }
+  ctx.restore();
+  if(zoom>1.05&&layer.labels)label(asset.name,sx,sy-12/tr.scale,color,8/tr.scale,'center');
+ });
+}
 function drawFrame(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
@@ -610,6 +647,7 @@ function drawFrame(){
   candidates.forEach(v=>unitLabelIds.add(v.u.id));
  }
  if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time,unitLabelIds.has(u.id)));
+ drawOperationalAssets(tr,time);
  labelCount+=unitLabelIds.size;window.__amosLabelCount=labelCount;
  // Draw atmospheric smoke/fire first so authoritative event markers remain legible above it.
  drawCombatAtmosphere(tr,time);
@@ -653,6 +691,7 @@ function draw(){
  __amosDrawPerf.lastMs=elapsed;
  if(__amosDrawPerf.samples.length<5000)__amosDrawPerf.samples.push(elapsed);
 }
+window.__amosOperationalAssetProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>(data?.operational_assets||[]).filter(a=>Number(time)>=a.start&&Number(time)<=a.end).map(a=>({id:a.id,kind:a.kind,faction:a.faction,source_ref:a.source_ref}));
 window.__amosDocumentaryEffectsProbe=()=>window.AMOSDocumentaryEffects?.probe()||null;
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
