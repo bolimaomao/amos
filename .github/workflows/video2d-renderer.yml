@@ -141,7 +141,7 @@ jobs:
             execFileSync('ffmpeg', ['-hide_banner','-loglevel','error','-ss',String(sample.presentation_time + 0.04),'-i',video,'-frames:v','1',framePath]);
           }
           const sourceTimes = active.map(s => s.source_time).filter(Number.isFinite);
-          if (sourceTimes.length < 10 || Math.min(...sourceTimes) < 52.9 || Math.max(...sourceTimes) > 63.1) fail('source time did not advance through the recorded D+053 to D+063 engagement: ' + JSON.stringify({min:Math.min(...sourceTimes),max:Math.max(...sourceTimes)}));
+          if (sourceTimes.length < 10 || Math.min(...sourceTimes) < 56.35 || Math.max(...sourceTimes) > 65.1 || Math.max(...sourceTimes)-Math.min(...sourceTimes) < 8.4) fail('source time did not cover the converted D+053 to D+063 engagement window (campaign clock D+56.46 to D+65.00): ' + JSON.stringify({min:Math.min(...sourceTimes),max:Math.max(...sourceTimes),span:Math.max(...sourceTimes)-Math.min(...sourceTimes)}));
           execFileSync('ffprobe', ['-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate','-of','json',video], {stdio:'pipe'});
           console.log('Ammunition-depot local-scene acceptance passed:', JSON.stringify({frames:audit.frames_captured,facilityFrames:facility.frames,phases:facility.phases,sequenceStages:stages,sourceTime:[Math.min(...sourceTimes),Math.max(...sourceTimes)],nativeLocalSceneFrames:audit.native_local_scene_frames,structures:facility.facility_structures_total,geometryPrimitives:facility.geometry_primitives_total}));
           NODE
