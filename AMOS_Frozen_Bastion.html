@@ -1845,7 +1845,9 @@ function drawDepotCommandForces(parent,mode){
   const p0=u.points[seg],p1=u.points[seg+1];
   const x=mix(p0[0],p1[0],k),y=mix(p0[1],p1[1],k);
   const route=u.points.map(p=>p.join(",")).join(" ");
-  svg("polyline",{points:route,fill:"none",stroke:u.color,"stroke-width":2.5,"stroke-dasharray":"7 6",opacity:.22},parent);
+  svg("polyline",{points:route,fill:"none",stroke:u.color,"stroke-width":2.5,"stroke-dasharray":"7 6",opacity:.22,
+    "data-doc-route":"1","data-doc-route-name":u.name,"data-doc-route-faction":u.faction,
+    "data-doc-route-points":route},parent);
   svg("circle",{cx:x,cy:y,r:24,fill:u.color,opacity:.06,stroke:u.color,"stroke-width":1.5,"stroke-dasharray":"4 4"},parent);
   for(let i=0;i<u.count;i++){
    const dx=((i%2)*18)-9,dy=(Math.floor(i/2)*17)-8;
@@ -2193,7 +2195,9 @@ function drawFactoryCommand(g,interior){
  attacks.forEach(a=>{
   if(t<a.a)return;
   const k=tacticalProgress(a.a,a.b,t),x=mix(a.f[0],a.z[0],k),y=mix(a.f[1],a.z[1],k);
-  svg("path",{d:"M"+a.f[0]+" "+a.f[1]+" L"+x+" "+y+" L"+a.z[0]+" "+a.z[1],fill:"none",stroke:a.s==="mil"?"#ff6268":"#c17aff","stroke-width":3,"stroke-dasharray":"9 7",opacity:.78},g);
+  svg("path",{d:"M"+a.f[0]+" "+a.f[1]+" L"+x+" "+y+" L"+a.z[0]+" "+a.z[1],fill:"none",stroke:a.s==="mil"?"#ff6268":"#c17aff","stroke-width":3,"stroke-dasharray":"9 7",opacity:.78,
+   "data-doc-route":"1","data-doc-route-name":a.n,"data-doc-route-faction":a.s,
+   "data-doc-route-points":a.f[0]+","+a.f[1]+" "+x+","+y+" "+a.z[0]+","+a.z[1]},g);
   for(let i=0;i<a.count;i++){
    const dead=t>=a.loss+(i%6)*.055;
    drawTacticalUnit(g,x+((i%5)-2)*15,y+(Math.floor(i/5)-1)*14,a.s,dead,a.n+"-"+String(i+1).padStart(2,"0"));
@@ -2999,7 +3003,9 @@ function drawDepotInterior(){
 /* 战术单位通用绘制 */
 function drawTacticalUnit(parent,x,y,faction,dead,name){
  const col=colors[faction]||colors.neutral;
- const g=svg("g",{},parent);
+ const g=svg("g",{"data-doc-tactical-unit":"1","data-doc-unit-name":String(name||""),
+  "data-doc-faction":String(faction||"neutral"),"data-doc-dead":String(!!dead),
+  "data-doc-x":Number(x),"data-doc-y":Number(y)},parent);
  if(dead){
   svg("path",{d:`M${x-8} ${y-8} L${x+8} ${y+8} M${x+8} ${y-8} L${x-8} ${y+8}`,stroke:"#ff646a","stroke-width":3},g);
   return g;
@@ -4455,39 +4461,66 @@ function downloadAMOSDocumentaryData(){
 }
 $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
 
-// Documentary Studio bridge: render the original AMOS local tactical scenes without re-authoring their geometry.
-window.__amosRenderLocalTacticalScene = ({ scene: sceneId, facilityId = "", phase = "exterior", time = 1, breach = false } = {}) => {
- const sceneMap = {
-  depot: phase === "interior" && breach ? "depot-interior" : "depot-exterior",
-  factory: phase === "interior" && breach ? "factory-interior" : "factory-exterior",
-  power: phase === "interior" && breach ? "power-interior" : "power-exterior",
-  shipyard: phase === "interior" && breach ? "shipyard-interior" : "shipyard-exterior",
-  airbase: phase === "interior" && breach ? "airbase-interior" : "facility-airbase"
+// Documentary Studio data bridge: export source-time tactical positions and layout markers.
+ // The documentary renderer redraws these records in its own visual language; source SVG styling is not reused.
+ window.__amosRenderLocalTacticalScene = ({ scene: sceneId, facilityId = "", phase = "exterior", time = 1, breach = false } = {}) => {
+  const sceneMap = {
+   depot: phase === "interior" && breach ? "depot-interior" : "depot-exterior",
+   factory: phase === "interior" && breach ? "factory-interior" : "factory-exterior",
+   power: phase === "interior" && breach ? "power-interior" : "power-exterior",
+   shipyard: phase === "interior" && breach ? "shipyard-interior" : "shipyard-exterior",
+   airbase: phase === "interior" && breach ? "airbase-interior" : "facility-airbase"
+  };
+  const sceneKey = String(sceneId || "");
+  const next = sceneMap[sceneKey] ||
+   (sceneKey === "enemy-hq" ? (phase === "interior" && breach ? "enemy-hq-interior" : "enemy-hq-exterior") :
+    sceneKey === "generic" && /^[a-z0-9_-]+$/i.test(String(facilityId)) ? "facility-" + String(facilityId) : null);
+  if (!next) return null;
+  const day = Number(time);
+  if (!Number.isFinite(day)) return null;
+  t = legacyFromCampaignDay(day);
+  if(scene!==next)enterScene(next);
+  else render();
+  applyTransform();
+  const mapSvg = $("map").cloneNode(true);
+  const viewBox = mapSvg.getAttribute("viewBox") || "0 0 1200 800";
+  const unitNodes = [...mapSvg.querySelectorAll('[data-doc-tactical-unit="1"]')];
+  const routeNodes = [...mapSvg.querySelectorAll('[data-doc-route="1"]')];
+  const structureNodes = [...mapSvg.querySelectorAll('[data-counter-icon][data-counter-x][data-counter-y]')];
+  const parsePoints = value => String(value || "").trim().split(/\s+/).map(pair => pair.split(",").map(Number))
+   .filter(pair => pair.length === 2 && pair.every(Number.isFinite)).map(pair => ({ x: pair[0], y: pair[1] }));
+  const model = {
+   schema_version: "amos.local-tactical-presentation.v1",
+   scene: sceneKey, facility_id: String(facilityId || ""), phase: phase === "interior" && breach ? "interior" : "exterior",
+   campaign_time: day, source_legacy_time: Number(t),
+   authority: "amos_source_presentation",
+   source_ref: "AMOS.local_tactical_scene." + sceneKey,
+   units: unitNodes.map((node, index) => ({
+    id: sceneKey + "-unit-" + (index + 1), name: node.getAttribute("data-doc-unit-name") || "未命名战术分队",
+    faction: node.getAttribute("data-doc-faction") || "neutral",
+    dead: node.getAttribute("data-doc-dead") === "true",
+    x: Number(node.getAttribute("data-doc-x")), y: Number(node.getAttribute("data-doc-y")),
+    authority: "amos_source_presentation",
+    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".units[" + index + "]"
+   })).filter(unit => Number.isFinite(unit.x) && Number.isFinite(unit.y)),
+   routes: routeNodes.map((node, index) => ({
+    id: sceneKey + "-route-" + (index + 1), name: node.getAttribute("data-doc-route-name") || "未命名路线",
+    faction: node.getAttribute("data-doc-route-faction") || "neutral",
+    points: parsePoints(node.getAttribute("data-doc-route-points")),
+    authority: "amos_source_presentation",
+    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".routes[" + index + "]"
+   })).filter(route => route.points.length >= 2),
+   structures: structureNodes.map((node, index) => ({
+    id: sceneKey + "-structure-" + (index + 1), kind: node.getAttribute("data-counter-icon") || "site",
+    name: node.getAttribute("data-defense-site") || node.getAttribute("data-map-label") || "",
+    tier: node.getAttribute("data-site-tier") || null,
+    x: Number(node.getAttribute("data-counter-x")), y: Number(node.getAttribute("data-counter-y")),
+    authority: "amos_source_presentation",
+    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".structures[" + index + "]"
+   })).filter(item => Number.isFinite(item.x) && Number.isFinite(item.y))
+  };
+  return { scene: sceneKey, phase: model.phase, viewBox, model };
  };
- const sceneKey = String(sceneId || "");
- const next = sceneMap[sceneKey] ||
-  (sceneKey === "enemy-hq" ? (phase === "interior" && breach ? "enemy-hq-interior" : "enemy-hq-exterior") :
-   sceneKey === "generic" && /^[a-z0-9_-]+$/i.test(String(facilityId)) ? "facility-" + String(facilityId) : null);
- if (!next) return null;
- const day = Number(time);
- if (!Number.isFinite(day)) return null;
- t = legacyFromCampaignDay(day);
- if(scene!==next)enterScene(next);
- else render();
- applyTransform();
- const mapSvg = $("map").cloneNode(true);
- const viewBox = mapSvg.getAttribute("viewBox") || "0 0 1200 800";
- const dimensions = viewBox.trim().split(/\s+/).map(Number);
- mapSvg.setAttribute("width", String(dimensions[2] || 1200));
- mapSvg.setAttribute("height", String(dimensions[3] || 800));
- return {
-  scene: String(sceneId),
-  phase: phase === "interior" && breach ? "interior" : "exterior",
-  viewBox,
-  svg: new XMLSerializer().serializeToString(mapSvg)
- };
-};
-
 })();
 </script>
 </body>
