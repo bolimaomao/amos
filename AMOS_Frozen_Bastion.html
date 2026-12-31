@@ -4526,7 +4526,7 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
    item.source_ref=sourcePrefix+".primitives["+index+"]";
    return item;
   });
-  const parsePoints = value => String(value || "").trim().split(/\\s+/).map(pair => pair.split(",").map(Number))
+  const parsePoints = value => String(value || "").trim().split(/\s+/).map(pair => pair.split(",").map(Number))
    .filter(pair => pair.length === 2 && pair.every(Number.isFinite)).map(pair => ({ x: pair[0], y: pair[1] }));
   const model = {
    schema_version: "amos.local-tactical-presentation.v1",
