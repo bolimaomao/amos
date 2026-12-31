@@ -34,8 +34,10 @@ const os = require('os');
   new Function(renderSource.split('\n').slice(1).join('\n'));
   if (!renderSource.includes('__amosSetPresentationTime') ||
       !renderSource.includes('__amosGetPresentationSchedule') ||
-      !renderSource.includes('presentationDuration * 30'))
-    throw new Error('Final documentary renderer is not connected to synchronized event-sequence presentation timing');
+      !renderSource.includes('presentationDuration * 30') ||
+      !renderSource.includes('amos.frame-audit.v1') ||
+      !renderSource.includes('original_svg_frames'))
+    throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
       !renderSource.includes("fs.openSync(filePath, 'w')") ||
@@ -288,9 +290,17 @@ const os = require('os');
           presentationApi.schedule.some((group, index, all) => index && group.presentationStart < all[index - 1].presentationStart))
         failures.push(vp.name + ' documentary presentation-time API returned an invalid event schedule: ' + JSON.stringify(presentationApi));
       const realEventGroups = await page.evaluate(() => window.__amosEventSequencePlanProbe());
-      if (!Array.isArray(realEventGroups) || realEventGroups.some(group => group.count < 2 ||
-          new Set(group.facilities.map(f => f.id)).size !== group.count))
-        failures.push(vp.name + ' real facility event groups contain invalid or duplicate facility entries: ' + JSON.stringify(realEventGroups));
+      if (!Array.isArray(realEventGroups) || !realEventGroups.length || realEventGroups.some(group => group.count < 1 ||
+          new Set(group.facilities.map(f => f.id)).size !== group.count ||
+          group.facilities.some(f => !Number.isFinite(f.sourceStart) || !Number.isFinite(f.sourceEnd) ||
+            f.sourceEnd <= f.sourceStart || !f.sourceRef)))
+        failures.push(vp.name + ' source campaign facility intervals contain invalid timing, identity or provenance: ' + JSON.stringify(realEventGroups));
+      const facilityPlanContract = await page.evaluate(() => window.__amosFacilityPlanContractProbe());
+      if (facilityPlanContract.groups !== 1 || facilityPlanContract.count !== 1 ||
+          facilityPlanContract.source !== 'facility_campaign' || facilityPlanContract.start !== 53 ||
+          Math.abs(facilityPlanContract.middle - 58) > 0.001 || facilityPlanContract.end !== 63 ||
+          !facilityPlanContract.breach || facilityPlanContract.sourceRef !== 'AMOS.facilities.ammo.campaign')
+        failures.push(vp.name + ' single-facility source campaign interval was not continuously sampled: ' + JSON.stringify(facilityPlanContract));
       const perfProbe = await page.evaluate(() => {
         window.__amosPerfReset();
         window.__amosSetTime(42.5);
