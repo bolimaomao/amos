@@ -44,6 +44,7 @@ const os = require('os');
       !renderSource.includes('audioProfiles = new Map') ||
       !renderSource.includes('profile.waveform') ||
       !renderSource.includes('profile.filter_frequency') ||
+      !renderSource.includes('activity.motion_end') ||
       !renderSource.includes('fallback: !!activeScene') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
@@ -215,12 +216,13 @@ const os = require('os');
         !Array.isArray(campaign.obstacles) || campaign.obstacles.length < 15 ||
         !Array.isArray(campaign.trenches) || campaign.trenches.length < 10)
       failures.push('complete defensive-site/front-control/obstacle export missing or malformed');
-    if (!Array.isArray(campaign.support_activities) || campaign.support_activities.length < 30 ||
+    if (!Array.isArray(campaign.support_activities) || campaign.support_activities.length < 51 ||
         campaign.support_activities.some(s => s.authority !== 'amos_source_presentation' || !s.source_ref ||
           !Number.isFinite(s.start) || !Number.isFinite(s.end) || s.end <= s.start ||
           !Array.isArray(s.path) || s.path.length < 2 ||
           s.path.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y)) ||
           (s.period_days !== null && !(s.period_days > 0)) ||
+          (s.motion_end !== null && (s.motion_end < s.start || s.motion_end > s.end)) ||
           !Number.isFinite(s.phase_offset) ||
           (s.trigger_threshold !== null && (s.trigger_threshold < 0 || s.trigger_threshold > 1))) ||
         !Array.isArray(campaign.combat_zones) || campaign.combat_zones.length < 7 ||
@@ -346,12 +348,29 @@ const os = require('os');
           !obstacleTarget || !defensiveProbe.activeObstacles.includes(obstacleTarget.id))
         failures.push(vp.name + ' defensive-site/front-control/obstacle probe failed source-time coverage');
       const supportTarget = campaign.support_activities.find(s => s.id === 'enemy-carrier-radar-suppression');
+      const landingFleetTarget = campaign.support_activities.find(s => s.id === 'landing-fleet-military-main');
+      const landingCraftTarget = campaign.support_activities.find(s => s.id === 'landing-craft-01');
+      const fleetReturnTarget = campaign.support_activities.find(s => s.id === 'fleet-return-flagship');
       const combatZoneTarget = campaign.combat_zones.find(z => z.id === 'combat-zone-ammo-depot');
       const encirclementTarget = campaign.encirclement_lines.find(e => e.id === 'wolf-encirclement-1');
       const unitMilestoneTarget = campaign.unit_milestones.find(m => m.type === 'suppressed');
       const facilityMilestoneTarget = campaign.facility_milestones.find(m => m.facility_id === 'ammo' && m.type === 'assault');
       const militaryMapLayer = campaign.strategic_map_layers.find(l => l.id === 'mil-expedition-area');
       const counterattackMapLayer = campaign.strategic_map_layers.find(l => l.id === 'amos-counterattack-area');
+      const fleetProbe = await page.evaluate(({ landingTime, craftTime, returnTime }) => ({
+        landingFleet: window.__amosCombatSupportProbe(landingTime).support,
+        landingCraft: window.__amosCombatSupportProbe(craftTime).support,
+        fleetReturn: window.__amosCombatSupportProbe(returnTime).support
+      }), {
+        landingTime: landingFleetTarget ? landingFleetTarget.start + .1 : 1e9,
+        craftTime: landingCraftTarget ? landingCraftTarget.start + .1 : 1e9,
+        returnTime: fleetReturnTarget ? fleetReturnTarget.start + .1 : 1e9
+      });
+      if (!landingFleetTarget || !landingCraftTarget || !fleetReturnTarget ||
+          !fleetProbe.landingFleet.includes('landing-fleet-military-main') ||
+          !fleetProbe.landingCraft.includes('landing-craft-01') ||
+          !fleetProbe.fleetReturn.includes('fleet-return-flagship'))
+        failures.push(vp.name + ' landing fleet/landing craft/return voyage timeline is missing');
       const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, milestoneTime, facilityTime }) => ({
         available: typeof window.__amosCombatSupportProbe === 'function',
         support: window.__amosCombatSupportProbe(supportTime).support,
