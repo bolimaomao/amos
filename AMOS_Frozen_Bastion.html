@@ -4030,6 +4030,35 @@ function exportAMOSDocumentaryData(){
   points:r.pts.map(p=>({x:p[0],y:p[1]})),
   source_ref:"AMOS.routes["+i+"]"
  }));
+ /* Complete defensive-site/front-control/obstacle records from the live source page. */
+ const defenseSitesOut=defenseSites.map((site,i)=>({
+  id:"defense-site-"+String(i+1).padStart(3,"0"),name:site.n,kind:site.k,
+  tier:defenseSiteTier(site),region:regionForPoint(site),x:site.x,y:site.y,
+  states:sampleTimes.map(day=>({time:day,owner:defenseSiteControl(site,dayToLegacy(day))})),
+  source_ref:"AMOS.defenseSites["+i+"]"
+ }));
+ const frontRegionsOut=mapRegions.map(region=>{
+  const sites=defenseSites.filter(site=>regionForPoint(site)===region.id);
+  if(!sites.length)return null;
+  return {id:region.id,name:region.name,short:region.short,center:{x:region.center[0],y:region.center[1]},
+   site_count:sites.length,
+   states:sampleTimes.map(day=>{
+    const stats=regionOwnership(sites,dayToLegacy(day));
+    return {time:day,counts:stats.counts,dominant:stats.dominant,mixed:stats.mixed};
+   }),
+   source_ref:"AMOS.mapRegions."+region.id};
+ }).filter(Boolean);
+ const obstaclesOut=obstacles.map((o,i)=>({
+  id:"obstacle-"+String(i+1).padStart(3,"0"),x:o.x,y:o.y,width:o.w,height:o.h,type:o.type,
+  start:1,end:Number(campaignDayFromLegacy(i<6?70:210).toFixed(3)),
+  source_ref:"AMOS.obstacles["+i+"]"
+ }));
+ const trenchesOut=trenches.map((a,i)=>({
+  id:"trench-"+String(i+1).padStart(3,"0"),x:a[0],y:a[1],width:a[2],height:a[3],
+  start:1,end:Number(campaignDayFromLegacy(i<4?22:210).toFixed(3)),
+  source_ref:"AMOS.trenches["+i+"]"
+ }));
+
  /* Strategic assets are exported from the exact source-page animation schedules below.
     These are source-presentation trajectories, not additional simulated unit states. */
  const operationalAssetsOut=[];
@@ -4157,7 +4186,8 @@ function exportAMOSDocumentaryData(){
     background_asset:null}},
   timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
   operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
-  facilities:facilityData,defenses:defenseData,routes:routeData,
+  facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
+  obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
  };
@@ -4178,6 +4208,12 @@ function exportAMOSDocumentaryData(){
   !s.id||!(s.end>s.start)||!["burning","smoldering"].includes(s.state)||
   !Number.isFinite(s.x)||!Number.isFinite(s.y)||s.authority!=="amos_source_presentation"||!s.source_ref))
   throw new Error("持续环境后效导出校验失败");
+ if(result.defense_sites.length<40||result.defense_sites.some(s=>
+  !s.id||!s.name||!s.kind||!s.tier||!s.region||!s.states.length||
+  s.states.some(v=>!["amos","contested","mil"].includes(v.owner))||!s.source_ref))
+  throw new Error("防御阵地控制权导出校验失败");
+ if(result.front_regions.length<5||result.obstacles.length<15||result.trenches.length<10)
+  throw new Error("前线区域/障碍物/交通壕导出校验失败");
  return result;
 }
 function downloadAMOSDocumentaryData(){
