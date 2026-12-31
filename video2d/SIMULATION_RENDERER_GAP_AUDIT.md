@@ -122,11 +122,12 @@ Thus CI success is a useful integration check, not a complete visual-parity acce
 
 The present renderer is a **partial campaign visualization**, not yet a complete AMOS simulation-to-documentary renderer.
 
-The largest missing content clusters are:
-- local battle chronology and reliable cutaway scheduling;
-- strategic fire support and operational assets;
-- damage and environmental aftermath;
-- the full defensive-site/front-control/obstacle model.
+The remaining acceptance-critical gaps are:
+- P0 short MP4 visual acceptance for the ammunition depot and at least one other facility; CI smoke alone does not close this gate.
+- Full timed local-scene content coverage for every scheduled facility battle; source-page squads/routes/effects remain presentation scripts, not independent simulation telemetry.
+- A complete authoritative strategic combat exchange and weapon-hit/damage event stream; current support, combat-zone and encirclement records preserve source presentation chronology only.
+- Exhaustive persistent damage/aftermath coverage beyond the four markers and 13 timed burning/smoldering states currently exported.
+- Full source terrain relief/topographic parity, complete audio-to-scene synchronization, and finished narration/story acceptance.
 
 The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
