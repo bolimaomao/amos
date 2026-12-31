@@ -686,8 +686,9 @@ function resolveFacilityScene(facility,event){
 }
 function buildEventSequencePlan(campaign){
  const facilities=campaign.facilities||[];
+ const campaignStart=Number(campaign.campaign?.start_time||1),campaignEnd=Number(campaign.campaign?.end_time||210);
  const candidates=(campaign.world_events||[]).filter(e=>{
-  if(e.authority!=='amos_facility_state'||!Number.isFinite(Number(e.time)))return false;
+  if(e.authority!=='amos_facility_state'||!Number.isFinite(Number(e.time))||Number(e.time)<campaignStart||Number(e.time)>=campaignEnd-.0001)return false;
   const f=facilities.find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));
   return !!f&&!!resolveFacilityScene(f,e);
  }).map(e=>{
@@ -726,6 +727,10 @@ function eventSequenceStage(state){
 }
 function eventSequenceTotal(group){
  return group.events.reduce((sum,item)=>sum+1.05+2.25+(facilityBreachEvidence(item.event)?2.65:0)+1.55+.85,0);
+}
+function syncEventSequenceCursor(time){
+ const next=eventSequencePlan.findIndex(g=>g.anchorTime>=Number(time)-.0001);
+ eventSequenceCursor=next<0?eventSequencePlan.length:next;
 }
 function facilityCutawayAt(time,includeGrouped=false){
  if(!includeGrouped&&!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
@@ -996,7 +1001,7 @@ function updateAutoCamera(smoothing=1){
 function validate(d){if(!d||d.schema_version!=='amos.campaign.v1')throw Error('数据版本不匹配：需要 amos.campaign.v1');for(const k of ['campaign','timeline','events','units'])if(!d[k])throw Error('缺少必要字段：'+k);for(const k of ['timeline','events','units'])if(!Array.isArray(d[k]))throw Error(k+' 必须是数组');if(!d.campaign.title||!d.campaign.map||!Number.isFinite(d.campaign.map.width)||!Number.isFinite(d.campaign.map.height))throw Error('战役名称或地图坐标信息缺失');if(d.units.some(u=>!Array.isArray(u.states)||!u.states.length))throw Error('存在没有状态时间序列的单位');if(d.timeline.some((t,i)=>i&&Number(t.time)<Number(d.timeline[i-1].time)))throw Error('时间轴顺序错误');}
 function load(d){validate(d);data=d;playing=false;renderTimeOverride=null;playbackTime=Number(d.campaign.start_time||1);last=0;shotPlan=buildShotPlan(d);storyPlan=buildStoryPlan(d);eventSequencePlan=buildEventSequencePlan(d);eventSequenceState=null;eventSequenceCursor=0;position=0;if(autoCamera)updateAutoCamera(1);$('emptyOverlay').hidden=true;$('status').textContent='已载入：'+d.campaign.title;$('importState').textContent='战役：'+d.campaign.title+'；单位：'+d.units.length+'；战役事件：'+d.events.length+'；单位状态变化：'+(d.battle_events||[]).length+'；设施状态/控制权变化：'+(d.world_events||[]).length+'；音效提示：'+(d.audio_cues||[]).length+'；设施：'+(d.facilities||[]).length+'。';$('eventCount').textContent='战役事件 '+d.events.length+' / 单位状态变化 '+(d.battle_events||[]).length+' / 设施变化 '+(d.world_events||[]).length;$('events').innerHTML='';const panelEvents=[...d.events.map(e=>({...e,_title:e.title,_description:e.description||e.type})),...(d.world_events||[]).map(e=>({...e,_title:e.label,_description:e.status+' · '+e.owner}))].sort((a,b)=>a.time-b.time);panelEvents.slice(0,100).forEach(e=>{const n=document.createElement('div');n.className='event';const b=document.createElement('b');b.textContent=e._title+' · '+e.time;n.append(b,document.createTextNode(e._description));$('events').append(n)});$('range').max=Math.max(0,d.timeline.length-1);$('range').disabled=d.timeline.length<2;$('play').disabled=d.timeline.length<2;$('prev').disabled=false;$('next').disabled=false;$('end').disabled=false;renderTimeline();draw();$('timelineNote').textContent='真实战役地图与部队状态已载入；自动镜头已规划 '+shotPlan.length+' 个章节镜头。'}
 function renderTimeline(){if(!data)return;const t=data.timeline[position];$('range').value=position;$('timeLabel').textContent=String(t?.label??t?.time??'时间点 '+position);$('chapters').innerHTML='';(data.chapters||[]).forEach(c=>{const s=document.createElement('span');s.className='chapter';s.textContent=c.title;s.classList.toggle('active',(t?.chapter_id||'').split(',').includes(c.id));$('chapters').append(s)});draw()}
-function step(n){if(!data)return;eventSequenceState=null;renderTimeOverride=null;position=Math.max(0,Math.min(data.timeline.length-1,position+n));if(autoCamera)updateAutoCamera(.35);renderTimeline();draw()}
+function step(n){if(!data)return;eventSequenceState=null;renderTimeOverride=null;position=Math.max(0,Math.min(data.timeline.length-1,position+n));syncEventSequenceCursor(Number(data.timeline[position]?.time??1));if(autoCamera)updateAutoCamera(.35);renderTimeline();draw()}
 function tick(ts){
  if(!playing||!data)return;
  if(!last)last=ts;
@@ -1020,7 +1025,7 @@ function tick(ts){
  }
  const rate=(end-start)/660,proposed=playbackTime+dt*rate;
  const nextGroup=eventSequencePlan[eventSequenceCursor];
- if(nextGroup&&playbackTime<nextGroup.anchorTime&&proposed>=nextGroup.anchorTime){
+ if(nextGroup&&playbackTime<=nextGroup.anchorTime+.0001&&proposed>=nextGroup.anchorTime-.0001){
   playbackTime=nextGroup.anchorTime;eventSequenceState={group:nextGroup,index:0,elapsed:0};eventSequenceCursor++;
   renderTimeOverride=playbackTime;
   advanceDocumentaryAudio(playbackTime);
@@ -1041,8 +1046,8 @@ function tick(ts){
  raf=requestAnimationFrame(tick)
 }
 $('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()))}catch(err){$('status').textContent='导入失败';$('importState').textContent=err.message;$('emptyOverlay').hidden=false}e.target.value=''};
-$('play').onclick=()=>{if(!data)return;playing=!playing;$('play').textContent=playing?'暂停':'播放';if(playing){playbackTime=Number(renderTimeOverride??data.timeline[position]?.time??data.campaign.start_time??1);last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)};
-$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=()=>{if(data){eventSequenceState=null;renderTimeOverride=null;position=data.timeline.length-1;renderTimeline();draw()}};$('range').oninput=e=>{eventSequenceState=null;renderTimeOverride=null;position=+e.target.value;renderTimeline();draw()};
+$('play').onclick=()=>{if(!data)return;playing=!playing;$('play').textContent=playing?'暂停':'播放';if(playing){playbackTime=Number(renderTimeOverride??data.timeline[position]?.time??data.campaign.start_time??1);if(!eventSequenceState)syncEventSequenceCursor(playbackTime);last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=()=>{if(data){eventSequenceState=null;renderTimeOverride=null;position=data.timeline.length-1;syncEventSequenceCursor(Number(data.timeline[position]?.time??210));renderTimeline();draw()}};$('range').oninput=e=>{eventSequenceState=null;renderTimeOverride=null;position=+e.target.value;syncEventSequenceCursor(Number(data.timeline[position]?.time??1));renderTimeline();draw()};
 $('autoCamera').onclick=()=>{autoCamera=!autoCamera;$('autoCamera').textContent='自动镜头：'+(autoCamera?'开':'关');$('autoCamera').setAttribute('aria-pressed',String(autoCamera));if(autoCamera)updateAutoCamera(1);draw();$('timelineNote').textContent=autoCamera?'自动镜头将跟随当前真实交战/机动单位。':'自动镜头已关闭，可手动控制镜头。'};
 $('filmEffects').onclick=()=>{const enabled=window.AMOSDocumentaryEffects?!window.AMOSDocumentaryEffects.isEnabled():false;if(window.AMOSDocumentaryEffects)window.AMOSDocumentaryEffects.setEnabled(enabled);$('filmEffects').textContent='电影效果：'+(enabled?'开':'关');$('filmEffects').setAttribute('aria-pressed',String(enabled));draw();$('timelineNote').textContent=enabled?'电影化画面修饰已启用。':'电影化画面修饰已关闭；原始战役地图与数据保持不变。'};
 $('zoomIn').onclick=()=>{zoom=Math.min(zoom*1.2,4);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(zoom/1.2,.5);draw()};$('reset').onclick=()=>{zoom=1;cameraX=600;cameraY=400;draw()};
@@ -1109,6 +1114,7 @@ window.__amosSetTime=time=>{
  eventSequenceState=null;
  renderTimeOverride=Math.max(Number(data.campaign.start_time||1),Math.min(Number(data.campaign.end_time||210),Number(time)));
  advanceDocumentaryAudio(renderTimeOverride);
+ syncEventSequenceCursor(renderTimeOverride);
  let lo=0,hi=data.timeline.length-1;
  while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<renderTimeOverride)lo=mid+1;else hi=mid}
  position=lo;
