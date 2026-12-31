@@ -87,6 +87,10 @@ const os = require('os');
       !renderSource.includes('simulation_event_expected') ||
       !renderSource.includes('simulation_event_unseen') ||
       !renderSource.includes('simulation_event_coverage_ratio') ||
+      !renderSource.includes('cameraShot: window.__amosShotAtProbe') ||
+      !renderSource.includes('camera_director_selected_event_expected') ||
+      !renderSource.includes('camera_director_selected_event_unseen') ||
+      !renderSource.includes('camera_shot_event_id:') ||
       !renderSource.includes('unitMilestones: window.__amosUnitMilestoneProbe') ||
       !renderSource.includes('active_unit_milestones:') ||
       !renderSource.includes('facilityMilestones: window.__amosFacilityMilestoneProbe') ||
@@ -757,8 +761,25 @@ const os = require('os');
       if (!shotExpiry || shotExpiry.after.time === shotExpiry.source.time)
         failures.push(vp.name + ' expired event shot did not return control to a later chapter/event shot: ' + JSON.stringify(shotExpiry));
       const shotAudit = await page.evaluate(() => window.__amosShotPlanAudit());
-      if (shotAudit.eventCount < 35 || shotAudit.eventCount > 70)
-        failures.push(vp.name + ' event camera insert count is outside the curated range: ' + JSON.stringify(shotAudit));
+      if (shotAudit.eventCount < 20)
+        failures.push(vp.name + ' event camera insert count is unexpectedly low: ' + JSON.stringify(shotAudit));
+      if (shotAudit.expectedEventCount < shotAudit.eventCount ||
+          shotAudit.selectedEventIds.length !== shotAudit.eventCount ||
+          shotAudit.invalidShotEventIds.length ||
+          shotAudit.unseenEventIds.some(id => shotAudit.selectedEventIds.includes(id)))
+        failures.push(vp.name + ' event camera inserts do not preserve authoritative source records: ' + JSON.stringify(shotAudit));
+      const shotSourceAudit = await page.evaluate(() => {
+        const data = window.__amosShotPlanAudit();
+        const shots = window.__amosGetShotPlan().filter(shot => shot.sourceEventId);
+        return shots.map(shot => ({ id: shot.sourceEventId, authority: shot.eventAuthority,
+          sourceRef: shot.sourceRef, chapterId: shot.sourceChapterId, linkMethod: shot.chapterLinkMethod }));
+      });
+      if (shotSourceAudit.some(shot => !shot.id || !shot.authority || !shot.sourceRef ||
+          (shot.chapterId && shot.linkMethod !== 'nearest_chapter_by_source_time')))
+        failures.push(vp.name + ' camera inserts lost source authority/reference or chapter-link metadata: ' + JSON.stringify(shotSourceAudit));
+      if (shotAudit.chapterCoverage.length !== campaign.chapters.length ||
+          shotAudit.chapterCoverage.some(row => row.sourceEventCount < row.selectedShotCount))
+        failures.push(vp.name + ' chapter camera coverage does not reconcile to source chapter links: ' + JSON.stringify(shotAudit.chapterCoverage));
       if (shotAudit.eventGaps.some(gap => gap < 2.59))
         failures.push(vp.name + ' event camera inserts overlap or cut too rapidly: ' + JSON.stringify(shotAudit.eventGaps));
       const expectedChapterKinds = {
