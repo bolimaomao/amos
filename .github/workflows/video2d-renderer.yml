@@ -126,7 +126,7 @@ jobs:
           if (!(audit.local_scene_frames > 0) || audit.native_local_scene_frames !== audit.local_scene_frames) fail('frames did not consistently use the native source local-scene bridge');
           console.log('Ammunition-depot source geometry counters:', JSON.stringify({unitsMax:facility.tactical_units_max||0,structuresTotal:facility.tactical_structures_total||0,facilityStructuresTotal:facility.facility_structures_total||0,geometryPrimitivesTotal:facility.geometry_primitives_total||0}));
           if (!((facility.tactical_units_max||0) + (facility.tactical_structures_total||0) + (facility.facility_structures_total||0) + (facility.geometry_primitives_total||0) > 0)) fail('local scene contains no counted source tactical geometry');
-          if (facility.source_authority !== 'amos_facility_state' || facility.source_ref !== 'AMOS.facilities.ammo.campaign') fail('facility campaign authority/source reference was not preserved: ' + JSON.stringify({authority:facility.source_authority,source_ref:facility.source_ref}));
+          if (facility.source_authority !== 'amos_facility_campaign_plan' || facility.source_ref !== 'AMOS.facilities.ammo.campaign') fail('facility campaign-plan authority/source reference was not preserved: ' + JSON.stringify({authority:facility.source_authority,source_ref:facility.source_ref}));
           const active = audit.samples.filter(s => s.facility_id === 'ammo' && s.sequence_stage);
           const required = ['approach','exterior','interior','status'];
           const stages = [...new Set(active.map(s => s.sequence_stage))];
