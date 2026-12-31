@@ -455,7 +455,7 @@ function buildNarrationTimeline(){
   const sourceStart=boundaries[i],sourceEnd=boundaries[i+1];
   if(sourceEnd-sourceStart<.0001)continue;
   const story=storyAt((sourceStart+sourceEnd)/2),text=String(story?.text||'').trim();
-  if(!text||!story?.source_ref)continue;
+  if(!text||text==='战役部署与战场态势正在展开。'||text==='战役时间线抵达终点。'||!story?.source_ref)continue;
   const chapter=chapters.reduce((best,item)=>Number(item.time)<=(sourceStart+sourceEnd)/2?item:best,chapters[0]||null);
   const id=String(story.id||('chapter-'+String(chapter?.id||'opening')));
   const sourceRefs=[story.source_ref,chapter?.source_ref].filter((v,i,a)=>v&&a.indexOf(v)===i);
