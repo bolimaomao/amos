@@ -143,6 +143,25 @@ const os = require('os');
     const owners = new Set((campaign.facilities || []).flatMap(f => (f.states || []).map(s => s.control?.owner).filter(Boolean)));
     if (!['amos', 'mil', 'contested', 'destroyed'].some(x => owners.has(x)))
       failures.push('facility control ownership timeline missing');
+    const localSceneProbe = await source.evaluate(() => {
+      const samples = [
+        { scene: 'depot', phase: 'interior', time: 62, breach: true, marker: '北侧入口突击群' },
+        { scene: 'factory', phase: 'exterior', time: 50, breach: false, marker: '工厂' },
+        { scene: 'power', phase: 'exterior', time: 47, breach: false, marker: '核电站' },
+        { scene: 'shipyard', phase: 'exterior', time: 92, breach: false, marker: '造船厂' },
+        { scene: 'airbase', phase: 'interior', time: 30, breach: true, marker: '机场内部防御' }
+      ];
+      return samples.map(sample => {
+        const rendered = window.__amosRenderLocalTacticalScene(sample);
+        return { scene: sample.scene, ok: !!rendered?.svg,
+          hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay'),
+          hasFortification: !!rendered?.svg?.includes('data-defense-site'),
+          hasLocalSceneText: !!rendered?.svg?.includes(sample.marker) };
+      });
+    });
+    if (localSceneProbe.length !== 5 || localSceneProbe.some(item =>
+        !item.ok || !item.hasDefenseOverlay || !item.hasFortification || !item.hasLocalSceneText))
+      failures.push('original AMOS local tactical scene export is incomplete: ' + JSON.stringify(localSceneProbe));
     await source.close();
 
     for (const vp of [
@@ -160,6 +179,13 @@ const os = require('os');
       });
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
+      const localSceneBridge = await page.evaluate(() => ({
+        set: typeof window.__amosSetLocalTacticalSvg === 'function',
+        clear: typeof window.__amosClearLocalTacticalSvg === 'function',
+        active: typeof window.__amosGetActiveFacilityScene === 'function'
+      }));
+      if (!localSceneBridge.set || !localSceneBridge.clear || !localSceneBridge.active)
+        failures.push(vp.name + ' original AMOS local tactical scene bridge is not connected: ' + JSON.stringify(localSceneBridge));
       const effectsProbe = await page.evaluate(() => {
         const api = window.AMOSDocumentaryEffects;
         if (!api) return { missing: true };
