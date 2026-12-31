@@ -59,7 +59,7 @@ main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.
 if(new URLSearchParams(location.search).has('render'))document.body.classList.add('render-mode');
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
 const terrainImage=new Image();window.__terrainImage=terrainImage;terrainImage.src='assets/antarctic-terrain-sample.svg';terrainImage.onload=()=>draw();
-let data=null,position=0,playing=false,autoCamera=true,renderTimeOverride=null,playbackTime=1,shotPlan=[],storyPlan=[],eventSequencePlan=[],eventSequenceState=null,eventSequenceCursor=0,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,localTacticalModel=null,layer={map:true,weather:true,units:true,routes:true,events:true,sites:true,labels:true};
+let data=null,position=0,playing=false,autoCamera=true,renderTimeOverride=null,playbackTime=1,shotPlan=[],storyPlan=[],eventSequencePlan=[],eventSequenceState=null,eventSequenceCursor=0,strategicOnlyRenderSample=false,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,localTacticalModel=null,layer={map:true,weather:true,units:true,routes:true,events:true,sites:true,labels:true};
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function lerp(a,b,t){return a+(b-a)*t}
 function stateAt(unit,time){
@@ -1213,6 +1213,7 @@ function setPresentationTime(presentationTime,activeStoryDuration){
  draw();
 }
 function facilityCutawayAt(time,includeGrouped=false){
+ if(strategicOnlyRenderSample)return null;
  if(!includeGrouped&&!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
  if(eventSequenceState){
   const active=eventSequenceStage(eventSequenceState);
@@ -1772,6 +1773,7 @@ window.__amosLoadCampaign=load;
 window.__amosStartAudio=async()=>{const stream=startDocumentaryAudio();if(audioContext&&audioContext.state==='suspended')await audioContext.resume();return stream};
 window.__amosStopAudio=async()=>{if(audioContext){await audioContext.close();audioContext=null;audioDestination=null;audioMaster=null}};
 window.__amosSetAutoCamera=enabled=>{autoCamera=!!enabled;if(autoCamera)updateAutoCamera(1);draw()};
+window.__amosSetRenderSampleMode=mode=>{if(mode!=='strategic_only')return {ok:false,reason:'unsupported sample mode'};strategicOnlyRenderSample=true;eventSequencePlan=[];eventSequenceState=null;eventSequenceCursor=0;return {ok:true,mode:'strategic_only',facilityCutawaysDisabled:true};};
 window.__amosGetPresentationSchedule=activeStoryDuration=>buildPresentationSchedule(Math.max(.001,Number(activeStoryDuration)||1)).map(e=>({time:e.time,duration:e.duration,presentationStart:e.presentationStart,facilities:e.group.events.map(v=>v.facility.id)}));
 window.__amosGetPresentationDuration=activeStoryDuration=>Math.max(.001,Number(activeStoryDuration)||1)+buildPresentationSchedule(Math.max(.001,Number(activeStoryDuration)||1)).reduce((n,e)=>n+e.duration,0);
 window.__amosSetPresentationTime=(presentationTime,activeStoryDuration)=>setPresentationTime(presentationTime,activeStoryDuration);
