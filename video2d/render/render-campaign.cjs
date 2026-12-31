@@ -93,6 +93,7 @@ function writeSoundtrackWav(campaign, seconds, filePath, presentationSchedule = 
   fs.writeFileSync(filePath, wav);
 }
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
+let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[];
 
 (async () => {
   const server = http.createServer((req, res) => {
@@ -127,9 +128,9 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     // Capture each completed 4K canvas image as an explicit JPEG frame.
     // FFmpeg assigns exact CFR timestamps; MediaRecorder/WebM timing is bypassed.
     const outroHoldSeconds = Math.min(15, duration * 0.03);
-    const activeStoryDuration = Math.max(1, duration - outroHoldSeconds);
-    const sequenceGroups = await page.evaluate(active => window.__amosGetPresentationSchedule(active), activeStoryDuration);
-    const presentationDuration = await page.evaluate(active => window.__amosGetPresentationDuration(active), activeStoryDuration);
+    activeStoryDuration = Math.max(1, duration - outroHoldSeconds);
+    sequenceGroups = await page.evaluate(active => window.__amosGetPresentationSchedule(active), activeStoryDuration);
+    presentationDuration = await page.evaluate(active => window.__amosGetPresentationDuration(active), activeStoryDuration);
     const frameCount = Math.max(2, Math.round(presentationDuration * 30));
     console.log('Synchronized facility event groups:', sequenceGroups.length,
       '| added event presentation time:', (presentationDuration - activeStoryDuration).toFixed(2), 'seconds');
