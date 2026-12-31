@@ -177,6 +177,14 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 900
 这份 ZIP 是开发分支的完整仓库快照，不是只有几个入口脚本的精简包。PR #10 仍保持 Draft，未合并到 main。
 
 
-### Facility cutaway inserts
+### Original AMOS local tactical scenes
 
-The renderer can now open short facility cutaways from authoritative AMOS facility-state events for the ammunition depot, heavy factory and airbase. Each insert moves through an exterior structural view, an interior structural schematic and a facility-status hold, then returns to the strategic campaign. A small locator uses the real strategic coordinates and current unit states. Interior plans are explicitly structure-only: no local unit positions, invented routes, impacts or casualties are shown. These are first-pass structural schematics, not yet exact extracted copies of the main page's SVG scenes. The deterministic simulation and the JPEG/MJPEG + FFmpeg + AMD AMF render pipeline are unchanged.
+Facility inserts are triggered by exported AMOS facility-state events, but the local tactical artwork is now rendered by the original AMOS page itself and transferred as SVG into the independent documentary Canvas renderer. The renderer does not record the HTML interface.
+
+Supported major scenes:
+- Ammunition depot: layered outer warning line, main and depth defense rings, trenches, bunkers, obstacles, defenders and staged attack groups; the original interior scene is used only after the explicit perimeter-breach gate.
+- Heavy factory: layered outer defense, trenches, support positions, command groups and original interior.
+- Power station and shipyard: their original exterior defensive layouts and interior scenes.
+- Airbase: original perimeter defenses, airfield/hangar tactical layout, defending groups and interior.
+
+The scene bridge converts canonical D+001..D+210 time back through the AMOS campaign-time anchors before asking the source page to draw each local frame. The original local squad routes, local casualty timings and local fire effects remain visibly labeled as source-page presentation content; they are not promoted to authoritative simulation events or casualty records. Strategic unit positions and facility outcomes continue to come from the deterministic campaign export. Multi-facility groups remain sequential, the campaign clock is frozen during each group, and the stable JPEG/MJPEG + FFmpeg + AMD AMF render pipeline is unchanged.
