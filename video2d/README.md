@@ -189,3 +189,11 @@ Supported major scenes:
 - Other support facilities: the original per-facility local tactical maps for fuel, logistics, radar, medical, water, maintenance, research, residential, food, heating, rescue, icebreaker and materials sites, including their source-defined defensive support points and defenders.
 
 The scene bridge converts canonical D+001..D+210 time back through the AMOS campaign-time anchors before asking the source page to draw each local frame. The original local squad routes, local casualty timings and local fire effects remain visibly labeled as source-page presentation content; they are not promoted to authoritative simulation events or casualty records. Strategic unit positions and facility outcomes continue to come from the deterministic campaign export. Multi-facility groups remain sequential, the campaign clock is frozen during each group, and the stable JPEG/MJPEG + FFmpeg + AMD AMF render pipeline is unchanged.
+
+## Phase 1 — source-to-renderer mapping and local battle timeline
+
+The implementation baseline and system-by-system mapping are documented in [SOURCE_RENDERER_MAP.md](SOURCE_RENDERER_MAP.md). The scheduler now prefers the original source-page `facility.campaign.contact / assault / finish` windows instead of relying only on sampled facility status/control changes. Single-facility engagements are retained, and each cutaway frame advances the original AMOS local scene through the corresponding source campaign interval.
+
+The renderer also writes a sidecar file named `<output>.frame-audit.json`. It records captured-frame totals, source-SVG frame totals, per-facility frame counts, visible phases, source-time bounds and source references. This audit is required to distinguish a real original-page scene in the final video from a fallback or static schematic.
+
+**This is an implementation step, not a completed visual acceptance claim.** Run the smoke workflow and inspect short ammunition-depot and second-facility samples before starting another full-length render.
