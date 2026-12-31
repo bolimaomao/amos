@@ -36,7 +36,10 @@ const os = require('os');
       !renderSource.includes('__amosGetPresentationSchedule') ||
       !renderSource.includes('presentationDuration * 30') ||
       !renderSource.includes('amos.frame-audit.v1') ||
-      !renderSource.includes('original_svg_frames'))
+      !renderSource.includes('original_svg_frames') ||
+      !renderSource.includes('frameAudit.samples.push') ||
+      !renderSource.includes('source_time:') ||
+      !renderSource.includes('fallback: !!activeScene'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
