@@ -4109,6 +4109,31 @@ function downloadAMOSDocumentaryData(){
 }
 $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
 
+// Documentary Studio bridge: render the original AMOS local tactical scenes without re-authoring their geometry.
+window.__amosRenderLocalTacticalScene = ({ scene: sceneId, phase = "exterior", time = 1, breach = false } = {}) => {
+ const sceneMap = {
+  depot: phase === "interior" && breach ? "depot-interior" : "depot-exterior",
+  factory: phase === "interior" && breach ? "factory-interior" : "factory-exterior",
+  power: phase === "interior" && breach ? "power-interior" : "power-exterior",
+  shipyard: phase === "interior" && breach ? "shipyard-interior" : "shipyard-exterior",
+  airbase: phase === "interior" && breach ? "airbase-interior" : "facility-airbase"
+ };
+ const next = sceneMap[String(sceneId || "")];
+ if (!next) return null;
+ const day = Number(time);
+ if (!Number.isFinite(day)) return null;
+ t = legacyFromCampaignDay(day);
+ enterScene(next);
+ render();
+ applyTransform();
+ return {
+  scene: String(sceneId),
+  phase: phase === "interior" && breach ? "interior" : "exterior",
+  viewBox: $("map").getAttribute("viewBox") || "0 0 1200 800",
+  svg: new XMLSerializer().serializeToString($("map"))
+ };
+};
+
 })();
 </script>
 </body>
