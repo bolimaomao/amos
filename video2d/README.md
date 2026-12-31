@@ -198,6 +198,12 @@ The renderer also writes a sidecar file named `<output>.frame-audit.json`. It re
 
 **This is an implementation step, not a completed visual acceptance claim.** Run the smoke workflow and inspect short ammunition-depot and second-facility samples before starting another full-length render.
 
+### Phase 2A: source-backed strategic operational assets
+
+The campaign export now includes `operational_assets[]` for the original HTML's landing transport groups/craft, aircraft, vessels, rail-artillery trains and returning fleet. The independent Canvas renderer animates those trajectories using their exported source-time windows and writes active asset IDs/frame counts into the frame-audit sidecar.
+
+These are explicitly tagged `amos_source_presentation`: they reproduce the original HTML's displayed animation paths and must not be described as independently simulated platform telemetry, weapon launches or authoritative combat outcomes. Older campaign JSON files remain readable; this collection is optional.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
