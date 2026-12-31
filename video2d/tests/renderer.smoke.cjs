@@ -44,7 +44,7 @@ const os = require('os');
       !renderSource.includes('audioProfiles = new Map') ||
       !renderSource.includes('profile.waveform') ||
       !renderSource.includes('profile.filter_frequency') ||
-      !renderSource.includes('activity.motion_end') ||
+      !workbenchHtml.includes('activity.motion_end') ||
       !renderSource.includes('fallback: !!activeScene') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
