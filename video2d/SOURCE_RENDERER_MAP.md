@@ -19,7 +19,7 @@ This map separates source-page systems from documentary presentation. A source f
 | Facility state / ownership | `facilities`, `facilityCampaign`, `facilityState`, `facilityControl` | `facilities[].campaign`, `facilities[].states[]`, `world_events` | Facility markers, state labels, cutaway scheduler | Partial; campaign contact/assault/finish now drives the local-scene schedule |
 | Local facility battles | Scene-specific tactical state, `enterScene`, `drawSceneFortifications`, scene draw functions, `__amosRenderLocalTacticalScene` | Facility campaign windows plus source-page SVG bridge | Per-frame source SVG cutaway | Phase 1 connected: single-facility windows included; source campaign time advances from contact to finish; source SVG provenance is audited |
 | Firefights / bombardment / local impacts | `drawCombat`, `drawCombinedSupport`, scene-local fire-effect schedules | Limited `visual_cues` tagged `amos_presentation_only`; no complete authoritative fire-event stream | Visual cue and combat-atmosphere layers | Partial / missing; presentation cues are not authoritative weapon-impact or damage telemetry |
-| Landing fleet / fleet return | `drawLandingFleet`, `drawFleetReturn` | No dedicated exported fleet-state collection | No equivalent full asset timeline | Missing |
+| Landing fleet / fleet return | `drawLandingFleet`, `drawFleetReturn` | `operational_assets[]` source-presentation trajectories with exact activity windows and source refs | Strategic asset renderer and per-frame asset audit | Phase 2A connected for the source-page displayed transport groups, landing craft and three returning vessels; these remain presentation trajectories, not authoritative vessel telemetry |
 | Combined fire support | `drawCombinedSupport` | A small set of presentation-only visual cues | Generic impact cue layer | Missing / cue-only; no support mission, platform, timing and effect contract |
 | Aircraft / vessels / rail artillery | `drawOperationalAssets` and source asset state | No dedicated asset-state export collection | Unit symbols only where represented as strategic units | Missing as a complete operational-asset system |
 | Damage / aftermath | `drawDamage`, `burningSite` and facility state functions | No persistent damage/aftermath timeline | Facility state colours and limited transient effects | Missing as a persistent state timeline |
@@ -36,6 +36,17 @@ This map separates source-page systems from documentary presentation. A source f
 4. The source-page authority and `source_ref` are exposed through `__amosGetActiveFacilityScene()`.
 5. The renderer writes a sidecar `<output>.frame-audit.json` with one record for every captured frame (presentation time, campaign time, scene, facility, phase, source time, original-SVG usage and fallback marker), plus per-facility frame counts and source provenance.
 
+## Phase 2A implementation completed in code
+
+1. The original HTML exporter now emits 25 `operational_assets[]` trajectories from `drawLandingFleet`, `drawOperationalAssets` and `drawFleetReturn`.
+2. The export covers the source-page landing transport groups and landing craft, aircraft, surface vessels, rail-artillery trains and the three returning vessels.
+3. Every record carries a canonical D+ start/end window, source path points, asset kind/faction, `amos_source_presentation` authority and a precise `source_ref`.
+4. The campaign schema validates the new optional collection without invalidating older campaign JSON files.
+5. The Canvas renderer draws source-path trails and moving asset glyphs at the matching campaign time. The frame audit records active asset IDs and per-asset frame counts only on strategic frames, not while a local SVG cutaway obscures the strategic map.
+6. The browser smoke test exercises the real HTML export, schema validation, asset category coverage and a time-window probe for the AMOS interceptor.
+
+**Authority boundary:** these trajectories reproduce the original HTML's displayed asset animation. They are not upgraded into authoritative combat outcomes, actual platform telemetry, weapon launches or damage records.
+
 ## Important interpretation rules
 
 - `facility.campaign` is an explicit source-page campaign plan. It is not a newly simulated result and must not be re-labelled as a casualty or weapon-impact event.
@@ -46,9 +57,9 @@ This map separates source-page systems from documentary presentation. A source f
 
 ## Remaining Phase 1 acceptance gates
 
-- [ ] Run the renderer smoke workflow after the scheduler changes.
+- [x] Run the renderer smoke workflow after the scheduler changes (latest Phase 1 run passed; Phase 2A run pending).
 - [ ] Confirm real exported campaign data produces single-facility and multi-facility schedule entries.
-- [ ] Confirm the synthetic contract maps D+053 to D+063 continuously and preserves source provenance.
+- [x] Confirm the synthetic contract maps D+053 to D+063 continuously and preserves source provenance.
 - [ ] Render a short sample covering the ammunition depot interval and inspect the frame-audit sidecar. Use `video2d/render-facility-sample-windows.bat` with the `ammo` facility ID; this renders a selected-facility sample without a full-campaign pass.
 - [ ] Render a second facility interval and inspect its actual captured frames.
 - [ ] Confirm no full 15-minute render is needed for these checks.
