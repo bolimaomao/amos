@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '../..');
 const outputPath = path.resolve(process.argv[2] || path.join(root, 'video2d/output/AMOS_Frozen_Bastion_4K.mp4'));
-const duration = Math.max(30, Number(process.argv[3] || 660));
+const duration = Math.max(30, Number(process.argv[3] || 900));
 const campaignPath = outputPath.replace(/\.mp4$/i, '') + '.campaign.json';
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
