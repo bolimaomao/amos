@@ -49,7 +49,7 @@ This map separates source-page systems from documentary presentation. A source f
 - [ ] Run the renderer smoke workflow after the scheduler changes.
 - [ ] Confirm real exported campaign data produces single-facility and multi-facility schedule entries.
 - [ ] Confirm the synthetic contract maps D+053 to D+063 continuously and preserves source provenance.
-- [ ] Render a short sample covering the ammunition depot interval and inspect the frame-audit sidecar.
+- [ ] Render a short sample covering the ammunition depot interval and inspect the frame-audit sidecar. Use `video2d/render-facility-sample-windows.bat` with the `ammo` facility ID; this renders a selected-facility sample without a full-campaign pass.
 - [ ] Render a second facility interval and inspect its actual captured frames.
 - [ ] Confirm no full 15-minute render is needed for these checks.
 
