@@ -4104,6 +4104,78 @@ function exportAMOSDocumentaryData(){
   ["amos-escort-remnant-return","AMOS护卫舰残部返航","returning_vessel","amos",86,90,[[1010,790],[920,325]],"AMOS.drawFleetReturn:escort-remnant"]
  ].forEach(a=>addOperationalAsset(...a));
  operationalAssetsOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ /* Combined-support and strategic combat presentation schedules from the source HTML. */
+ const supportActivitiesOut=[];
+ const addSupportActivity=(id,name,kind,faction,legacyStart,legacyEnd,points,sourceRef,periodDays=null,phaseOffset=0,triggerThreshold=null)=>{
+  const start=Number(campaignDayFromLegacy(legacyStart).toFixed(3));
+  const end=Number(campaignDayFromLegacy(legacyEnd).toFixed(3));
+  const path=points.map(p=>({x:Number(p[0].toFixed(3)),y:Number(p[1].toFixed(3))}));
+  if(!(end>start)||path.length<2||path.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))
+   throw new Error("联合火力活动轨迹无效："+id);
+  supportActivitiesOut.push({id,name,kind,faction,start,end,path,
+   period_days:periodDays,phase_offset:phaseOffset,trigger_threshold:triggerThreshold,
+   authority:"amos_source_presentation",source_ref:sourceRef});
+ };
+ [
+  ["enemy-carrier-radar-suppression","敌军舰载机雷达压制航线","aircraft_route","mil",14,19,[[1180,70],[980,65],[760,75],[610,85],[505,92]],"AMOS.drawCombinedSupport:radar-suppression"],
+  ["enemy-airfield-strike","机场空袭航线","aircraft_route","mil",18,23,[[90,440],[150,445],[205,450],[260,455],[315,465]],"AMOS.drawCombinedSupport:airfield-strike"],
+  ["enemy-airborne-transport-route","敌军空降运输航线","aircraft_route","mil",18,23,[[160,400],[205,420],[255,440],[315,465]],"AMOS.drawCombinedSupport:airborne-transport"]
+ ].forEach(a=>addSupportActivity(...a));
+ [[505,92,"雷达压制演示落点",16,30,"radar"],[315,465,"机场空袭演示落点",22,30,"airfield"]].forEach((v,i)=>
+  addSupportActivity("support-impact-"+v[5],v[2],"impact_marker",i===0?"mil":"mil",v[3],v[4],[[v[0],v[1]],[v[0],v[1]]],"AMOS.drawCombinedSupport:"+v[5]+"-impact"));
+ [[1010,430],[1040,455],[1065,470]].forEach((p,i)=>
+  addSupportActivity("origin-fuel-pipeline-impact-"+(i+1),"Origin燃料管廊远程火力演示落点"+(i+1),"impact_marker","origin",27,32,[p,p],"AMOS.drawCombinedSupport:fuel-pipeline-impact["+i+"]"));
+ const artilleryOrigins=[[350,420],[410,455],[690,450],[750,430],[880,410],[920,450]];
+ const artilleryTargetsEarly=[[770,380],[650,470],[700,390]],artilleryTargetsLate=[[840,530],[840,500],[790,485]];
+ artilleryOrigins.forEach((p,i)=>{
+  const q1=artilleryTargetsEarly[i%artilleryTargetsEarly.length],q2=artilleryTargetsLate[i%artilleryTargetsLate.length];
+  addSupportActivity("amos-artillery-sector-early-"+(i+1),"AMOS炮兵分区压制航迹 "+(i+1),"artillery_stream","amos",38,44,[p,q1],"AMOS.drawCombinedSupport:artillery-38-44["+i+"]",1/.8,i*.17);
+  addSupportActivity("amos-artillery-sector-late-"+(i+1),"AMOS炮兵后续分区压制航迹 "+(i+1),"artillery_stream","amos",44,50,[p,q2],"AMOS.drawCombinedSupport:artillery-44-50["+i+"]",1/.8,i*.17);
+ });
+ [
+  ["combined-amos-escort","AMOS护卫舰","amos",[[1210,100],[1015,175]]],
+  ["combined-amos-patrol","AMOS巡逻舰","amos",[[1180,40],[1080,130]]],
+  ["combined-military-escort","军方护航舰","mil",[[1240,260],[1100,235]]],
+  ["combined-origin-support","Origin支援舰","origin",[[1200,330],[1135,285]]]
+ ].forEach(v=>addSupportActivity(v[0],v[1],"naval_route",v[2],70,82,v[3],"AMOS.drawCombinedSupport:"+v[0]));
+ [[1030,165],[1090,235],[1055,295],[990,260]].forEach((p,i)=>
+  addSupportActivity("naval-engagement-impact-"+(i+1),"南部外港海战交火标记 "+(i+1),"impact_marker",i%2?"mil":"amos",70,83,[p,p],"AMOS.drawCombinedSupport:naval-impact["+i+"]",1/1.4,i*.23,.72));
+ [[1190,350],[1145,390],[1100,420]].forEach((p,i)=>{
+  const q=[1050+i*12,292+i*14];
+  addSupportActivity("fuel-pier-landing-group-"+(i+1),"燃料码头登陆分队 "+(i+1),"landing_route","origin",71,80,[p,q],"AMOS.drawCombinedSupport:fuel-pier-landing["+i+"]");
+ });
+ const lateArtilleryTargets=[[650,625],[720,90],[560,610]];
+ [[350,470],[410,455],[690,450],[750,430]].forEach((p,i)=>
+  addSupportActivity("amos-late-fire-support-"+(i+1),"AMOS后期炮兵支援航迹 "+(i+1),"artillery_stream","amos",90,116,[p,lateArtilleryTargets[i%lateArtilleryTargets.length]],"AMOS.drawCombinedSupport:late-artillery["+i+"]",1/.55,i*.22));
+ addSupportActivity("amos-residual-air-support","AMOS残存航空支援","air_support_route","amos",92,101,[[1040,760],[900,690],[780,640],[650,625]],"AMOS.drawCombinedSupport:residual-air-support");
+ supportActivitiesOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ const combatZonesOut=[
+  {id:"combat-zone-north-breakthrough",x:260,y:205,radius:95,start:10,end:24,label:"北岸突破战区"},
+  {id:"combat-zone-west-defense",x:430,y:330,radius:90,start:16,end:36,label:"西部防线交战区"},
+  {id:"combat-zone-east-landing",x:850,y:250,radius:90,start:15,end:40,label:"东部登陆战区"},
+  {id:"combat-zone-ammo-depot",x:570,y:210,radius:90,start:53,end:63,label:"弹药库决战区"},
+  {id:"combat-zone-factory",x:850,y:520,radius:100,start:36,end:50,label:"工厂争夺战区"},
+  {id:"combat-zone-shipyard",x:980,y:245,radius:100,start:70,end:82,label:"造船厂攻防战区"},
+  {id:"combat-zone-wolf-fang",x:650,y:590,radius:110,start:88,end:98,label:"狼牙峰合围战区"}
+ ].map(z=>({...z,start:Number(campaignDayFromLegacy(z.start).toFixed(3)),end:Number(campaignDayFromLegacy(z.end).toFixed(3)),authority:"amos_source_presentation",source_ref:"AMOS.drawCombat:"+z.id}));
+ const encirclementLinesOut=[
+  {id:"wolf-encirclement-1",start:92,end:101,points:[[470,555],[520,585],[565,610],[610,620]]},
+  {id:"wolf-encirclement-2",start:93,end:102,points:[[610,620],[640,575],[670,545],[710,530]]},
+  {id:"wolf-encirclement-3",start:94,end:103,points:[[710,530],[760,555],[790,600],[780,640]]},
+  {id:"wolf-encirclement-4",start:95,end:104,points:[[780,640],[735,675],[690,685],[645,675]]},
+  {id:"wolf-encirclement-5",start:96,end:105,points:[[645,675],[590,665],[545,640],[520,610]]},
+  {id:"wolf-encirclement-6",start:97,end:106,points:[[520,610],[500,580],[470,555]]}
+ ].map(line=>({...line,start:Number(campaignDayFromLegacy(line.start).toFixed(3)),end:Number(campaignDayFromLegacy(line.end).toFixed(3)),
+  points:line.points.map(p=>({x:p[0],y:p[1]})),authority:"amos_source_presentation",source_ref:"AMOS.drawCombat:"+line.id}));
+ const combatPhaseLabelsOut=[
+  {id:"wolf-retreat-phase",start:88,end:92,label:"各路部队沿内陆通道撤退"},
+  {id:"wolf-pursuit-phase",start:92,end:98,label:"AMOS追兵持续接近 / 抢占道路"},
+  {id:"wolf-blockade-phase",start:98,end:104,label:"封锁阵地逐段连接"},
+  {id:"wolf-surrender-phase",start:104,end:108,label:"投降与突围 / 局部交战"},
+  {id:"wolf-cleanup-phase",start:108,end:114,label:"战场清理 / 伤员后送 / 整补"}
+ ].map(e=>({...e,start:Number(campaignDayFromLegacy(e.start).toFixed(3)),end:Number(campaignDayFromLegacy(e.end).toFixed(3)),
+  x:650,y:455,authority:"amos_source_presentation",source_ref:"AMOS.drawCombat:wolf-fang-phase-labels"}));
+
  /* Persistent damage and aftermath are exported from the original display schedules.
     They describe source-page visual state only; facility control and combat outcomes remain separate. */
  const damageEventsOut=[
@@ -4186,6 +4258,7 @@ function exportAMOSDocumentaryData(){
     background_asset:null}},
   timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
   operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
+  support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
   facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
   obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
@@ -4214,6 +4287,12 @@ function exportAMOSDocumentaryData(){
   throw new Error("防御阵地控制权导出校验失败");
  if(result.front_regions.length<5||result.obstacles.length<15||result.trenches.length<10)
   throw new Error("前线区域/障碍物/交通壕导出校验失败");
+ if(result.support_activities.length<30||result.support_activities.some(s=>
+  !s.id||!s.name||!s.kind||!s.faction||!(s.end>s.start)||s.path.length<2||
+  s.authority!=="amos_source_presentation"||!s.source_ref))
+  throw new Error("联合火力支援活动导出校验失败");
+ if(result.combat_zones.length<7||result.encirclement_lines.length<6||result.combat_phase_labels.length<5)
+  throw new Error("战略交战区域/合围时间线导出校验失败");
  return result;
 }
 function downloadAMOSDocumentaryData(){
