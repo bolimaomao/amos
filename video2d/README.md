@@ -179,7 +179,7 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 900
 
 ### Local tactical scenes — independent documentary rendering
 
-Facility inserts are scheduled from the exported AMOS facility campaign intervals and state events. At each captured source time, the original page is queried for a structured local tactical presentation model: tactical-unit positions and visible/dead states, tagged route points, and local defensive-structure markers. The documentary renderer redraws those records in its own Canvas visual language. **The original HTML SVG artwork is not inserted into the captured documentary frames.**
+Facility inserts are scheduled from the exported AMOS facility campaign intervals and state events. At each captured source time, the original page is queried for a structured local tactical presentation model: tactical-unit positions and visible/dead states, tagged route points, local defensive-structure markers, and timed local fire/smoke presentation cues. The documentary renderer redraws those records in its own Canvas visual language. **The original HTML SVG artwork is not inserted into the captured documentary frames.**
 
 Supported scene data includes:
 - Ammunition depot: outer and interior scene variants, staged attack groups, defender/attacker positions, and source route geometry. Interior data is requested only after the source breach gate.
@@ -189,7 +189,7 @@ Supported scene data includes:
 
 **Authority boundary:** local tactical squads, route timings and fire cues are hand-authored source-page presentation scripts. They are exported as `amos_source_presentation`, not promoted to authoritative simulation units, confirmed casualties, weapon hits or independently measured damage. Strategic unit positions and facility outcomes continue to come from the deterministic campaign export. Multi-facility groups remain sequential, the campaign clock is frozen during each group, and the stable JPEG/MJPEG + FFmpeg + AMD AMF render pipeline is unchanged.
 
-The local model contract is `local-tactical-presentation.schema.json`. Each model retains the scene, facility ID, canonical campaign time, legacy source time, authority, source reference, units, routes and structures. The frame-audit sidecar records whether a native local scene was rendered and how many tactical units were present.
+The local model contract is `local-tactical-presentation.schema.json`. Each model retains the scene, facility ID, canonical campaign time, legacy source time, authority, source reference, units, routes, structures and timed local effects. The frame-audit sidecar records native local-scene frames, tactical-unit counts and local-effect counts.
 
 ## Phase 1 — source-to-renderer mapping and local battle timeline
 
