@@ -216,6 +216,8 @@ The exporter now carries every source defensive site with tier, type, region and
 
 These records are sampled from the original AMOS `defenseSiteControl`, `regionOwnership`, `obstacles`, and `trenches` data. No new capture event or defensive outcome is invented.
 
+**Current acceptance policy:** run the automated GitHub Actions checks after each implementation batch. Do not perform intermediate PC renders or short MP4 reviews unless specifically requested; consolidate visual review into the final integrated release after all systems are implemented.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
