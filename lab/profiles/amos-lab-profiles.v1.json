@@ -1,0 +1,71 @@
+{
+  "schema": "amos.lab.export-profiles.v1",
+  "defaults": {
+    "duration_seconds": 900,
+    "max_final_file_bytes": 58000000000,
+    "container": "mp4",
+    "color": {
+      "primaries": "bt709",
+      "transfer": "bt709",
+      "matrix": "bt709",
+      "range": "limited"
+    }
+  },
+  "profiles": {
+    "standard": {
+      "label": "STANDARD",
+      "width": 3840,
+      "height": 2160,
+      "fps_num": 60,
+      "fps_den": 1,
+      "video": {
+        "codec": "h264",
+        "encoder_preference": ["h264_amf", "libx264"],
+        "pixel_format": "yuv420p",
+        "target_bitrate_bps": 60000000,
+        "rate_control": "quality_constrained"
+      },
+      "audio": {
+        "codec": "aac",
+        "sample_rate_hz": 48000,
+        "channels": 2,
+        "bitrate_bps": 320000
+      }
+    },
+    "master": {
+      "label": "MASTER",
+      "width": 3840,
+      "height": 2160,
+      "fps_num": 120,
+      "fps_den": 1,
+      "video": {
+        "codec": "hevc",
+        "profile": "main10",
+        "encoder_preference": ["hevc_amf", "libx265"],
+        "pixel_format": "yuv420p10le",
+        "target_bitrate_bps": 300000000,
+        "rate_control": "quality_constrained"
+      },
+      "audio": {
+        "codec": "pcm_s24le",
+        "sample_rate_hz": 48000,
+        "channels": 2,
+        "bitrate_bps": 2304000
+      },
+      "audio_stems": [
+        "ambience",
+        "battle_sfx",
+        "music",
+        "narration_radio"
+      ]
+    }
+  },
+  "policies": {
+    "fps_sampling": "true_temporal_sampling_no_frame_duplication",
+    "final_size_limit_scope": "final_export_file_only",
+    "temporary_workspace": "user_selected_job_root",
+    "cleanup_on_success": "after_full_validation",
+    "cleanup_on_failure": "preserve_resume_manifest_and_diagnostics",
+    "never_cleanup_outside_job_directory": true
+  }
+}
