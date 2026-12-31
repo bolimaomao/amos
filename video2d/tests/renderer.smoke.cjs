@@ -83,6 +83,10 @@ const os = require('os');
       !renderSource.includes('strategic_combat_timeline_expected') ||
       !renderSource.includes('strategic_combat_timeline_unseen') ||
       !renderSource.includes('strategic_combat_timeline_coverage_ratio') ||
+      !renderSource.includes('simulationEvents: window.__amosSimulationEventProbe') ||
+      !renderSource.includes('simulation_event_expected') ||
+      !renderSource.includes('simulation_event_unseen') ||
+      !renderSource.includes('simulation_event_coverage_ratio') ||
       !renderSource.includes('unitMilestones: window.__amosUnitMilestoneProbe') ||
       !renderSource.includes('active_unit_milestones:') ||
       !renderSource.includes('facilityMilestones: window.__amosFacilityMilestoneProbe') ||
@@ -281,6 +285,16 @@ const os = require('os');
           !w.source_ref || !(w.end > w.start) || !['amos','contested','mil','destroyed'].includes(w.owner)) ||
         Math.max(...campaign.facility_state_windows.map(w => w.end)) !== 210)
       failures.push('exact facility state/control milestone windows missing or malformed');
+    const simulationEvents = campaign.simulation_event_timeline || [];
+    const simulationEventIds = new Set(simulationEvents.map(e => e.id));
+    if (simulationEvents.length !== campaign.unit_milestones.length + campaign.facility_milestones.length ||
+        simulationEventIds.size !== simulationEvents.length ||
+        !simulationEvents.some(e => e.kind === 'unit_state_transition' && e.authority === 'amos_simulation_state') ||
+        !simulationEvents.some(e => e.kind === 'facility_state_transition' && e.authority === 'amos_facility_state') ||
+        simulationEvents.some((e,i) => !e.source_ref || !e.label || !(e.window > 0) ||
+          !['amos_simulation_state','amos_facility_state'].includes(e.authority) ||
+          (i > 0 && e.time < simulationEvents[i-1].time)))
+      failures.push('unified simulation event chronology is incomplete, unordered or mixes invalid source authority');
     if (!Array.isArray(campaign.strategic_map_layers) || campaign.strategic_map_layers.length !== 5 ||
         campaign.strategic_map_layers.some(l => !l.path || !l.source_ref || !(l.end > l.start)) ||
         !Array.isArray(campaign.strategic_terrain_labels) || campaign.strategic_terrain_labels.length !== 12 ||
@@ -439,6 +453,9 @@ const os = require('os');
         failures.push(vp.name + ' landing fleet/landing craft/return voyage timeline is missing');
       const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, phaseTime, milestoneTime, facilityTime }) => ({
         available: typeof window.__amosCombatSupportProbe === 'function',
+        simulationEventProbeAvailable: typeof window.__amosSimulationEventProbe === 'function',
+        simulationUnitEvents: window.__amosSimulationEventProbe(milestoneTime).active,
+        simulationFacilityEvents: window.__amosSimulationEventProbe(facilityTime).active,
         support: window.__amosCombatSupportProbe(supportTime).support,
         zones: window.__amosCombatSupportProbe(zoneTime).zones,
         encirclement: window.__amosCombatSupportProbe(encirclementTime).encirclement,
@@ -467,7 +484,10 @@ const os = require('os');
           !combatProbe.timelinePhase.includes('phase:' + combatPhaseTarget.id) ||
           !combatProbe.unitMilestonesAvailable || !combatProbe.unitMilestones.includes('suppressed') ||
           !combatProbe.facilityMilestonesAvailable ||
-          !combatProbe.facilityMilestones.includes(facilityMilestoneTarget?.id))
+          !combatProbe.facilityMilestones.includes(facilityMilestoneTarget?.id) ||
+          !combatProbe.simulationEventProbeAvailable ||
+          !combatProbe.simulationUnitEvents.some(e => e.id === 'unit:' + unitMilestoneTarget.id && e.authority === 'amos_simulation_state') ||
+          !combatProbe.simulationFacilityEvents.some(e => e.id === 'facility:' + facilityMilestoneTarget.id && e.authority === 'amos_facility_state'))
         failures.push(vp.name + ' combined support/combat chronology probe failed source-time coverage');
       const facilityStateBoundaries = await page.evaluate(plan => ({
         available: typeof window.__amosFacilityStateWindowProbe === 'function',
