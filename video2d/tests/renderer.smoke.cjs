@@ -197,7 +197,8 @@ const http = require('http');
       const eventSequence = await page.evaluate(() => window.__amosEventSequenceContractProbe());
       const standaloneCutaway = await page.evaluate(() => window.__amosStandaloneCutawayBreachProbe());
       if (standaloneCutaway.explosionOnly === 'interior' ||
-          standaloneCutaway.confirmedBreach !== 'interior') {
+          standaloneCutaway.confirmedBreach !== 'interior' ||
+          standaloneCutaway.realWorldingEvidence !== true) {
         failures.push(vp.name + ' standalone facility cutaway bypassed the explicit perimeter-breach gate: ' + JSON.stringify(standaloneCutaway));
       }
       if (eventSequence.groups !== 1 || eventSequence.count !== 2 ||
