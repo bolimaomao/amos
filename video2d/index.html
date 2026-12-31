@@ -1218,6 +1218,28 @@ function drawLocalTacticalModel(model){
   ctx.beginPath();route.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
   ctx.restore();
  });
+ (model.effects||[]).forEach(effect=>{
+  const age=Math.max(0,Number(effect.age_source_time)||0);
+  ctx.save();ctx.globalAlpha=Math.max(.12,.82-Math.min(age,12)*.045);
+  ctx.fillStyle='#171a1b';ctx.strokeStyle='#8c8175';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.ellipse(effect.x,effect.y+7,15+Math.min(age,8)*.55,7+Math.min(age,8)*.18,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(age<12){
+   const k=1-age/12;ctx.globalAlpha=.06+.11*k;ctx.fillStyle='#879195';
+   ctx.beginPath();ctx.ellipse(effect.x-10-age*1.2,effect.y-18-age*2.1,11+age*1.5,9+age*.9,-.2,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=.04+.08*k;ctx.fillStyle='#65737a';
+   ctx.beginPath();ctx.ellipse(effect.x+9+age*.8,effect.y-22-age*1.6,9+age*1.2,8+age*.8,.18,0,Math.PI*2);ctx.fill();
+  }
+  if(age<.42){
+   const k=1-age/.42;ctx.globalAlpha=.08+.22*k;ctx.strokeStyle='#ffb078';ctx.lineWidth=2.5;
+   ctx.beginPath();ctx.arc(effect.x,effect.y,12+42*(1-k),0,Math.PI*2);ctx.stroke();
+  }
+  if(age<1.5){
+   ctx.globalAlpha=.95;ctx.font='bold 10px Arial,"Microsoft YaHei"';ctx.textAlign='left';
+   ctx.fillStyle='rgba(5,13,19,.84)';ctx.fillRect(effect.x+16,effect.y-20,Math.min(190,String(effect.label||'').length*10+12),16);
+   ctx.fillStyle='#e7b38d';ctx.fillText(String(effect.label||'局部视觉效果'),effect.x+22,effect.y-8,180);
+  }
+  ctx.restore();
+ });
  (model.structures||[]).forEach(site=>{
   const color=site.kind==='fortification'?'#d7bd82':'#9db2be';
   ctx.save();ctx.fillStyle='rgba(8,18,25,.9)';ctx.strokeStyle=color;ctx.lineWidth=2;
@@ -1618,7 +1640,7 @@ function advanceDocumentaryAudio(time){
 window.__amosSetLocalTacticalModel = model => {
  if(!model||model.schema_version!=='amos.local-tactical-presentation.v1'||
     model.authority!=='amos_source_presentation'||!Array.isArray(model.units)||
-    !Array.isArray(model.routes)||!Array.isArray(model.structures))return false;
+    !Array.isArray(model.routes)||!Array.isArray(model.structures)||!Array.isArray(model.effects))return false;
  if(model.units.some(u=>!Number.isFinite(Number(u.x))||!Number.isFinite(Number(u.y))))return false;
  localTacticalModel=JSON.parse(JSON.stringify(model));draw();return true;
 };
