@@ -191,7 +191,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       sample_facility: sampleFacility || null,
       frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0,
       operational_asset_frames: 0, operational_assets: {},
-      aftermath_frames: 0, aftermath_states: {}, damage_events: {}, facilities: {}, samples: [] };
+      aftermath_frames: 0, aftermath_states: {}, damage_events: {},
+      defense_site_count: 0, front_region_count: 0, obstacle_frames: 0, trench_frames: 0,
+      active_obstacles: {}, active_trenches: {}, facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
       const presentationTime = filmProgress * presentationDuration;
@@ -202,7 +204,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         activeScene: window.__amosGetActiveFacilityScene(),
         campaignTime: window.__amosCurrentTime(),
         operationalAssets: window.__amosOperationalAssetProbe(window.__amosCurrentTime()),
-        aftermath: window.__amosAftermathProbe(window.__amosCurrentTime())
+        aftermath: window.__amosAftermathProbe(window.__amosCurrentTime()),
+        defensiveWorks: window.__amosDefensiveWorksProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
       let originalSvgUsed = false;
@@ -241,6 +244,15 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       if (!frameStream.write(jpeg)) await waitForDrain();
       const activeAssets = activeScene ? [] : (Array.isArray(frameState.operationalAssets) ? frameState.operationalAssets : []);
       const activeAftermath = activeScene ? { states: [], damage: [] } : (frameState.aftermath || { states: [], damage: [] });
+      const defensiveWorks = frameState.defensiveWorks || { sites: 0, regions: [], activeObstacles: [], activeTrenches: [] };
+      frameAudit.defense_site_count = Number(defensiveWorks.sites || frameAudit.defense_site_count);
+      frameAudit.front_region_count = defensiveWorks.regions?.length || frameAudit.front_region_count;
+      const activeObstacles = activeScene ? [] : (defensiveWorks.activeObstacles || []);
+      const activeTrenches = activeScene ? [] : (defensiveWorks.activeTrenches || []);
+      if (activeObstacles.length) frameAudit.obstacle_frames++;
+      if (activeTrenches.length) frameAudit.trench_frames++;
+      activeObstacles.forEach(id => { frameAudit.active_obstacles[id] = (frameAudit.active_obstacles[id] || 0) + 1; });
+      activeTrenches.forEach(id => { frameAudit.active_trenches[id] = (frameAudit.active_trenches[id] || 0) + 1; });
       if (activeAssets.length) frameAudit.operational_asset_frames++;
       if (activeAftermath.states.length || activeAftermath.damage.length) frameAudit.aftermath_frames++;
       activeAftermath.states.forEach(id => { frameAudit.aftermath_states[id] = (frameAudit.aftermath_states[id] || 0) + 1; });
@@ -260,6 +272,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         source_authority: activeScene?.sourceAuthority || null, source_ref: activeScene?.sourceRef || null,
         active_operational_assets: activeAssets.map(asset => asset.id),
         active_aftermath_states: activeAftermath.states, active_damage_events: activeAftermath.damage,
+        active_obstacles: activeObstacles, active_trenches: activeTrenches,
         original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
       });
       frameAudit.frames_captured = frame + 1;
