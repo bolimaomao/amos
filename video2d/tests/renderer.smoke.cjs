@@ -3,6 +3,7 @@ const Ajv2020 = require('ajv/dist/2020');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const os = require('os');
 
 (async () => {
   // Serve assets and pages from one origin. file:// assigns local SVG images
@@ -41,6 +42,27 @@ const http = require('http');
       renderSource.includes('Buffer.alloc(44 + pcmBytes)') ||
       !renderSource.includes('Facility event inserts do not fit the requested final runtime')) {
     throw new Error('15-minute production defaults, bounded-memory soundtrack streaming, or exact final runtime guard are missing');
+  }
+  const audioFunctionStart = renderSource.indexOf('function writeSoundtrackWav(');
+  const audioFunctionEnd = renderSource.indexOf('\\nconst mime =', audioFunctionStart);
+  if (audioFunctionStart < 0 || audioFunctionEnd < 0) throw new Error('Streamed soundtrack writer could not be isolated for its unit check');
+  const writeSoundtrackWav = new Function('fs', renderSource.slice(audioFunctionStart, audioFunctionEnd) + '\\nreturn writeSoundtrackWav;')(fs);
+  const audioSmokePath = path.join(os.tmpdir(), 'amos-audio-smoke-' + process.pid + '.wav');
+  try {
+    writeSoundtrackWav({ campaign: { start_time: 1, end_time: 210 },
+      audio_cues: [{ id: 'smoke-artillery', time: 1.1, cue: 'artillery' }] },
+      1.25, audioSmokePath, { activeStoryDuration: 1.1, groups: [] });
+    const audioStats = fs.statSync(audioSmokePath);
+    const audioHeader = Buffer.alloc(44);
+    const audioFd = fs.openSync(audioSmokePath, 'r');
+    try { fs.readSync(audioFd, audioHeader, 0, 44, 0); } finally { fs.closeSync(audioFd); }
+    if (audioHeader.toString('ascii', 0, 4) !== 'RIFF' ||
+        audioHeader.toString('ascii', 8, 12) !== 'WAVE' ||
+        audioStats.size !== 44 + Math.ceil(1.25 * 48000) * 4) {
+      throw new Error('Streamed soundtrack WAV header or byte count is invalid');
+    }
+  } finally {
+    if (fs.existsSync(audioSmokePath)) fs.unlinkSync(audioSmokePath);
   }
   const productionSource = fs.readFileSync(path.resolve('video2d/render/produce-documentary.cjs'), 'utf8');
   const windowsLauncher = fs.readFileSync(path.resolve('video2d/produce-documentary-windows.bat'), 'utf8');
