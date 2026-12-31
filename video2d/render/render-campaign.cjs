@@ -237,7 +237,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       await waitForPaint();
       const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
       if (!frameStream.write(jpeg)) await waitForDrain();
-      const activeAssets = Array.isArray(frameState.operationalAssets) ? frameState.operationalAssets : [];
+      const activeAssets = activeScene ? [] : (Array.isArray(frameState.operationalAssets) ? frameState.operationalAssets : []);
       if (activeAssets.length) frameAudit.operational_asset_frames++;
       activeAssets.forEach(asset => {
         const entry = frameAudit.operational_assets[asset.id] || (frameAudit.operational_assets[asset.id] = {
