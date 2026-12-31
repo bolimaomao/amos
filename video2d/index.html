@@ -662,7 +662,7 @@ window.__amosEventSequenceContractProbe=()=>{
  const synthetic={facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100},{id:'airbase',name:'北部机场',x:300,y:200}],
   world_events:[
    {authority:'amos_facility_state',time:60,facility_id:'ammo',facility_name:'中央弹药库',status:'外围防线交战',owner:'contested'},
-   {authority:'amos_facility_state',time:60.35,facility_id:'airbase',facility_name:'北部机场',status:'跑道区域交战',owner:'contested'}
+   {authority:'amos_facility_state',time:60.10,facility_id:'airbase',facility_name:'北部机场',status:'跑道区域交战',owner:'contested'}
   ]};
  const groups=buildEventSequencePlan(synthetic),group=groups[0];
  if(!group)return {groups:0};
@@ -697,7 +697,7 @@ function buildEventSequencePlan(campaign){
  const groups=[];
  for(const item of candidates){
   let group=groups[groups.length-1];
-  if(!group||item.time-group.anchorTime>.8){group={anchorTime:item.time,events:[]};groups.push(group)}
+  if(!group||item.time-group.anchorTime>.15){group={anchorTime:item.time,events:[]};groups.push(group)}
   const existing=group.events.find(v=>String(v.facility.id)===String(item.facility.id));
   if(!existing)group.events.push(item);
   else{
@@ -705,8 +705,7 @@ function buildEventSequencePlan(campaign){
    if(rank(item.event)>rank(existing.event))Object.assign(existing,item);
   }
  }
- return groups.filter(g=>g.events.length>=2).map((g,index)=>({...g,id:'facility-event-group-'+index,
-  events:g.events.slice().sort((a,b)=>a.time-b.time||String(a.facility.id).localeCompare(String(b.facility.id)))}));
+ return groups.filter(g=>g.events.length>=2).map((g,index)=>{const events=g.events.slice().sort((a,b)=>a.time-b.time||String(a.facility.id).localeCompare(String(b.facility.id)));return {...g,id:'facility-event-group-'+index,windowStart:g.anchorTime,anchorTime:Math.max(...events.map(e=>e.time)),events}});
 }
 function facilityBreachEvidence(event){
  const text=[event?.status,event?.label,event?.description].filter(Boolean).join(' ');
