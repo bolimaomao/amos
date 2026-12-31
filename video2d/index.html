@@ -1773,7 +1773,7 @@ window.__amosShotPlanAudit=()=>{
    event.x!==shot.focusX||event.y!==shot.focusY||
    (shot.sourceChapterId&&!((data?.chapter_event_links||[]).some(link=>link.event_id===event.id&&link.chapter_id===shot.sourceChapterId)));
  });
- return {chapterCount:chapters.length,eventCount:events.length,
+ return {chapterCount:chapters.length,sourceChapterCount:(data?.chapters||[]).length,eventCount:events.length,
   eventGaps:events.slice().sort((a,b)=>a.time-b.time).slice(1).map((s,i)=>s.time-events.slice().sort((a,b)=>a.time-b.time)[i].time),
   chapterKinds:Object.fromEntries(chapters.map(s=>[s.title,s.kind])),
   facilityFocuses:[...new Set(events.filter(s=>s.focusFacilityId).map(s=>s.focusFacilityId))],
