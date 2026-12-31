@@ -12,7 +12,7 @@ if "%~1"=="" (
 ) else (
   set "OUTPUT=%~1"
 )
-if "%~2"=="" (set "DURATION=660") else (set "DURATION=%~2")
+if "%~2"=="" (set "DURATION=900") else (set "DURATION=%~2")
 node video2d\render\produce-documentary.cjs "%OUTPUT%" "%DURATION%"
 if errorlevel 1 (
   echo Documentary production failed. Read the error above.
