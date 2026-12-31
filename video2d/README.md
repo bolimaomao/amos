@@ -286,3 +286,15 @@ The source export now includes `chapter_event_links[]`, `chapter_event_coverage[
 The documentary shot planner now builds event inserts from `simulation_event_timeline[]`, rather than reconstructing a second candidate list from presentation-oriented battle/world event arrays. Each selected insert retains its event ID, authority, source reference, actor focus coordinates and (when available) the Phase 1 temporal chapter link. Chapter links provide editorial context only; they do not assert semantic causality. Chapter camera hints remain framing-only and the documentary visual treatment remains independent.
 
 The camera-plan audit reports the complete authoritative event population, selected event IDs, events not selected by the curated spacing policy, per-chapter linked-event/selected-shot counts, and source consistency checks. During rendering, the frame audit records the active camera shot on every frame and reports whether every selected event insert actually appeared in at least one captured frame. This distinguishes events deliberately omitted by editorial spacing from selected shots that the renderer failed to show.
+
+
+## Documentary production stage 4 — narration and subtitle timing
+
+The first implementation slice builds a source-backed narration timeline from the existing chapter descriptions and the four available operation fields (cause, action, result and campaign effect). It does not invent missing narration. Every segment retains its chapter/operation ID, source reference, source campaign-day interval and authority label.
+
+During rendering, source campaign days are mapped onto the final presentation clock using the same active-story duration and inserted facility-cutaway schedule as the picture/audio timeline. The renderer writes two sidecars beside the MP4:
+
+- `.narration.json`: the structured narration plan, source provenance and exact presentation-time boundaries. Its status explicitly records that voice recording/TTS has not yet been attached.
+- `.srt`: subtitle cues generated from the same segment boundaries, including the inserted facility presentation time.
+
+The frame audit records the active narration segment on every frame and reports narration-segment visibility coverage. The facility acceptance workflow checks that the JSON manifest and SRT are both present, source-backed, ordered and time-aligned. This stage establishes the synchronized editorial/voiceover track; actual voice synthesis/recording, mixing, music and final audio mastering remain subsequent work.
