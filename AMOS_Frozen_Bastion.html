@@ -4380,6 +4380,15 @@ function exportAMOSDocumentaryData(){
   {id:"visual-impact-airfield",kind:"impact",start:Number(campaignDayFromLegacy(22).toFixed(3)),end:Number(campaignDayFromLegacy(25).toFixed(3)),x:315,y:465,label:"机场空袭演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(315,465)"},
   ...[[1010,430],[1040,455],[1065,470]].map((p,i)=>({id:"visual-impact-fuel-"+(i+1),kind:"impact",start:Number(campaignDayFromLegacy(27).toFixed(3)),end:Number(campaignDayFromLegacy(30).toFixed(3)),x:p[0],y:p[1],label:"燃料管廊远程火力演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact fuel-pipe point "+(i+1)}))
  ];
+ const strategicCombatTimelineOut=[
+  ...supportActivitiesOut.map(e=>({id:"support:"+e.id,kind:"support_activity",start:e.start,end:e.end,label:e.name,authority:e.authority,source_ref:e.source_ref})),
+  ...combatZonesOut.map(e=>({id:"zone:"+e.id,kind:"combat_zone",start:e.start,end:e.end,label:e.label,x:e.x,y:e.y,authority:e.authority,source_ref:e.source_ref})),
+  ...encirclementLinesOut.map(e=>({id:"encirclement:"+e.id,kind:"encirclement_segment",start:e.start,end:e.end,label:"狼牙峰封锁线分段 "+e.id,authority:e.authority,source_ref:e.source_ref})),
+  ...combatPhaseLabelsOut.map(e=>({id:"phase:"+e.id,kind:"combat_phase",start:e.start,end:e.end,label:e.label,x:e.x,y:e.y,authority:e.authority,source_ref:e.source_ref}))
+ ].sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ if(new Set(strategicCombatTimelineOut.map(e=>e.id)).size!==strategicCombatTimelineOut.length||
+  strategicCombatTimelineOut.some(e=>!e.id||!e.label||!(e.end>e.start)||e.authority!=="amos_source_presentation"||!e.source_ref))
+  throw new Error("战略交战时间线导出校验失败");
  const result={
   schema_version:"amos.campaign.v1",
   source:{system:"AMOS · Operation Frozen Bastion",exporter:"AMOS Documentary Export Adapter v1",
@@ -4392,6 +4401,7 @@ function exportAMOSDocumentaryData(){
   timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,audio_profiles:audioProfilesOut,visual_cues:visualCuesOut,
   operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
   support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
+  strategic_combat_timeline:strategicCombatTimelineOut,
   unit_milestones:unitMilestonesOut,facility_milestones:facilityMilestonesOut,facility_state_windows:facilityStateWindowsOut,
   strategic_map_layers:strategicMapLayersOut,strategic_terrain_labels:strategicTerrainLabelsOut,
   facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
