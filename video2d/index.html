@@ -1013,16 +1013,18 @@ window.__amosFacilityPlanContractProbe=()=>{
  const middle=eventSequenceStage(state).sourceTime;
  state.elapsed=eventSequenceTotal({events:group.events});
  const end=eventSequenceStage(state).sourceTime;
- const saved={plan:eventSequencePlan,state:eventSequenceState};
- eventSequencePlan=groups;eventSequenceState={group,index:0,elapsed:0};
+ const saved={plan:eventSequencePlan,state:eventSequenceState,time:renderTimeOverride};
+ eventSequencePlan=groups;eventSequenceState={group,index:0,elapsed:0};renderTimeOverride=53;
  const approachPhase=facilityCutawayAt(53,true)?.phase||null;
+ const approachAdapterStage=window.__amosGetActiveFacilityScene()?.sequenceStage||null;
  eventSequenceState.elapsed=1.1;
  const exteriorPhase=facilityCutawayAt(53,true)?.phase||null;
  eventSequenceState.elapsed=3.4;
  const interiorPhase=facilityCutawayAt(53,true)?.phase||null;
- eventSequencePlan=saved.plan;eventSequenceState=saved.state;
+ const interiorAdapterStage=window.__amosGetActiveFacilityScene()?.sequenceStage||null;
+ eventSequencePlan=saved.plan;eventSequenceState=saved.state;renderTimeOverride=saved.time;
  return {groups:groups.length,count:group.events.length,source:group.events[0].source,
-  start,assault,middle,end,approachPhase,exteriorPhase,interiorPhase,
+  start,assault,middle,end,approachPhase,exteriorPhase,interiorPhase,approachAdapterStage,interiorAdapterStage,
   breach:facilityBreachEvidence(group.events[0].event),sourceRef:group.events[0].event.source_ref};
 };
 window.__amosEventSequenceContractProbe=()=>{
