@@ -50,11 +50,21 @@ Approximate windows implied by the existing scene code:
 
 These are presentation-scene windows, not proof that every listed local action is an authoritative simulation event.
 
-## Documentary cutaway implementation (first pass)
+## Documentary local-scene integration
 
-The 2D renderer now recognizes authoritative `world_events` with `authority=amos_facility_state` and resolves facility identity against the exported `facilities` collection. The first cutaway set covers the ammunition depot, heavy factory and airbase. A matching event opens a short, time-anchored insert: exterior structure, interior structural plan, then a facility-status hold before returning to the strategic map. The inset locator continues to use only the original strategic coordinates and current AMOS unit states.
+The documentary renderer now reuses the original AMOS page's own SVG tactical-scene renderer during facility inserts. It does not rebuild a simplified substitute map for the supported major facilities.
 
-Important limits: these are documentary structural schematics, not a byte-for-byte extraction of the main page's SVG artwork. They deliberately contain no indoor unit markers, hand-authored routes, impact points, casualty moments or local battle animation. The local floor plans are labeled as structure-only. The cutaway is a camera/presentation insert and does not advance or alter the AMOS simulation.
+- Ammunition depot: exterior perimeter rings, trenches, bunkers, obstacles, defenders, staged attack groups and the original interior scene.
+- Heavy factory: layered outer/inner defense, support positions, command groups and facility interior.
+- Power station: exterior defense and interior facility scene.
+- Shipyard: exterior coastal/yard defense and interior facility scene.
+- Airbase: perimeter defenses, runway/hangar tactical layout, defending groups and the original interior scene.
+
+The renderer drives the source page with the same canonical D+001..D+210 campaign clock. The source page converts that clock back through the existing AMOS campaign-time anchors before rendering; documentary and legacy times are never compared directly.
+
+The local scene artwork and local squad/attack-group scripts are reproduced as **AMOS original-page presentation content**. They are not silently promoted to deterministic simulation facts. The documentary cutaway carries a visible presentation-only label, and the strategic locator continues to show only authoritative exported unit positions.
+
+Interior scenes are shown only when the facility event passes the existing explicit perimeter-breach evidence gate. An explosion, damage state or ownership change alone does not unlock an interior scene. Where there is no breach evidence, the cutaway remains exterior.
 
 ## Safe integration sequence
 
