@@ -51,7 +51,11 @@ const os = require('os');
       !renderSource.includes('active_damage_events:') ||
       !renderSource.includes('defensiveWorks: window.__amosDefensiveWorksProbe') ||
       !renderSource.includes('active_obstacles:') ||
-      !renderSource.includes('active_trenches:'))
+      !renderSource.includes('active_trenches:') ||
+      !renderSource.includes('combatSupport: window.__amosCombatSupportProbe') ||
+      !renderSource.includes('active_support_activities:') ||
+      !renderSource.includes('active_combat_zones:') ||
+      !renderSource.includes('active_encirclement_lines:'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -106,7 +110,10 @@ const os = require('os');
       !workbenchHtml.includes('window.__amosOperationalAssetProbe=') ||
       !workbenchHtml.includes('window.__amosAftermathProbe=') ||
       !frameSource.includes('drawDefensiveWorks(tr,time)') ||
-      !workbenchHtml.includes('window.__amosDefensiveWorksProbe='))
+      !workbenchHtml.includes('window.__amosDefensiveWorksProbe=') ||
+      !frameSource.includes('drawSupportActivities(tr,time)') ||
+      !frameSource.includes('drawCombatChronology(tr,time)') ||
+      !workbenchHtml.includes('window.__amosCombatSupportProbe='))
     failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
@@ -181,6 +188,15 @@ const os = require('os');
         !Array.isArray(campaign.obstacles) || campaign.obstacles.length < 15 ||
         !Array.isArray(campaign.trenches) || campaign.trenches.length < 10)
       failures.push('complete defensive-site/front-control/obstacle export missing or malformed');
+    if (!Array.isArray(campaign.support_activities) || campaign.support_activities.length < 30 ||
+        campaign.support_activities.some(s => s.authority !== 'amos_source_presentation' || !s.source_ref ||
+          !Number.isFinite(s.start) || !Number.isFinite(s.end) || s.end <= s.start ||
+          !Array.isArray(s.path) || s.path.length < 2 ||
+          s.path.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y)))) ||
+        !Array.isArray(campaign.combat_zones) || campaign.combat_zones.length < 7 ||
+        !Array.isArray(campaign.encirclement_lines) || campaign.encirclement_lines.length < 6 ||
+        !Array.isArray(campaign.combat_phase_labels) || campaign.combat_phase_labels.length < 5)
+      failures.push('combined fire-support and strategic combat chronology export missing or malformed');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
     const operations = campaign.events.filter(e => e.type === 'operation').sort((a, b) => a.time - b.time);
@@ -264,6 +280,23 @@ const os = require('os');
       if (!defensiveProbe || defensiveProbe.sites < 40 || defensiveProbe.regions.length < 5 ||
           !obstacleTarget || !defensiveProbe.activeObstacles.includes(obstacleTarget.id))
         failures.push(vp.name + ' defensive-site/front-control/obstacle probe failed source-time coverage');
+      const supportTarget = campaign.support_activities.find(s => s.id === 'enemy-carrier-radar-suppression');
+      const combatZoneTarget = campaign.combat_zones.find(z => z.id === 'combat-zone-ammo-depot');
+      const encirclementTarget = campaign.encirclement_lines.find(e => e.id === 'wolf-encirclement-1');
+      const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime }) => ({
+        available: typeof window.__amosCombatSupportProbe === 'function',
+        support: window.__amosCombatSupportProbe(supportTime).support,
+        zones: window.__amosCombatSupportProbe(zoneTime).zones,
+        encirclement: window.__amosCombatSupportProbe(encirclementTime).encirclement
+      }), {
+        supportTime: supportTarget ? supportTarget.start + .1 : 1e9,
+        zoneTime: combatZoneTarget ? combatZoneTarget.start + .1 : 1e9,
+        encirclementTime: encirclementTarget ? encirclementTarget.start + .1 : 1e9
+      });
+      if (!combatProbe.available || !supportTarget || !combatZoneTarget || !encirclementTarget ||
+          !combatProbe.support.includes(supportTarget.id) || !combatProbe.zones.includes(combatZoneTarget.id) ||
+          !combatProbe.encirclement.includes(encirclementTarget.id))
+        failures.push(vp.name + ' combined support/combat chronology probe failed source-time coverage');
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
           !aftermathProbe.persistentDamage.includes('damage-ammo-explosion'))
