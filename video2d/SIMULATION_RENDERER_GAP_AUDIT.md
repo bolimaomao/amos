@@ -131,6 +131,18 @@ The next implementation phases should be based on this audit. During development
 - Support activity count increases from 36 to 51; the schema includes separate movement-end and visibility-end values.
 - Playwright checks source-time activation for a transport group, a landing craft and the returning flagship.
 
+## Phase 9 implementation update — 2026-12-31
+
+- Original chapter camera framing triplets are exported as structured x/y/zoom cues with chapter source refs.
+- Documentary shot planning consumes those cues through the smoothed camera director.
+- Camera framing is the only reused source element here; the documentary visual language remains independent from the HTML UI, colors, typography and map styling.
+- Browser smoke coverage validates chapter camera density, source provenance and renderer wiring.
+
+## Phase 8 implementation update — 2026-12-31
+
+- All three source transport groups, nine individual landing-craft routes and three returning-vessel routes are included in the shared support timeline.
+- Movement-end and visibility-end times are preserved independently; source-time probes verify launch/return windows.
+
 ## Phase 7 implementation update — 2026-12-31
 
 - All 16 original source battle-audio cue timestamps are exported.
