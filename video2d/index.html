@@ -1221,7 +1221,7 @@ function drawLocalTacticalPrimitives(model){
    if(p.filled)ctx.fillRect(p.x||0,p.y||0,p.width||0,p.height||0);
    ctx.strokeRect(p.x||0,p.y||0,p.width||0,p.height||0);
   }else if(p.kind==='polyline'&&p.points){
-   const points=p.points.trim().split(/\\s+/).map(pair=>pair.split(',').map(Number)).filter(v=>v.length===2&&v.every(Number.isFinite));
+   const points=p.points.trim().split(/\s+/).map(pair=>pair.split(',').map(Number)).filter(v=>v.length===2&&v.every(Number.isFinite));
    if(points.length>1){ctx.beginPath();points.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.stroke();}
   }else if(p.kind==='line'){
    ctx.beginPath();ctx.moveTo(p.x1||0,p.y1||0);ctx.lineTo(p.x2||0,p.y2||0);ctx.stroke();
