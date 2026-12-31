@@ -4060,6 +4060,35 @@ function exportAMOSDocumentaryData(){
    source_ref:"AMOS.facilities."+f.id
   };
  });
+
+ const facilityMilestonesOut=[],facilityStateWindowsOut=[];
+ facilities.forEach(f=>{
+  const plan=facilityCampaign[f.id];if(!plan)return;
+  const boundaries=[0,plan.contact,...(plan.assault>0?[plan.assault]:[]),plan.finish,120,210]
+   .filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
+  const addMilestone=(type,legacyTime)=>{
+   const before=facilityControl(f,Math.max(0,legacyTime-1e-6)),after=facilityControl(f,legacyTime);
+   facilityMilestonesOut.push({id:"facility-milestone-"+f.id+"-"+type,time:Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
+    facility_id:f.id,facility_name:f.name,type,x:f.x,y:f.y,status:facilityState(f,legacyTime),
+    owner_before:before.owner,owner_after:after.owner,control_changed:before.owner!==after.owner,
+    label:type==="contact"?f.name+"接敌预警":type==="assault"?f.name+"进入交战阶段":type==="finish"?f.name+"达到阶段结局":"战役最终状态确认",
+    authority:"amos_facility_state",source_ref:"AMOS.facilityCampaign."+f.id+"."+type});
+  };
+  addMilestone("contact",plan.contact);
+  if(plan.assault>0)addMilestone("assault",plan.assault);
+  addMilestone("finish",plan.finish);
+  addMilestone("campaign_end",120);
+  for(let i=0;i<boundaries.length-1;i++){
+   const from=boundaries[i],to=boundaries[i+1],mid=from+(to-from)/2;
+   const control=facilityControl(f,mid);
+   facilityStateWindowsOut.push({id:"facility-window-"+f.id+"-"+i,facility_id:f.id,facility_name:f.name,
+    start:Number(campaignDayFromLegacy(from).toFixed(3)),end:Number(campaignDayFromLegacy(to).toFixed(3)),
+    status:facilityState(f,mid),owner:control.owner,control_label:control.label,
+    authority:"amos_facility_state",source_ref:"AMOS.facilityState("+f.id+","+from+".."+to+")"});
+  }
+ });
+ facilityMilestonesOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ facilityStateWindowsOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
  const defenseData=defenses.map((d,i)=>({
   id:"defense-"+String(i+1).padStart(3,"0"),name:d.name,kind:d.kind,
   start:Number(campaignDayFromLegacy(d.from).toFixed(3)),
@@ -4306,7 +4335,7 @@ function exportAMOSDocumentaryData(){
   timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
   operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
   support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
-  unit_milestones:unitMilestonesOut,
+  unit_milestones:unitMilestonesOut,facility_milestones:facilityMilestonesOut,facility_state_windows:facilityStateWindowsOut,
   facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
   obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
@@ -4343,6 +4372,10 @@ function exportAMOSDocumentaryData(){
   !m.id||!m.unit_id||!Number.isFinite(m.time)||!Number.isFinite(m.x)||!Number.isFinite(m.y)||
   m.authority!=="amos_simulation_state"||!m.source_ref))
   throw new Error("单位战斗精确里程碑导出校验失败");
+ if(result.facility_milestones.length<50||result.facility_state_windows.length<50||
+  result.facility_milestones.some(m=>!m.facility_id||!Number.isFinite(m.time)||!m.source_ref)||
+  result.facility_state_windows.some(w=>!(w.end>w.start)||!w.facility_id||!w.source_ref))
+  throw new Error("战略设施精确状态与控制权时间线导出校验失败");
  if(result.combat_zones.length<7||result.encirclement_lines.length<6||result.combat_phase_labels.length<5)
   throw new Error("战略交战区域/合围时间线导出校验失败");
  return result;
