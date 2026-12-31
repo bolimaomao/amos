@@ -4389,6 +4389,19 @@ function exportAMOSDocumentaryData(){
  if(new Set(strategicCombatTimelineOut.map(e=>e.id)).size!==strategicCombatTimelineOut.length||
   strategicCombatTimelineOut.some(e=>!e.id||!e.label||!(e.end>e.start)||e.authority!=="amos_source_presentation"||!e.source_ref))
   throw new Error("战略交战时间线导出校验失败");
+ const simulationEventTimelineOut=[
+  ...unitMilestonesOut.map(m=>({id:"unit:"+m.id,time:m.time,window:.42,kind:"unit_state_transition",
+   actor_id:m.unit_id,actor_name:m.unit_name,faction:m.faction,event_type:m.type,x:m.x,y:m.y,
+   status:m.status,label:m.label,authority:m.authority,source_ref:m.source_ref})),
+  ...facilityMilestonesOut.map(m=>({id:"facility:"+m.id,time:m.time,window:.48,kind:"facility_state_transition",
+   actor_id:m.facility_id,actor_name:m.facility_name,event_type:m.type,x:m.x,y:m.y,status:m.status,
+   owner_before:m.owner_before,owner_after:m.owner_after,control_changed:m.control_changed,
+   label:m.label,authority:m.authority,source_ref:m.source_ref}))
+ ].sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ if(new Set(simulationEventTimelineOut.map(e=>e.id)).size!==simulationEventTimelineOut.length||
+  simulationEventTimelineOut.some(e=>!e.id||!e.label||!Number.isFinite(e.time)||!(e.window>0)||!e.source_ref||
+   !["amos_simulation_state","amos_facility_state"].includes(e.authority)))
+  throw new Error("模拟状态事件时间线导出校验失败");
  const result={
   schema_version:"amos.campaign.v1",
   source:{system:"AMOS · Operation Frozen Bastion",exporter:"AMOS Documentary Export Adapter v1",
@@ -4403,6 +4416,7 @@ function exportAMOSDocumentaryData(){
   support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
   strategic_combat_timeline:strategicCombatTimelineOut,
   unit_milestones:unitMilestonesOut,facility_milestones:facilityMilestonesOut,facility_state_windows:facilityStateWindowsOut,
+  simulation_event_timeline:simulationEventTimelineOut,
   strategic_map_layers:strategicMapLayersOut,strategic_terrain_labels:strategicTerrainLabelsOut,
   facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
   obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
