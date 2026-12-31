@@ -546,9 +546,6 @@
                   "minimum": 0,
                   "maximum": 100
                 },
-                "hidden": {
-                  "type": "boolean"
-                },
                 "landing": {
                   "type": "boolean"
                 },
@@ -557,12 +554,6 @@
                     "string",
                     "null"
                   ]
-                },
-                "formation_id": {
-                  "type": "string"
-                },
-                "planned_arrival": {
-                  "type": "number"
                 }
               },
               "additionalProperties": false
