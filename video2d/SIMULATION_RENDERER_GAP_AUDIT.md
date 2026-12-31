@@ -254,3 +254,10 @@ The first corrective implementation has now been committed on the feature branch
 - Per-chapter coverage rows report event IDs and separate unit-state/facility-state counts, including zero-event chapters.
 - The mapping is explicitly temporal and does not invent semantic relationships, causes, narration or outcomes.
 - Export validation and Playwright smoke tests check complete event accounting, unique IDs, source authority/reference preservation, exact time deltas and chapter totals.
+
+
+## Phase 2 implementation update — camera/event synchronization
+
+The shot planner now consumes the unified authoritative simulation timeline for unit and facility event inserts. It no longer builds its primary camera event list from separate battle/world event arrays. Selected inserts retain authority, source reference, event ID and source coordinates; Phase 1 chapter association is carried as temporal context only. Chapter camera hints remain framing cues and are not reused as documentary styling.
+
+The camera director audit separates (1) all authoritative events, (2) curated event inserts selected under the minimum-spacing policy, and (3) selected inserts actually observed in rendered frames. Per-chapter coverage reconciles source-linked event counts with selected camera inserts. Frame audit rows include the active camera shot's source, event ID, chapter ID, authority and source reference. Events not selected by spacing remain visible in the audit rather than being treated as render failures.
