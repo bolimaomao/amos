@@ -39,7 +39,7 @@ This map separates source-page systems from documentary presentation. A source f
 ## Important interpretation rules
 
 - `facility.campaign` is an explicit source-page campaign plan. It is not a newly simulated result and must not be re-labelled as a casualty or weapon-impact event.
-- Facilities with `assault: 0` or invalid/non-positive engagement windows are not scheduled as direct local assaults. Their support, remote-fire or aftermath behavior must be represented by their actual source events in later phases.
+- Facilities with `assault: 0` or invalid/non-positive engagement windows are not scheduled as direct local assaults. Their support, remote-fire or aftermath behavior must be represented by their actual source events in later phases. The current source page defines 18 facility campaign plans: 16 have valid non-zero assault windows; medical and rescue are explicitly marked `assault: 0` and therefore rely on their actual state/control events rather than an invented direct assault.
 - A source SVG being accepted is not enough. The frame audit must show non-zero source-SVG frames for the intended facility, and visual acceptance must confirm defenders, attackers, movement and local effects in the captured frames.
 - `amos_presentation_only` cues remain presentation cues. They must never be upgraded to authoritative combat damage.
 - Missing source telemetry must remain an explicit gap. Do not invent a fleet route, support mission, damage level, weather condition or combat result.
