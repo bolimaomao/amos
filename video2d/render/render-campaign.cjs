@@ -246,6 +246,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       let originalSvgUsed = false;
       let nativeLocalSceneUsed = false;
       let localTacticalUnitCount = 0;
+      let localTacticalStructureCount = 0;
       let localTacticalEffectCount = 0;
       let localTacticalRouteCount = 0;
       let localFacilityStructureCount = 0;
@@ -258,6 +259,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
             time: activeScene.time, breach: activeScene.breach });
         if (!sourceScene?.model) throw new Error('AMOS local tactical data model could not be exported: ' + activeScene.scene);
         localTacticalUnitCount = Array.isArray(sourceScene.model.units) ? sourceScene.model.units.length : 0;
+        localTacticalStructureCount = Array.isArray(sourceScene.model.structures) ? sourceScene.model.structures.length : 0;
         localTacticalEffectCount = Array.isArray(sourceScene.model.effects) ? sourceScene.model.effects.length : 0;
         localTacticalRouteCount = Array.isArray(sourceScene.model.routes) ? sourceScene.model.routes.length : 0;
         localFacilityStructureCount = Array.isArray(sourceScene.model.facility_structures) ? sourceScene.model.facility_structures.length : 0;
@@ -273,6 +275,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         facilityAudit.frames++;
         facilityAudit.tactical_units_total = (facilityAudit.tactical_units_total || 0) + localTacticalUnitCount;
         facilityAudit.tactical_units_max = Math.max(facilityAudit.tactical_units_max || 0, localTacticalUnitCount);
+        facilityAudit.tactical_structures_total = (facilityAudit.tactical_structures_total || 0) + localTacticalStructureCount;
+        facilityAudit.tactical_structures_max = Math.max(facilityAudit.tactical_structures_max || 0, localTacticalStructureCount);
         facilityAudit.tactical_effects_total = (facilityAudit.tactical_effects_total || 0) + localTacticalEffectCount;
         facilityAudit.tactical_routes_total = (facilityAudit.tactical_routes_total || 0) + localTacticalRouteCount;
         facilityAudit.facility_structures_total = (facilityAudit.facility_structures_total || 0) + localFacilityStructureCount;
@@ -390,6 +394,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         active_terrain_labels: activeScene ? [] : sourceMapLayers.labels,
         original_svg: originalSvgUsed, native_local_scene: nativeLocalSceneUsed,
         local_tactical_unit_count: localTacticalUnitCount,
+        local_tactical_structure_count: localTacticalStructureCount,
         local_tactical_effect_count: localTacticalEffectCount,
         local_tactical_route_count: localTacticalRouteCount,
         local_facility_structure_count: localFacilityStructureCount,
