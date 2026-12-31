@@ -246,6 +246,10 @@ This transfers original landmass/territory geometry and labels. The separate ter
 
 All 16 original battle-audio cue timestamps and four `playBattleCue` profiles are now exported. The WAV renderer uses the original frequency sweeps, duration, peak gain, oscillator waveform, low-pass filter and noise settings. Noise is deterministic so the same campaign produces repeatable audio. The generated wind/ambience bed remains a separate documentary layer; the source HTML contains no recorded field-audio or music assets.
 
+### Phase 8: landing fleet and return voyage
+
+The source `drawLandingFleet` and `drawFleetReturn` sequences now export three transport-group routes, nine individual landing-craft routes and three returning AMOS vessels. Movement-end and visibility-end times are kept separate so each vessel stops at its source destination but remains visible for the original window. These join the shared support activity renderer; they remain source presentation trajectories, not independent vessel telemetry.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
