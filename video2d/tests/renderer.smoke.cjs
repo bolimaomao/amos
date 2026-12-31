@@ -305,6 +305,7 @@ const os = require('os');
         { scene: 'power', phase: 'exterior', time: 47, breach: false, marker: '核电站' },
         { scene: 'shipyard', phase: 'exterior', time: 92, breach: false, marker: '造船厂' },
         { scene: 'airbase', phase: 'interior', time: 30, breach: true, marker: '机场内部防御' },
+        { scene: 'enemy-hq', phase: 'exterior', time: 118, breach: false, marker: '敌军远征指挥部' },
         ...['fuel','logistics','radar','medical','water','maintenance','research','residential','food','heating','rescue','icebreaker','materials']
           .map(facilityId => ({ scene: 'generic', facilityId, phase: 'exterior', time: 50, breach: false }))
       ];
@@ -337,7 +338,7 @@ const os = require('os');
       failures.push('local tactical presentation model failed its schema contract: ' + JSON.stringify({
         invalid: invalidLocalModels.map(item => ({ scene: item.scene, errors: validateLocalTactical.errors }))
       }));
-    if (localSceneProbe.length !== 18 || localSceneProbe.some(item =>
+    if (localSceneProbe.length !== 19 || localSceneProbe.some(item =>
         !item.ok || item.authority !== 'amos_source_presentation' || !item.hasFortification ||
         !item.hasSceneContent || !item.sourcedUnits || !item.sourcedStructures || !item.sourcedPrimitives || item.primitiveCount < 8 || !(item.geometryScale > 0) || (item.scene === 'generic' && (item.facilityStructureCount < 2 || item.sourceRef !== 'AMOS.local_tactical_scene.facilities.' + item.facilityId))) ||
         !localSceneModelFixture || !localSceneModelFixture.units.length || !localSceneModelFixture.routes.length || !localSceneModelFixture.effects.length)
