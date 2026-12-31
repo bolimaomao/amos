@@ -121,7 +121,8 @@ const os = require('os');
       !frameSource.includes('drawFacilityMilestones(tr,time)') ||
       !workbenchHtml.includes('window.__amosCombatSupportProbe=') ||
       !workbenchHtml.includes('window.__amosUnitMilestoneProbe=') ||
-      !workbenchHtml.includes('window.__amosFacilityMilestoneProbe='))
+      !workbenchHtml.includes('window.__amosFacilityMilestoneProbe=') ||
+      !workbenchHtml.includes('window.__amosFacilityStateWindowProbe='))
     failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
@@ -340,6 +341,15 @@ const os = require('os');
           !combatProbe.facilityMilestonesAvailable ||
           !combatProbe.facilityMilestones.includes(facilityMilestoneTarget?.id))
         failures.push(vp.name + ' combined support/combat chronology probe failed source-time coverage');
+      const facilityStateBoundaries = await page.evaluate(plan => ({
+        available: typeof window.__amosFacilityStateWindowProbe === 'function',
+        contact: window.__amosFacilityStateWindowProbe('ammo', plan.contact)?.owner,
+        assault: window.__amosFacilityStateWindowProbe('ammo', plan.assault)?.owner,
+        finish: window.__amosFacilityStateWindowProbe('ammo', plan.finish)?.owner
+      }), ammoPlan);
+      if (!facilityStateBoundaries.available || facilityStateBoundaries.contact !== 'amos' ||
+          facilityStateBoundaries.assault !== 'contested' || facilityStateBoundaries.finish !== 'destroyed')
+        failures.push(vp.name + ' exact facility control windows do not switch owner at source boundary times: ' + JSON.stringify(facilityStateBoundaries));
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
           !aftermathProbe.persistentDamage.includes('damage-ammo-explosion'))
