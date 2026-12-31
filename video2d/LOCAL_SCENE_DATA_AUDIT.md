@@ -59,6 +59,7 @@ The documentary renderer now reuses the original AMOS page's own SVG tactical-sc
 - Power station: exterior defense and interior facility scene.
 - Shipyard: exterior coastal/yard defense and interior facility scene.
 - Airbase: perimeter defenses, runway/hangar tactical layout, defending groups and the original interior scene.
+- All remaining support facilities: the original facility-specific local maps for fuel, logistics, radar, medical, water, maintenance, research, residential, food, heating, rescue, icebreaker and materials sites. These appear as local-defense context when their own exported facility-state event triggers a cutaway; they do not receive invented interior maps.
 
 The renderer drives the source page with the same canonical D+001..D+210 campaign clock. The source page converts that clock back through the existing AMOS campaign-time anchors before rendering; documentary and legacy times are never compared directly.
 
