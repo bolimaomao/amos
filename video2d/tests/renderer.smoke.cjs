@@ -149,16 +149,18 @@ const os = require('os');
         { scene: 'factory', phase: 'exterior', time: 50, breach: false, marker: '工厂' },
         { scene: 'power', phase: 'exterior', time: 47, breach: false, marker: '核电站' },
         { scene: 'shipyard', phase: 'exterior', time: 92, breach: false, marker: '造船厂' },
-        { scene: 'airbase', phase: 'interior', time: 30, breach: true, marker: '机场内部防御' }
+        { scene: 'airbase', phase: 'interior', time: 30, breach: true, marker: '机场内部防御' },
+        ...['fuel','logistics','radar','medical','water','maintenance','research','residential','food','heating','rescue','icebreaker','materials']
+          .map(facilityId => ({ scene: 'generic', facilityId, phase: 'exterior', time: 50, breach: false }))
       ];
       const scenes = samples.map(sample => {
         const rendered = window.__amosRenderLocalTacticalScene(sample);
         return { scene: sample.scene, ok: !!rendered?.svg,
-          hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay') || sample.scene === 'airbase',
+          hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay') || ['airbase','generic'].includes(sample.scene),
           hasFortification: !!rendered?.svg?.includes('data-defense-site'),
           hasSceneContent: (rendered?.svg?.length || 0) > 10000 };
       });
-      const fixture = window.__amosRenderLocalTacticalScene({ scene: 'depot', phase: 'exterior', time: 61, breach: false })?.svg || '';
+      const fixture = window.__amosRenderLocalTacticalScene({ scene: 'depot', facilityId: 'ammo', phase: 'exterior', time: 61, breach: false })?.svg || '';
       return { scenes, fixture };
     });
     const localSceneProbe = localSceneData.scenes;
@@ -192,7 +194,7 @@ const os = require('os');
       if (!localSceneBridge.set || !localSceneBridge.clear || !localSceneBridge.active)
         failures.push(vp.name + ' original AMOS local tactical scene bridge is not connected: ' + JSON.stringify(localSceneBridge));
       const localSceneAccepted = await page.evaluate(svg =>
-        window.__amosSetLocalTacticalSvg({ svg, scene: 'depot', phase: 'exterior' }),
+        window.__amosSetLocalTacticalSvg({ svg, scene: 'depot', facilityId: 'ammo', phase: 'exterior' }),
         localSceneSvgFixture);
       if (!localSceneAccepted)
         failures.push(vp.name + ' documentary Canvas rejected the original AMOS tactical SVG fixture');
@@ -232,11 +234,12 @@ const os = require('os');
         factory: window.__amosResolveFacilityScene({ id: 'factory', name: '重型制造工厂' }, {}),
         power: window.__amosResolveFacilityScene({ id: 'power', name: '中央核电站' }, {}),
         shipyard: window.__amosResolveFacilityScene({ id: 'shipyard', name: '南部造船厂' }, {}),
-        airbase: window.__amosResolveFacilityScene({ id: 'airbase', name: '北部机场' }, {})
+        airbase: window.__amosResolveFacilityScene({ id: 'airbase', name: '北部机场' }, {}),
+        generic: window.__amosResolveFacilityScene({ id: 'fuel', name: '燃料设施' }, {}, true)
       }));
       if (cutawayMapping.depot !== 'depot' || cutawayMapping.factory !== 'factory' ||
           cutawayMapping.power !== 'power' || cutawayMapping.shipyard !== 'shipyard' ||
-          cutawayMapping.airbase !== 'airbase')
+          cutawayMapping.airbase !== 'airbase' || cutawayMapping.generic !== 'generic')
         failures.push(vp.name + ' facility cutaway identity mapping failed: ' + JSON.stringify(cutawayMapping));
       const cutawayCoverage = await page.evaluate(() => window.__amosCutawayCoverageProbe());
       for (const scene of ['depot', 'factory', 'airbase']) {
