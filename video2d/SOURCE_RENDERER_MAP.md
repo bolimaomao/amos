@@ -151,8 +151,9 @@ The automated source/export/schema/browser/diagnostics checks are the developmen
 
 ## Phase 10 — native documentary local tactical presentation
 
-1. The source-page bridge now exports structured tactical unit positions/states, tagged route points and local structure markers with campaign time, legacy source time, `authority: amos_source_presentation` and per-record `source_ref`.
-2. The workbench redraws these records using its own Canvas unit glyphs, route treatment and site markers. Original source-page SVG artwork is no longer inserted into captured documentary frames.
-3. The frame audit records native local-scene frames and tactical-unit counts. A separate `local-tactical-presentation.schema.json` validates the model contract.
-4. The current slice covers the 18 named local-scene variants at the data-bridge level. Scene-specific architectural detail, complete tactical fire cues and visual acceptance of captured MP4 frames remain open work.
-5. Authority boundary: these local squads/routes are original-page scripted presentation data. They must not be represented as independent simulated unit telemetry, confirmed casualties, or authoritative weapon impacts.
+1. The source-page bridge exports structured tactical unit positions/states, tagged route points, selected fire/smoke cues, defensive markers and source-scene geometry primitives with campaign time, legacy source time, `authority: amos_source_presentation` and per-record `source_ref`.
+2. Geometry primitives are extracted from the active source scene group (paths, rectangles, polylines, lines, circles and ellipses). The documentary renderer rebuilds those records using its own Canvas palette and line language; it does not embed the original SVG artwork or reuse its source styling.
+3. Dedicated source geometry is now covered for the ammunition depot, factory, power station, shipyard, airbase and enemy headquarters, alongside 13 distinct support-facility layouts. The model records source group scale where present.
+4. The local tactical schema validates the geometry contract. The frame audit records geometry-bearing frames, primitive totals, and per-facility primitive totals/maxima. Playwright coverage now checks 19 local-scene variants.
+5. Authority boundary: this is source-page presentation geometry and scripted tactical display data. It is not surveyed geography, an independent combat simulation, confirmed casualties, or authoritative weapon-impact telemetry.
+6. Remaining work: improve architectural classification/label fidelity, ensure every scheduled local battle has source-backed timed content, and visually inspect short captured MP4 samples. CI acceptance is not visual acceptance.
