@@ -43,7 +43,7 @@ const os = require('os');
       !renderSource.includes('__amosGetPresentationSchedule') ||
       !renderSource.includes('presentationDuration * 30') ||
       !renderSource.includes('amos.frame-audit.v1') ||
-      !renderSource.includes('original_svg_frames') ||
+      !renderSource.includes('native_local_scene_frames') ||
       !renderSource.includes('frameAudit.samples.push') ||
       !renderSource.includes('source_time:') ||
       !renderSource.includes('source_authority:') ||
@@ -53,6 +53,8 @@ const os = require('os');
       !renderSource.includes('profile.filter_frequency') ||
       !workbenchHtml.includes('activity.motion_end') ||
       !renderSource.includes('fallback: !!activeScene') ||
+       !renderSource.includes('local_tactical_unit_count:') ||
+       renderSource.includes('__amosSetLocalTacticalSvg') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
       !renderSource.includes('operationalAssets: window.__amosOperationalAssetProbe') ||
@@ -303,20 +305,24 @@ const os = require('os');
       ];
       const scenes = samples.map(sample => {
         const rendered = window.__amosRenderLocalTacticalScene(sample);
-        return { scene: sample.scene, ok: !!rendered?.svg,
-          hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay') || ['airbase','generic'].includes(sample.scene),
-          hasFortification: !!rendered?.svg?.includes('data-defense-site'),
-          hasSceneContent: (rendered?.svg?.length || 0) > 10000 };
+        const model = rendered?.model;
+        return { scene: sample.scene, ok: !!model && model.schema_version === 'amos.local-tactical-presentation.v1',
+          authority: model?.authority, hasFortification: Array.isArray(model?.structures),
+          hasSceneContent: !!model && (model.units.length + model.routes.length + model.structures.length > 0),
+          unitCount: model?.units?.length || 0, routeCount: model?.routes?.length || 0,
+          structureCount: model?.structures?.length || 0,
+          sourcedUnits: model?.units?.every(u => u.authority === 'amos_source_presentation' && !!u.source_ref) ?? false };
       });
-      const fixture = window.__amosRenderLocalTacticalScene({ scene: 'depot', facilityId: 'ammo', phase: 'exterior', time: 61, breach: false })?.svg || '';
+      const fixture = window.__amosRenderLocalTacticalScene({ scene: 'depot', facilityId: 'ammo', phase: 'exterior', time: 61, breach: false })?.model || null;
       return { scenes, fixture };
     });
     const localSceneProbe = localSceneData.scenes;
-    const localSceneSvgFixture = localSceneData.fixture;
+    const localSceneModelFixture = localSceneData.fixture;
     if (localSceneProbe.length !== 18 || localSceneProbe.some(item =>
-        !item.ok || !item.hasDefenseOverlay || !item.hasFortification || !item.hasSceneContent) ||
-        localSceneSvgFixture.length < 10000)
-      failures.push('original AMOS local tactical scene export is incomplete: ' + JSON.stringify(localSceneProbe));
+        !item.ok || item.authority !== 'amos_source_presentation' || !item.hasFortification ||
+        !item.hasSceneContent || !item.sourcedUnits) ||
+        !localSceneModelFixture || !localSceneModelFixture.units.length || !localSceneModelFixture.routes.length)
+      failures.push('structured local tactical presentation export is incomplete: ' + JSON.stringify(localSceneProbe));
     await source.close();
 
     for (const vp of [
@@ -333,8 +339,8 @@ const os = require('os');
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
       const localSceneBridge = await page.evaluate(() => ({
-        set: typeof window.__amosSetLocalTacticalSvg === 'function',
-        clear: typeof window.__amosClearLocalTacticalSvg === 'function',
+        set: typeof window.__amosSetLocalTacticalModel === 'function',
+        clear: typeof window.__amosClearLocalTacticalModel === 'function',
         active: typeof window.__amosGetActiveFacilityScene === 'function'
       }));
       const assetProbeTarget = campaign.operational_assets.find(a => a.id === 'amos-interceptor');
@@ -437,12 +443,10 @@ const os = require('os');
         failures.push(vp.name + ' damage/aftermath probe does not preserve source time windows and persistent markers');
       if (!localSceneBridge.set || !localSceneBridge.clear || !localSceneBridge.active)
         failures.push(vp.name + ' original AMOS local tactical scene bridge is not connected: ' + JSON.stringify(localSceneBridge));
-      const localSceneAccepted = await page.evaluate(svg =>
-        window.__amosSetLocalTacticalSvg({ svg, scene: 'depot', facilityId: 'ammo', phase: 'exterior' }),
-        localSceneSvgFixture);
+      const localSceneAccepted = await page.evaluate(model => window.__amosSetLocalTacticalModel(model), localSceneModelFixture);
       if (!localSceneAccepted)
-        failures.push(vp.name + ' documentary Canvas rejected the original AMOS tactical SVG fixture');
-      await page.evaluate(() => window.__amosClearLocalTacticalSvg());
+        failures.push(vp.name + ' documentary Canvas rejected the structured AMOS tactical presentation fixture');
+      await page.evaluate(() => window.__amosClearLocalTacticalModel());
       const effectsProbe = await page.evaluate(() => {
         const api = window.AMOSDocumentaryEffects;
         if (!api) return { missing: true };
