@@ -1,0 +1,125 @@
+# AMOS Simulation → Documentary Renderer Gap Audit
+
+**Audit date:** 2026-12-31  
+**Compared source:** `main/AMOS_Frozen_Bastion.html` (authoritative source-page implementation)  
+**Compared renderer:** `feature/2d-documentary-studio` — `video2d/index.html`, `video2d/render/render-campaign.cjs`, `video2d/campaign.schema.json`, and the source-page export adapter on the feature branch.  
+**Purpose:** identify which original AMOS systems and dynamic behaviours reach the exported documentary, which are only partly represented, and which are absent. This is a source/code-path audit, not a claim that a finished MP4 has been visually verified.
+
+## Executive finding
+
+The documentary is **not yet a complete rendering of the original AMOS simulation**. It is a separate Canvas presentation that reconstructs a subset of the strategic state from an export JSON, then optionally asks the original HTML page to render a local facility scene during a facility cutaway.
+
+The biggest gap is not simply missing local map artwork. It is the missing connection between several original simulation/presentation systems and the documentary timeline:
+
+1. The exporter samples unit states and facility states, but does not export the complete event stream of the original strategic combat, damage, support, and aftermath renderers.
+2. Local facility battle scenes are available through the source-page SVG bridge, but the documentary only requests them when its facility-cutaway scheduler is activated by qualifying facility state/control events. A local battle can therefore exist in the HTML without becoming a documentary scene at the right point in the battle.
+3. The current renderer smoke test proves that source SVG can be produced and accepted by the Canvas bridge. It does **not** prove that every local scene is selected at the correct time, that its battle sequence is visible in final video frames, or that all original strategic systems are represented in the MP4.
+
+Therefore the recent successful CI result must not be interpreted as proof that the original simulation has been fully transferred.
+
+## System-by-system comparison
+
+Status meanings:
+- **Largely covered:** the main data and visible behaviour are present, with some presentation differences.
+- **Partial:** some state or visual representation is present, but meaningful original behaviour or detail is missing.
+- **Missing from documentary data/render path:** the original page has a dedicated system, but the exporter does not carry its state/events and the documentary does not reproduce it as an equivalent system.
+- **Renderer-added:** the documentary has its own effect, but it is not driven by an equivalent original AMOS simulation system.
+
+| Original AMOS system | Original HTML implementation | Current documentary path | Audit status |
+|---|---|---|---|
+| Campaign clock and time conversion | Legacy campaign time, canonical day conversion, playback and scene-rate handling | Canonical D+001..D+210 samples, timeline and interpolation | **Largely covered** |
+| Chapters and campaign operations | Chapter records, operation cause/action/result/effect, phase/narrative functions | Exported as `chapters`, `events`; story planner displays operation fields | **Partial** — text is represented, but source-page narrative/UI context and full chapter sequencing are not a one-to-one recording |
+| Strategic unit movement | Unit movement timing, routes, position interpolation, retreat/escape and movement stages | Unit keyframes, movement route and Canvas movement traces | **Largely covered** for exported strategic coordinates |
+| Unit combat state | Combat start/end, combat power, suppression, unit status and strategic combat drawing | Sampled state booleans and a small set of transition markers | **Partial** — no complete combat exchange/event chronology or original combat-layer reproduction |
+| Casualties, surrender, escape and suppression | Personnel-loss functions, dead/surrendered/escaped/suppressed states and damage display | Sampled personnel loss and state flags; transition markers for some changes | **Partial** — summary state is present, but the original loss/damage presentation and event detail are not fully transferred |
+| Strategic defensive works | Defense lines, defense-site tiers/types, control state, region/site grouping, front control and obstacles | Exported `defenses` polylines are drawn; source-page local scenes can include tactical fortification overlays | **Partial** — exported lines do not represent the complete defense-site/control/obstacle system |
+| Facility status and ownership | Facility campaign plans, facility status/control, damage and dedicated facility scenes | Facility positions and sampled status/control; world-event markers and cutaway scheduler | **Partial** — facility status is represented, but status transitions are not a complete substitute for each facility's battle timeline |
+| Local facility tactical battles | Dedicated depot/factory/power/shipyard/HQ/airbase and other facility layouts; local defenders, attack groups, movement phases and local fire effects | Original-page SVG scene bridge, used only while a documentary cutaway is active; Canvas fallback schematics remain | **Partial / critical gap** — scene source exists, but event triggering and timing do not guarantee the local battle is shown |
+| Firefights, bombardment and local impacts | Strategic combat drawing plus scene-specific local fire-effect schedules and tactical attack-group scripts | A limited set of exported visual cues and generic combat-atmosphere effects; source-page local effects appear only inside a requested local scene | **Partial to missing** — no complete event transfer for the original strategic combat/fire-support layer |
+| Landing fleet and fleet return | Dedicated landing-fleet and fleet-return drawing functions | No corresponding exported fleet state/route/event collection | **Missing** |
+| Combined fire support | Dedicated combined-support rendering and timed support/impact presentation | A few hand-authored presentation-only impact cues; no complete support-unit/mission timeline | **Missing / partial cue only** |
+| Aircraft, vessels and rail artillery | Dedicated operational-asset rendering for aircraft, vessels and rail artillery | No equivalent asset-state export or full animated asset path | **Missing** |
+| Damage and environmental aftermath | Damage layer plus persistent burning, smoke and smoldering aftermath | Facility status colouring and a few transient visual cues; no exported damage/aftermath state timeline | **Missing** |
+| Terrain and strategic map layers | Original base, terrain, region details, front control, obstacles and map LOD | Separate terrain sample and Canvas recreation, routes, defense lines and facility/unit symbols | **Partial** — not a full reproduction of the original strategic map layer stack |
+| Weather | No equivalent authoritative weather simulation/state export identified in the source-page systems audited | Documentary has its own `drawWeather` presentation routine | **Renderer-added** — must not be described as an original AMOS weather simulation |
+| Audio and battle cues | Original playback cue list and browser-generated battle sounds | Exported cue timestamps plus a generated wind/effect WAV | **Partial** — timing cues are transferred, but this is not the original sound system or a full scene-specific sound event track |
+| Documentary camera, narration and title treatment | Original HTML has interactive map focus/zoom and UI narration; it is not a documentary edit timeline | Documentary-specific story plan, shot plan, auto camera and overlays | **Documentary-specific implementation** — useful addition, not proof of simulation-system parity |
+
+## Data-contract audit
+
+The campaign schema declares 16 top-level fields:
+
+- Metadata: `schema_version`, `source`
+- Campaign and timeline: `campaign`, `timeline`
+- Narrative: `events`, `chapters`, `phases`, `operations`
+- Strategic state: `units`, `facilities`, `defenses`, `routes`
+- Derived events/cues: `battle_events`, `world_events`, `audio_cues`, `visual_cues`
+
+The current runtime reads the main campaign/timeline, narrative, strategic-state, and event/cue collections. However:
+- `operations` is duplicated into `events` and the story planner reads the latter; the separate field is not an independent rendered system.
+- `schema_version` and `source` are metadata, not visual systems.
+- The presence of a field in the schema does not mean that every source-page behaviour has been exported. In particular, the schema has no full collections for landing fleets, fleet return, combined-support missions, aircraft/vessels/rail-artillery state, damage/aftermath, front-control/site ownership, or scene-local attack-group timelines.
+
+## Critical local-scene timing and trigger gap
+
+The source-page adapter can render a local scene at a requested canonical campaign time. The renderer calls it only after `__amosGetActiveFacilityScene()` returns an active facility cutaway.
+
+The current cutaway plan is primarily driven by `world_events` whose authority is `amos_facility_state`. The scheduler filters for selected facility status/control keywords; simultaneous multi-facility groups are built only when at least two qualifying facilities fall within the grouping window. A single facility event follows the shorter non-group cutaway path.
+
+This creates several failure modes:
+- A local battle can be active in the source HTML while no qualifying facility status/control transition occurs, so no cutaway is scheduled.
+- The facility status/control transition may be sampled after the source-page local attack sequence has already passed. The source scene is then rendered at the later campaign time, so earlier local attack-group movement and fire effects are no longer visible.
+- A facility can have a `campaign.contact / assault / finish` plan in the export, but those plan times are not currently the primary event-sequence source. The cutaway scheduler uses qualifying `world_events`.
+- The original HTML has many local-scene layers and scripted tactical phases; exporting a static SVG snapshot at one requested time does not, by itself, preserve the full sequence unless the documentary schedules and samples that scene across the correct time interval.
+
+This is the most direct code-path explanation for why a long documentary can contain strategic diagrams while omitting the actual local defense/battle sequences the user sees when operating the HTML.
+
+## What the recent CI test proves — and what it does not
+
+The current smoke test:
+- checks source-page local tactical scene export for five named scenes and thirteen generic facility IDs;
+- checks that the returned SVG has content and expected defence-related markers;
+- passes one SVG fixture to the documentary Canvas setter and checks that the setter accepts it;
+- checks the renderer package and other smoke-test conditions.
+
+It does **not**:
+- assert that every local scene is activated by the actual campaign event schedule;
+- compare the cutaway schedule against the source-page local battle phase intervals;
+- assert that all local attack-group movements and fire-effect windows appear in the captured frame sequence;
+- inspect the pixels of the final MP4 to confirm that source SVG content, rather than fallback schematic artwork, is visible;
+- validate the full strategic fleet, support, damage and aftermath systems.
+
+Thus CI success is a useful integration check, not a complete visual-parity acceptance test.
+
+## Priority gap list
+
+### P0 — must be solved before another full-length render
+1. Build a source-to-renderer event coverage inventory for every original HTML layer and scene system.
+2. Drive local facility scenes from their own source-page battle intervals and facility campaign timing, not only from sampled facility status/control changes.
+3. Capture a continuous local-scene sequence across each attack/defence phase, preserving the original source-page time and scene transitions.
+4. Add a render-frame audit that records which source scene was active, its facility ID, phase, source time, and whether the Canvas used the original SVG or a fallback.
+5. Add visual acceptance samples for the ammunition depot and at least one other facility, verifying the exported MP4 frames actually show defenders, attack groups, movement and local fire effects.
+
+### P1 — restore missing strategic systems
+6. Export and render landing fleet and fleet-return states.
+7. Export and render combined fire-support events and operational assets (aircraft, vessels and rail artillery).
+8. Export damage and environmental-aftermath state over time, rather than relying on a few transient cues.
+9. Export the full defensive-site/front-control/obstacle information, not only defense-line polylines.
+10. Preserve source-backed strategic combat activity beyond the six current unit-state transition marker types.
+
+### P2 — parity and polish
+11. Compare the original strategic terrain/layer stack with the documentary recreation.
+12. Align source battle audio cues with local and strategic event timing; keep any newly composed ambience/effects explicitly identified as documentary audio.
+13. Validate all facilities and event windows, including single-facility events, not only simultaneous multi-facility groups.
+
+## Audit conclusion
+
+The present renderer is a **partial campaign visualization**, not yet a complete AMOS simulation-to-documentary renderer.
+
+The largest missing content clusters are:
+- local battle chronology and reliable cutaway scheduling;
+- strategic fire support and operational assets;
+- damage and environmental aftermath;
+- the full defensive-site/front-control/obstacle model.
+
+The next implementation phase should be based on this audit and should not start another 15-minute render until the P0 local-scene timeline and frame-level visual acceptance checks pass.
