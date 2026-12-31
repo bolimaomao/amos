@@ -762,7 +762,7 @@ function drawSourceMapLayers(tr,time){
  if(layer.labels&&zoom<=1.12){
   (data.strategic_terrain_labels||[]).forEach(item=>{
    if(time<item.start||time>item.end)return;
-   const [x,y]=point(item,tr);label(item.label,x,y,'#9aabb8',10/tr.scale,'center');
+   const [x,y]=point(item,tr);label(item.label,x,y,item.color,item.font_size/tr.scale,'center');
   });
  }
 }
