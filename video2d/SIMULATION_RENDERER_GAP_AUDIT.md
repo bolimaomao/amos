@@ -124,6 +124,14 @@ The largest missing content clusters are:
 
 The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
+## Phase 6 implementation update — 2026-12-31
+
+- Five exact original `drawBase` SVG paths are now exported with their source styles and activation windows.
+- All 12 original `drawBase`/`drawTerrain` labels are exported with source positions, colors and font sizes.
+- The Canvas renderer draws the source paths through `Path2D` and records active map layers/labels per frame.
+- Playwright smoke coverage verifies map layer count, label count and source-time activation for the military/counterattack regions.
+- Complete topographic relief remains a separate known gap; this phase transfers original territory/landmass geometry, not a fabricated heightmap.
+
 ## Phase 5 implementation update — 2026-12-31
 
 - All 18 facility plans now export exact contact, assault (where applicable), finish and campaign-end milestones.
