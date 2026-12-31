@@ -60,25 +60,28 @@ The current runtime reads the main campaign/timeline, narrative, strategic-state
 - `schema_version` and `source` are metadata, not visual systems.
 - The presence of a field in the schema does not mean that every source-page behaviour has been exported. In particular, the schema has no full collections for landing fleets, fleet return, combined-support missions, aircraft/vessels/rail-artillery state, damage/aftermath, front-control/site ownership, or scene-local attack-group timelines.
 
-## Critical local-scene timing and trigger gap
+## Local-scene timing and trigger status after Phase 1 / Phase 10
 
-The source-page adapter exports a structured local scene model at a requested canonical campaign time. The renderer calls it only after `__amosGetActiveFacilityScene()` returns an active facility cutaway.
+Before Phase 1, local cutaways were primarily triggered by qualifying facility status/control events. That implementation could miss a single-facility battle or sample its tactical scene after the source sequence had already advanced.
 
-The current cutaway plan is primarily driven by `world_events` whose authority is `amos_facility_state`. The scheduler filters for selected facility status/control keywords; simultaneous multi-facility groups are built only when at least two qualifying facilities fall within the grouping window. A single facility event follows the shorter non-group cutaway path.
+Phase 1 changed the scheduler to prefer each facility's exported `campaign.contact / assault / finish` interval, retain single-facility engagements, and map the local source clock continuously from contact → assault → finish. Out-of-window facility state/control events remain eligible as separate inserts. The browser smoke test covers a single-facility interval and a synchronized multi-facility sequence.
 
-This creates several failure modes:
-- A local battle can be active in the source HTML while no qualifying facility status/control transition occurs, so no cutaway is scheduled.
-- The facility status/control transition may be sampled after the source-page local attack sequence has already passed. The source scene is then rendered at the later campaign time, so earlier local attack-group movement and fire effects are no longer visible.
-- A facility can have a `campaign.contact / assault / finish` plan in the export, but those plan times are not currently the primary event-sequence source. The cutaway scheduler uses qualifying `world_events`.
-- The original HTML has many local-scene layers and scripted tactical phases; exporting a static SVG snapshot at one requested time does not, by itself, preserve the full sequence unless the documentary schedules and samples that scene across the correct time interval.
+Phase 10 changes the visual data path: the source page now returns structured source-time tactical presentation records, and the documentary Canvas redraws them independently. The original source SVG is no longer used as the captured local-scene artwork.
 
-This is the most direct code-path explanation for why a long documentary can contain strategic diagrams while omitting the actual local defense/battle sequences the user sees when operating the HTML.
+Remaining limitations:
+- Only the 16 source facility plans with valid non-zero assault windows are direct-assault cutaways. Medical and rescue remain support facilities; the renderer must not invent direct attacks on them.
+- Local tactical squads, routes and timed fire cues are scripted source-page presentation data, not authoritative simulation-unit telemetry, independently confirmed casualties or weapon-impact records.
+- The smoke test verifies scene-model export, schema validity, distinct layouts for thirteen support facilities, and the Canvas setter. It does not yet prove that every actual campaign interval produces a continuous native-scene frame sequence in a final MP4.
+- The five major facilities still need complete source-backed architectural detail in the native renderer, and final MP4 pixels still require consolidated visual acceptance.
+
+The original trigger/timing defect is therefore closed at the scheduler-contract level, but complete local-battle fidelity and visual acceptance remain open.
 
 ## What the recent CI test proves — and what it does not
 
 The current smoke test:
 - checks source-page local tactical scene export for five named scenes and thirteen generic facility IDs;
-- checks that the returned structured model contains source-time tactical units, routes and defensive markers;
+- checks that the returned structured model contains source-time tactical units, routes, defensive markers and timed fire/smoke cues;
+- verifies thirteen distinct support-facility building layouts and facility-specific source references;
 - validates the model against `local-tactical-presentation.schema.json` and checks that the documentary Canvas setter accepts it;
 - checks the renderer package and other smoke-test conditions.
 
