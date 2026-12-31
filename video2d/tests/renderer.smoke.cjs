@@ -57,7 +57,9 @@ const os = require('os');
       !renderSource.includes('active_combat_zones:') ||
       !renderSource.includes('active_encirclement_lines:') ||
       !renderSource.includes('unitMilestones: window.__amosUnitMilestoneProbe') ||
-      !renderSource.includes('active_unit_milestones:'))
+      !renderSource.includes('active_unit_milestones:') ||
+      !renderSource.includes('facilityMilestones: window.__amosFacilityMilestoneProbe') ||
+      !renderSource.includes('active_facility_milestones:'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -116,8 +118,10 @@ const os = require('os');
       !frameSource.includes('drawSupportActivities(tr,time)') ||
       !frameSource.includes('drawCombatChronology(tr,time)') ||
       !frameSource.includes('drawUnitMilestones(tr,time)') ||
+      !frameSource.includes('drawFacilityMilestones(tr,time)') ||
       !workbenchHtml.includes('window.__amosCombatSupportProbe=') ||
-      !workbenchHtml.includes('window.__amosUnitMilestoneProbe='))
+      !workbenchHtml.includes('window.__amosUnitMilestoneProbe=') ||
+      !workbenchHtml.includes('window.__amosFacilityMilestoneProbe='))
     failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
@@ -214,6 +218,19 @@ const os = require('os');
           u.states.some(s => typeof s.visible !== 'boolean' ||
             typeof s.landing !== 'boolean' || typeof s.movement_phase === 'undefined')))
       failures.push('exact unit combat/suppression/outcome milestones or expanded state fields missing');
+    if (!Array.isArray(campaign.facility_milestones) || campaign.facility_milestones.length < 50 ||
+        !Array.isArray(campaign.facility_state_windows) || campaign.facility_state_windows.length < 50 ||
+        campaign.facility_milestones.some(m => m.authority !== 'amos_facility_state' || !m.source_ref ||
+          !Number.isFinite(m.time) || !['amos','contested','mil','destroyed'].includes(m.owner_after)) ||
+        campaign.facility_state_windows.some(w => w.authority !== 'amos_facility_state' ||
+          !w.source_ref || !(w.end > w.start) || !['amos','contested','mil','destroyed'].includes(w.owner)))
+      failures.push('exact facility state/control milestone windows missing or malformed');
+    const ammoPlan = campaign.facilities.find(f => f.id === 'ammo')?.campaign;
+    const ammoMilestones = campaign.facility_milestones.filter(m => m.facility_id === 'ammo');
+    if (!ammoPlan || !ammoMilestones.some(m => m.type === 'contact' && Math.abs(m.time - ammoPlan.contact) < .001) ||
+        !ammoMilestones.some(m => m.type === 'assault' && Math.abs(m.time - ammoPlan.assault) < .001) ||
+        !ammoMilestones.some(m => m.type === 'finish' && Math.abs(m.time - ammoPlan.finish) < .001))
+      failures.push('ammunition depot contact/assault/finish facility milestones do not match the source plan');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
     const operations = campaign.events.filter(e => e.type === 'operation').sort((a, b) => a.time - b.time);
@@ -299,23 +316,29 @@ const os = require('os');
       const combatZoneTarget = campaign.combat_zones.find(z => z.id === 'combat-zone-ammo-depot');
       const encirclementTarget = campaign.encirclement_lines.find(e => e.id === 'wolf-encirclement-1');
       const unitMilestoneTarget = campaign.unit_milestones.find(m => m.type === 'suppressed');
-      const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, milestoneTime }) => ({
+      const facilityMilestoneTarget = campaign.facility_milestones.find(m => m.facility_id === 'ammo' && m.type === 'assault');
+      const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, milestoneTime, facilityTime }) => ({
         available: typeof window.__amosCombatSupportProbe === 'function',
         support: window.__amosCombatSupportProbe(supportTime).support,
         zones: window.__amosCombatSupportProbe(zoneTime).zones,
         encirclement: window.__amosCombatSupportProbe(encirclementTime).encirclement,
         unitMilestonesAvailable: typeof window.__amosUnitMilestoneProbe === 'function',
-        unitMilestones: window.__amosUnitMilestoneProbe(milestoneTime).active.map(m => m.type)
+        unitMilestones: window.__amosUnitMilestoneProbe(milestoneTime).active.map(m => m.type),
+        facilityMilestonesAvailable: typeof window.__amosFacilityMilestoneProbe === 'function',
+        facilityMilestones: window.__amosFacilityMilestoneProbe(facilityTime).active.map(m => m.id)
       }), {
         supportTime: supportTarget ? supportTarget.start + .1 : 1e9,
         zoneTime: combatZoneTarget ? combatZoneTarget.start + .1 : 1e9,
         encirclementTime: encirclementTarget ? encirclementTarget.start + .1 : 1e9,
-        milestoneTime: unitMilestoneTarget ? unitMilestoneTarget.time : 1e9
+        milestoneTime: unitMilestoneTarget ? unitMilestoneTarget.time : 1e9,
+        facilityTime: facilityMilestoneTarget ? facilityMilestoneTarget.time : 1e9
       });
       if (!combatProbe.available || !supportTarget || !combatZoneTarget || !encirclementTarget ||
           !combatProbe.support.includes(supportTarget.id) || !combatProbe.zones.includes(combatZoneTarget.id) ||
           !combatProbe.encirclement.includes(encirclementTarget.id) ||
-          !combatProbe.unitMilestonesAvailable || !combatProbe.unitMilestones.includes('suppressed'))
+          !combatProbe.unitMilestonesAvailable || !combatProbe.unitMilestones.includes('suppressed') ||
+          !combatProbe.facilityMilestonesAvailable ||
+          !combatProbe.facilityMilestones.includes(facilityMilestoneTarget?.id))
         failures.push(vp.name + ' combined support/combat chronology probe failed source-time coverage');
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
