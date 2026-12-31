@@ -153,9 +153,18 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     // Capture each completed 4K canvas image as an explicit JPEG frame.
     // FFmpeg assigns exact CFR timestamps; MediaRecorder/WebM timing is bypassed.
     const outroHoldSeconds = Math.min(15, duration * 0.03);
-    activeStoryDuration = Math.max(1, duration - outroHoldSeconds);
+    // The requested duration is the final MP4 duration, including facility cutaways
+    // and the closing hold. Reserve the cutaway time inside the 15-minute budget.
+    const initialStoryDuration = Math.max(1, duration - outroHoldSeconds);
+    const initialGroups = await page.evaluate(active => window.__amosGetPresentationSchedule(active), initialStoryDuration);
+    const reservedEventSeconds = initialGroups.reduce((sum, group) => sum + Number(group.duration || 0), 0);
+    activeStoryDuration = Math.max(1, duration - outroHoldSeconds - reservedEventSeconds);
     sequenceGroups = await page.evaluate(active => window.__amosGetPresentationSchedule(active), activeStoryDuration);
-    presentationDuration = await page.evaluate(active => window.__amosGetPresentationDuration(active), activeStoryDuration) + outroHoldSeconds;
+    const scheduledEventSeconds = sequenceGroups.reduce((sum, group) => sum + Number(group.duration || 0), 0);
+    presentationDuration = activeStoryDuration + scheduledEventSeconds + outroHoldSeconds;
+    if (Math.abs(presentationDuration - duration) > 0.05)
+      throw new Error('Facility event inserts do not fit the requested final runtime: requested ' +
+        duration.toFixed(2) + 's, scheduled ' + presentationDuration.toFixed(2) + 's.');
     const frameCount = Math.max(2, Math.round(presentationDuration * 30));
     console.log('Synchronized facility event groups:', sequenceGroups.length,
       '| added event presentation time:', (presentationDuration - activeStoryDuration).toFixed(2), 'seconds');
