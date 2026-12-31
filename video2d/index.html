@@ -734,6 +734,17 @@ function drawUnitMilestones(tr,time){
   if(layer.labels&&zoom>1.4&&age<.18)label(event.label,x+10/tr.scale,y-10/tr.scale,color,7.5/tr.scale);
  });
 }
+function drawFacilityMilestones(tr,time){
+ (data.facility_milestones||[]).forEach(event=>{
+  const age=time-event.time;if(age<0||age>.48)return;
+  const [x,y]=point({x:event.x,y:event.y},tr),p=age/.48;
+  const color=event.owner_after==='destroyed'?'#aab3ba':event.owner_after==='mil'?'#ff7777':event.owner_after==='contested'?'#e9c56c':'#76c9f2';
+  ctx.save();ctx.globalAlpha=1-p;ctx.strokeStyle=color;ctx.lineWidth=2/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,(8+p*13)/tr.scale,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  if(layer.labels&&zoom>1.25&&age<.16)label(event.label,x+12/tr.scale,y-12/tr.scale,color,7.5/tr.scale);
+ });
+}
 function drawFrame(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
@@ -763,6 +774,7 @@ function drawFrame(){
  drawCombatChronology(tr,time);
  drawSupportActivities(tr,time);
  drawUnitMilestones(tr,time);
+ drawFacilityMilestones(tr,time);
  if(layer.sites)drawDefensiveWorks(tr,time);
  if(layer.sites){
   const defenseLabelIds=new Set(layer.labels&&zoom>=1.35?(data.defenses||[]).filter(d=>time>=d.start&&time<=d.end).map(d=>({d,p:d.points[Math.floor(d.points.length/2)]})).filter(v=>v.p&&Math.hypot(v.p.x-cameraX,v.p.y-cameraY)<250).sort((a,b)=>Math.hypot(a.p.x-cameraX,a.p.y-cameraY)-Math.hypot(b.p.x-cameraX,b.p.y-cameraY)).slice(0,4).map(v=>v.d.id):[]);
@@ -785,8 +797,10 @@ function drawFrame(){
   const facilityLabelBoxes=[];
   (data.facilities||[]).forEach(f=>{
    const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);
-   const owner=st?.control?.owner,ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'};
-   const col=ownerColors[owner]||(st?.status?.includes('失守')||st?.status?.includes('损毁')?'#ef7777':st?.status?.includes('交战')?'#e9c56c':'#72c5ee');
+   const exactWindow=(data.facility_state_windows||[]).find(w=>w.facility_id===f.id&&time>=w.start&&time<=w.end);
+   const owner=exactWindow?.owner??st?.control?.owner,status=String(exactWindow?.status??st?.status??'');
+   const ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'};
+   const col=ownerColors[owner]||(status.includes('失守')||status.includes('损毁')?'#ef7777':status.includes('交战')?'#e9c56c':'#72c5ee');
    const name=String(f.name||''),kind=/机场|空军基地|跑道/.test(name)?'airfield':/弹药库|仓库|补给库/.test(name)?'depot':/工厂|制造厂/.test(name)?'factory':'site';
    // Screen-space marker size stays readable at every camera zoom; position and state remain AMOS-authored.
    ctx.save();
@@ -881,6 +895,7 @@ function draw(){
  __amosDrawPerf.lastMs=elapsed;
  if(__amosDrawPerf.samples.length<5000)__amosDrawPerf.samples.push(elapsed);
 }
+window.__amosFacilityMilestoneProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({total:(data?.facility_milestones||[]).length,active:(data?.facility_milestones||[]).filter(m=>Number(time)>=m.time&&Number(time)<=m.time+.48).map(m=>({id:m.id,type:m.type,facility_id:m.facility_id,source_ref:m.source_ref}))});
 window.__amosUnitMilestoneProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({total:(data?.unit_milestones||[]).length,active:(data?.unit_milestones||[]).filter(m=>Number(time)>=m.time&&Number(time)<=m.time+.42).map(m=>({id:m.id,type:m.type,unit_id:m.unit_id,source_ref:m.source_ref}))});
 window.__amosCombatSupportProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({support:(data?.support_activities||[]).filter(s=>Number(time)>=s.start&&Number(time)<=s.end).map(s=>s.id),zones:(data?.combat_zones||[]).filter(z=>Number(time)>=z.start&&Number(time)<=z.end).map(z=>z.id),encirclement:(data?.encirclement_lines||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id),phases:(data?.combat_phase_labels||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id)});
 window.__amosDefensiveWorksProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({sites:(data?.defense_sites||[]).length,regions:(data?.front_regions||[]).map(r=>({id:r.id,state:timelineStateAt(r.states,Number(time))})),activeObstacles:(data?.obstacles||[]).filter(o=>Number(time)>=o.start&&Number(time)<=o.end).map(o=>o.id),activeTrenches:(data?.trenches||[]).filter(t=>Number(time)>=t.start&&Number(time)<=t.end).map(t=>t.id)});
