@@ -62,22 +62,47 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 6
-      # A 4K render is a production-level check, not a per-commit gate.
-      # Run it only on explicit workflow_dispatch or at the consolidated sample-review milestone.
-      - name: Render 4K campaign sample
-        if: github.event_name == 'workflow_dispatch'
-        run: node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-4k-smoke.mp4 5
-      - name: Upload 4K sample artifact
-        if: github.event_name == 'workflow_dispatch'
+      # Phase 3 visual gate: every PR run renders a real five-second 4K/30fps MP4.
+      # This is a short visual sample, not the 900-second full documentary render.
+      - name: Render five-second 4K campaign sample
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: |
+          node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-phase3-5s-4k.mp4 5
+          mkdir -p /tmp/amos-phase3-sample-frames
+          ffmpeg -hide_banner -loglevel error -ss 0.5 -i /tmp/amos-phase3-5s-4k.mp4 -frames:v 1 /tmp/amos-phase3-sample-frames/frame-0.5s.png
+          ffmpeg -hide_banner -loglevel error -ss 2.5 -i /tmp/amos-phase3-5s-4k.mp4 -frames:v 1 /tmp/amos-phase3-sample-frames/frame-2.5s.png
+          ffmpeg -hide_banner -loglevel error -ss 4.5 -i /tmp/amos-phase3-5s-4k.mp4 -frames:v 1 /tmp/amos-phase3-sample-frames/frame-4.5s.png
+      - name: Verify five-second sample covers the Phase 3 defensive scene
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const p = '/tmp/amos-phase3-5s-4k.mp4.frame-audit.json';
+          const a = JSON.parse(fs.readFileSync(p, 'utf8'));
+          const requiredKinds = ['警戒线', '主防线', '纵深防线', '支撑线'];
+          const observedKinds = Object.keys(a.defense_line_kinds || {});
+          const missingKinds = requiredKinds.filter(kind => !observedKinds.includes(kind));
+          if (a.frames_captured !== 150 || a.frames_total !== 150)
+            throw new Error('Expected 150 captured frames for a five-second 30fps sample: ' + JSON.stringify({captured:a.frames_captured,total:a.frames_total}));
+          if (!(a.defense_line_frames > 0) || !(a.trench_frames > 0) || missingKinds.length)
+            throw new Error('The rendered sample did not visibly cover Phase 3 defensive depth: ' + JSON.stringify({defense_line_frames:a.defense_line_frames,trench_frames:a.trench_frames,observedKinds,missingKinds}));
+          console.log('Phase 3 visual coverage passed:', JSON.stringify({frames:a.frames_captured,defenseLineFrames:a.defense_line_frames,trenchFrames:a.trench_frames,observedKinds}));
+          NODE
+      - name: Upload five-second 4K visual sample and frame audit
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: amos-4k-render-smoke
+          name: amos-phase3-five-second-4k-sample
           path: |
-            /tmp/amos-4k-smoke.mp4
+            /tmp/amos-phase3-5s-4k.mp4
+            /tmp/amos-phase3-5s-4k.mp4.frame-audit.json
+            /tmp/amos-phase3-sample-frames/*.png
             /tmp/amos-2d-desktop.png
             /tmp/amos-2d-mobile.png
             /tmp/amos-2d-local.png
           if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Clean temporary campaign fixture
         if: always()
         run: rm -f video2d/tests/.campaign-smoke.json
