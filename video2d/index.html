@@ -671,13 +671,17 @@ window.__amosEventSequenceContractProbe=()=>{
  const saved={plan:previousPlan,state:eventSequenceState,time:renderTimeOverride,position,cameraX,cameraY,zoom};
  setPresentationTime(presentationSchedule[0].presentationStart+1.2,10);
  const freezeProbe={time:renderTimeOverride,stage:eventSequenceState?eventSequenceStage(eventSequenceState).stage:null};
+ const firstCamera=autoCameraTarget();
+ eventSequenceState.index=1;eventSequenceState.elapsed=0;
+ const secondCamera=autoCameraTarget();
+ eventSequenceState.index=0;eventSequenceState.elapsed=1.2;
  setPresentationTime(presentationSchedule[0].presentationStart+presentationSchedule[0].duration+2,10);
  const resumeProbe={time:renderTimeOverride,cleared:!eventSequenceState};
  eventSequencePlan=saved.plan;eventSequenceState=saved.state;renderTimeOverride=saved.time;position=saved.position;cameraX=saved.cameraX;cameraY=saved.cameraY;zoom=saved.zoom;draw();
  const state={group,index:0,elapsed:0},stages=[];
  for(const elapsed of [0,1.1,3.4,5.7,7.4]){state.elapsed=elapsed;stages.push(eventSequenceStage(state).stage)}
  const breached=facilityBreachEvidence({status:'外围防线被攻破'});
- return {groups:groups.length,count:group.events.length,facilities:group.events.map(x=>x.facility.id),stages,breachGate:breached,interiorDuration:facilityBreachEvidence(group.events[0].event)?2.65:0,presentationDuration:10+presentationSchedule.reduce((n,e)=>n+e.duration,0),presentationStart:presentationSchedule[0]?.presentationStart,freezeProbe,resumeProbe};
+ return {groups:groups.length,count:group.events.length,facilities:group.events.map(x=>x.facility.id),stages,breachGate:breached,interiorDuration:facilityBreachEvidence(group.events[0].event)?2.65:0,presentationDuration:10+presentationSchedule.reduce((n,e)=>n+e.duration,0),presentationStart:presentationSchedule[0]?.presentationStart,freezeProbe,firstCamera,secondCamera,resumeProbe};
 };
 window.__amosStandaloneCutawayBreachProbe=()=>{
  const saved={data,eventSequencePlan,state:eventSequenceState};
@@ -1028,7 +1032,11 @@ function shotAt(time){
 }
 function autoCameraTarget(){
  if(!data)return null;
- const time=Number(renderTimeOverride??data.timeline[position]?.time??1),shot=shotAt(time);
+ const time=Number(renderTimeOverride??data.timeline[position]?.time??1);
+ const sequenceItem=eventSequenceState?eventSequenceStage(eventSequenceState).item:null;
+ const shot=sequenceItem?{kind:'facility',zoom:1.45,focusFacilityId:sequenceItem.facility.id,
+  focusX:Number(sequenceItem.facility.x),focusY:Number(sequenceItem.facility.y),
+  title:sequenceItem.event?.label||sequenceItem.facility.name}:shotAt(time);
  const all=(data.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&!v.st.dead&&!v.st.surrendered&&v.st.visible);
  let x=600,y=400,chosen=all,mode=shot.kind;
  if(shot.focusUnitId){
