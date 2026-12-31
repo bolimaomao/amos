@@ -623,6 +623,7 @@ function drawDefensiveWorks(tr,time){
   (data.defense_sites||[]).forEach(site=>{
    const state=timelineStateAt(site.states,time),owner=state?.owner||'amos',color=factionColor(owner);
    const [x,y]=point(site,tr),r=site.tier.includes('主要')?6.2/tr.scale:4.8/tr.scale;
+   const color=owner==='contested'?'#e9c56c':factionColor(owner);
    ctx.save();ctx.fillStyle='rgba(7,17,24,.94)';ctx.strokeStyle=color;ctx.lineWidth=1.5/tr.scale;
    ctx.beginPath();
    if(['heavy','cp','coast','art','at','flak'].includes(site.kind)){
