@@ -142,13 +142,13 @@ jobs:
           }
           const sourceTimes = active.map(s => s.source_time).filter(Number.isFinite);
           if (sourceTimes.length < 10 || Math.min(...sourceTimes) < 56.35 || Math.max(...sourceTimes) > 65.1 || Math.max(...sourceTimes)-Math.min(...sourceTimes) < 8.4) fail('source time did not cover the converted D+053 to D+063 engagement window (campaign clock D+56.46 to D+65.00): ' + JSON.stringify({min:Math.min(...sourceTimes),max:Math.max(...sourceTimes),span:Math.max(...sourceTimes)-Math.min(...sourceTimes)}));
-          const narrationPath = video.replace(/\\.mp4$/i, '') + '.narration.json';
-          const subtitlePath = video.replace(/\\.mp4$/i, '') + '.srt';
+          const narrationPath = video.replace(/\.mp4$/i, '') + '.narration.json';
+          const subtitlePath = video.replace(/\.mp4$/i, '') + '.srt';
           if (!fs.existsSync(narrationPath) || !fs.existsSync(subtitlePath)) fail('narration manifest or synchronized subtitle sidecar is missing');
           const narration = JSON.parse(fs.readFileSync(narrationPath, 'utf8'));
           const subtitles = fs.readFileSync(subtitlePath, 'utf8');
           const segments = narration.segments || [];
-          const subtitleCues = (subtitles.match(/^\\d+$/gm) || []).length;
+          const subtitleCues = (subtitles.match(/^\d+$/gm) || []).length;
           if (narration.schema_version !== 'amos.narration-timeline.v1' || !segments.length ||
               subtitleCues !== segments.length ||
               segments.some((segment, index) => !segment.source_ref || !segment.text ||
