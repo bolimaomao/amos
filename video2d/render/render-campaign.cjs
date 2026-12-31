@@ -198,6 +198,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       support_activities: {}, combat_zones: {}, encirclement_lines: {}, combat_phases: {},
       unit_milestone_frames: 0, unit_milestones: {},
       facility_milestone_frames: 0, facility_milestones: {},
+      source_map_layer_frames: 0, source_map_layers: {}, terrain_labels: {},
       facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
@@ -213,7 +214,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         defensiveWorks: window.__amosDefensiveWorksProbe(window.__amosCurrentTime()),
         combatSupport: window.__amosCombatSupportProbe(window.__amosCurrentTime()),
         unitMilestones: window.__amosUnitMilestoneProbe(window.__amosCurrentTime()),
-        facilityMilestones: window.__amosFacilityMilestoneProbe(window.__amosCurrentTime())
+        facilityMilestones: window.__amosFacilityMilestoneProbe(window.__amosCurrentTime()),
+        sourceMapLayers: window.__amosSourceMapLayerProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
       let originalSvgUsed = false;
@@ -271,6 +273,10 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       const activeFacilityMilestones = activeScene ? [] : (frameState.facilityMilestones?.active || []);
       if (activeFacilityMilestones.length) frameAudit.facility_milestone_frames++;
       activeFacilityMilestones.forEach(m => { frameAudit.facility_milestones[m.id] = (frameAudit.facility_milestones[m.id] || 0) + 1; });
+      const sourceMapLayers = frameState.sourceMapLayers || { layers: [], labels: [] };
+      if (!activeScene && sourceMapLayers.layers.length) frameAudit.source_map_layer_frames++;
+      sourceMapLayers.layers.forEach(id => { frameAudit.source_map_layers[id] = (frameAudit.source_map_layers[id] || 0) + 1; });
+      sourceMapLayers.labels.forEach(id => { frameAudit.terrain_labels[id] = (frameAudit.terrain_labels[id] || 0) + 1; });
       if (activeObstacles.length) frameAudit.obstacle_frames++;
       if (activeTrenches.length) frameAudit.trench_frames++;
       activeObstacles.forEach(id => { frameAudit.active_obstacles[id] = (frameAudit.active_obstacles[id] || 0) + 1; });
@@ -299,6 +305,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         active_encirclement_lines: combatSupport.encirclement, active_combat_phases: combatSupport.phases,
         active_unit_milestones: activeUnitMilestones.map(m => m.id),
         active_facility_milestones: activeFacilityMilestones.map(m => m.id),
+        active_source_map_layers: activeScene ? [] : sourceMapLayers.layers,
+        active_terrain_labels: activeScene ? [] : sourceMapLayers.labels,
         original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
       });
       frameAudit.frames_captured = frame + 1;
