@@ -4005,16 +4005,28 @@ function exportAMOSDocumentaryData(){
 
 
  const strategicMapLayersOut=[
-  {id:"source-landmass",kind:"landmass",path:"M75 115 L160 75 270 82 360 55 470 85 560 62 660 95 750 75 850 95 950 75 1080 125 1135 210 1100 300 1140 380 1080 465 1100 555 1010 635 930 690 820 710 720 680 620 730 520 690 420 710 330 660 230 640 150 570 105 470 65 370 90 275 55 190Z",fill:"#182630",stroke:"#496071",stroke_width:3,opacity:.28,start:0,end:120,source_ref:"AMOS.drawBase:landmass"},
-  {id:"amos-core-control",kind:"territory",path:"M150 455 Q310 390 470 435 Q600 410 760 440 Q930 420 1060 470 L1040 610 Q920 690 770 680 Q610 710 470 675 Q300 690 190 610Z",fill:"#1e6090",stroke:"#48aaff",stroke_width:2,opacity:.18,start:0,end:120,source_ref:"AMOS.drawBase:amos-core-control"},
+  {id:"source-landmass",kind:"landmass",path:"M75 115 L160 75 270 82 360 55 470 85 560 62 660 95 750 75 850 95 950 75 1080 125 1135 210 1100 300 1140 380 1080 465 1100 555 1010 635 930 690 820 710 720 680 620 730 520 690 420 710 330 660 230 640 150 570 105 470 65 370 90 275 55 190Z",fill:"#182630",stroke:"#496071",stroke_width:3,opacity:.95,start:0,end:120,source_ref:"AMOS.drawBase:landmass"},
+  {id:"amos-core-control",kind:"territory",path:"M150 455 Q310 390 470 435 Q600 410 760 440 Q930 420 1060 470 L1040 610 Q920 690 770 680 Q610 710 470 675 Q300 690 190 610Z",fill:"#1e6090",stroke:"#48aaff",stroke_width:2,opacity:.22,start:0,end:120,source_ref:"AMOS.drawBase:amos-core-control"},
   {id:"mil-expedition-area",kind:"territory",path:"M85 110 Q300 70 500 105 L700 95 930 110 1100 150 L1080 330 Q900 360 780 310 Q600 330 480 285 Q300 320 120 270Z",fill:"#a6373d",stroke:"#ff6268",stroke_width:1.5,opacity:.18,start:8,end:120,source_ref:"AMOS.drawBase:mil-expedition-area"},
   {id:"origin-operational-area",kind:"territory",path:"M900 120 Q1030 100 1120 190 L1100 390 Q1040 450 970 430 L920 330Z",fill:"#7d3d91",stroke:"#c17aff",stroke_width:1.5,opacity:.2,start:8,end:120,source_ref:"AMOS.drawBase:origin-operational-area"},
   {id:"amos-counterattack-area",kind:"territory",path:"M420 530 Q520 490 650 510 Q790 500 900 555 L880 710 Q730 750 600 720 Q470 700 420 630Z",fill:"#48aaff",stroke:"#48aaff",stroke_width:2,opacity:.13,start:90,end:120,source_ref:"AMOS.drawBase:amos-counterattack-area"}
  ].map(layer=>({...layer,start:Number(campaignDayFromLegacy(layer.start).toFixed(3)),end:Number(campaignDayFromLegacy(layer.end).toFixed(3)),authority:"amos_source_presentation"}));
  const strategicTerrainLabelsOut=[
-  [170,390,"北部沿岸防区"],[390,330,"西部外围防区"],[600,350,"中央纵深地带"],[900,360,"东部登陆区域"],
-  [600,120,"北部冰原通道"],[680,600,"狼牙峰方向"],[1010,115,"东部沿岸"],[270,560,"南部核心区"]
- ].map((v,i)=>({id:"terrain-label-"+(i+1),x:v[0],y:v[1],label:v[2],start:1,end:210,source_ref:"AMOS.drawTerrain:label["+i+"]",authority:"amos_source_presentation"}));
+  [170,390,"北部沿岸防区",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [390,330,"西部外围防区",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [600,350,"中央纵深地带",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [900,360,"东部登陆区域",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [600,120,"北部冰原通道",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [680,600,"狼牙峰方向",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [1010,115,"东部沿岸",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [270,560,"南部核心区",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [590,650,"AMOS 核心控制区",15,"#65baff",0,120,"AMOS.drawBase:amos-core-control"],
+  [350,100,"军方远征军主要活动区域",12,"#ff8588",8,120,"AMOS.drawBase:mil-expedition-area"],
+  [1030,390,"Origin 作战区域",12,"#d59aff",8,120,"AMOS.drawBase:origin-operational-area"],
+  [660,705,"AMOS 反攻控制区",12,"#72c7ff",90,120,"AMOS.drawBase:amos-counterattack-area"]
+ ].map((v,i)=>({id:"terrain-label-"+(i+1),x:v[0],y:v[1],label:v[2],font_size:v[3],color:v[4],
+  start:Number(campaignDayFromLegacy(v[5]).toFixed(3)),end:Number(campaignDayFromLegacy(v[6]).toFixed(3)),
+  source_ref:v[7]+":label["+i+"]",authority:"amos_source_presentation"}));
  const unitMilestonesOut=[];
  const addUnitMilestone=(u,type,legacyTime,label,sourceSuffix)=>{
   if(!Number.isFinite(legacyTime)||legacyTime<0||legacyTime>120)return;
