@@ -744,6 +744,25 @@ const os = require('os');
         failures.push(vp.name + ' operation narration stretches too far across the gap to the next recorded operation: ' + storyCheck.maxOperationWindow);
       if (storyCheck.missingFields.some(item => item.missing.length > 0))
         process.stdout.write('INFO: operation records with unavailable narrative fields are left unfilled: ' + JSON.stringify(storyCheck.missingFields) + '\\n');
+      const narrationCheck = await page.evaluate(() => {
+        const segments = window.__amosGetNarrationTimeline();
+        const invalid = segments.filter((segment, index) => !segment.id || !segment.text ||
+          !segment.source_ref || !(segment.source_end > segment.source_start) ||
+          (index > 0 && segment.source_start < segments[index - 1].source_end - 0.0001));
+        return {
+          count: segments.length,
+          chapterSegments: segments.filter(segment => segment.kind === 'chapter').length,
+          operationSegments: segments.filter(segment => segment.kind === 'operation').length,
+          first: segments[0]?.source_start ?? null,
+          last: segments[segments.length - 1]?.source_end ?? null,
+          invalid: invalid.map(segment => segment.id)
+        };
+      });
+      if (narrationCheck.count < operationCount * 4 ||
+          narrationCheck.chapterSegments < 1 ||
+          narrationCheck.operationSegments < operationCount * 4 ||
+          narrationCheck.invalid.length)
+        failures.push(vp.name + ' source-backed narration timeline is incomplete or invalid: ' + JSON.stringify(narrationCheck));
       const captionLayout = await page.evaluate(() => {
         const longStory = {
           kind: 'operation', phase: '战役阶段', title: '字幕布局压力测试',
