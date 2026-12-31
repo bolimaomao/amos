@@ -681,8 +681,17 @@ window.__amosFacilityPlanContractProbe=()=>{
  const middle=eventSequenceStage(state).sourceTime;
  state.elapsed=eventSequenceTotal({events:group.events});
  const end=eventSequenceStage(state).sourceTime;
+ const saved={plan:eventSequencePlan,state:eventSequenceState};
+ eventSequencePlan=groups;eventSequenceState={group,index:0,elapsed:0};
+ const approachPhase=facilityCutawayAt(53,true)?.phase||null;
+ eventSequenceState.elapsed=1.1;
+ const exteriorPhase=facilityCutawayAt(53,true)?.phase||null;
+ eventSequenceState.elapsed=3.4;
+ const interiorPhase=facilityCutawayAt(53,true)?.phase||null;
+ eventSequencePlan=saved.plan;eventSequenceState=saved.state;
  return {groups:groups.length,count:group.events.length,source:group.events[0].source,
-  start,assault,middle,end,breach:facilityBreachEvidence(group.events[0].event),sourceRef:group.events[0].event.source_ref};
+  start,assault,middle,end,approachPhase,exteriorPhase,interiorPhase,
+  breach:facilityBreachEvidence(group.events[0].event),sourceRef:group.events[0].event.source_ref};
 };
 window.__amosEventSequenceContractProbe=()=>{
  const synthetic={facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100},{id:'airbase',name:'北部机场',x:300,y:200}],
