@@ -4054,7 +4054,7 @@ function exportAMOSDocumentaryData(){
   source_ref:"AMOS.obstacles["+i+"]"
  }));
  const trenchesOut=trenches.map((a,i)=>({
-  id:"trench-"+String(i+1).padStart(3,"0"),x:a[0],y:a[1],width:a[2],height:a[3],
+  id:"trench-"+String(i+1).padStart(3,"0"),x:a[0],y:a[1],width:a[2],height:a[3],type:"交通壕",
   start:1,end:Number(campaignDayFromLegacy(i<4?22:210).toFixed(3)),
   source_ref:"AMOS.trenches["+i+"]"
  }));
