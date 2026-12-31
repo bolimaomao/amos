@@ -14,7 +14,8 @@
     "source_ref",
     "units",
     "routes",
-    "structures"
+    "structures",
+    "effects"
   ],
   "properties": {
     "schema_version": {
@@ -170,6 +171,58 @@
           },
           "y": {
             "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "label",
+          "source_legacy_time",
+          "campaign_time",
+          "age_source_time",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "source_legacy_time": {
+            "type": "number"
+          },
+          "campaign_time": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 210
+          },
+          "age_source_time": {
+            "type": "number",
+            "minimum": 0
           },
           "authority": {
             "const": "amos_source_presentation"
