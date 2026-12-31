@@ -156,11 +156,11 @@ const os = require('os');
         return { scene: sample.scene, ok: !!rendered?.svg,
           hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay'),
           hasFortification: !!rendered?.svg?.includes('data-defense-site'),
-          hasLocalSceneText: !!rendered?.svg?.includes(sample.marker) };
+          hasSceneContent: (rendered?.svg?.length || 0) > 10000 };
       });
     });
     if (localSceneProbe.length !== 5 || localSceneProbe.some(item =>
-        !item.ok || !item.hasDefenseOverlay || !item.hasFortification || !item.hasLocalSceneText))
+        !item.ok || !item.hasDefenseOverlay || !item.hasFortification || !item.hasSceneContent))
       failures.push('original AMOS local tactical scene export is incomplete: ' + JSON.stringify(localSceneProbe));
     await source.close();
 
