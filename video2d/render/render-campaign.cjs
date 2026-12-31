@@ -193,7 +193,10 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       operational_asset_frames: 0, operational_assets: {},
       aftermath_frames: 0, aftermath_states: {}, damage_events: {},
       defense_site_count: 0, front_region_count: 0, obstacle_frames: 0, trench_frames: 0,
-      active_obstacles: {}, active_trenches: {}, facilities: {}, samples: [] };
+      active_obstacles: {}, active_trenches: {},
+      support_frames: 0, combat_zone_frames: 0, encirclement_frames: 0,
+      support_activities: {}, combat_zones: {}, encirclement_lines: {}, combat_phases: {},
+      facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
       const presentationTime = filmProgress * presentationDuration;
@@ -205,7 +208,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         campaignTime: window.__amosCurrentTime(),
         operationalAssets: window.__amosOperationalAssetProbe(window.__amosCurrentTime()),
         aftermath: window.__amosAftermathProbe(window.__amosCurrentTime()),
-        defensiveWorks: window.__amosDefensiveWorksProbe(window.__amosCurrentTime())
+        defensiveWorks: window.__amosDefensiveWorksProbe(window.__amosCurrentTime()),
+        combatSupport: window.__amosCombatSupportProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
       let originalSvgUsed = false;
@@ -249,6 +253,14 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       frameAudit.front_region_count = defensiveWorks.regions?.length || frameAudit.front_region_count;
       const activeObstacles = activeScene ? [] : (defensiveWorks.activeObstacles || []);
       const activeTrenches = activeScene ? [] : (defensiveWorks.activeTrenches || []);
+      const combatSupport = activeScene ? { support: [], zones: [], encirclement: [], phases: [] } : (frameState.combatSupport || { support: [], zones: [], encirclement: [], phases: [] });
+      if (combatSupport.support.length) frameAudit.support_frames++;
+      if (combatSupport.zones.length) frameAudit.combat_zone_frames++;
+      if (combatSupport.encirclement.length) frameAudit.encirclement_frames++;
+      combatSupport.support.forEach(id => { frameAudit.support_activities[id] = (frameAudit.support_activities[id] || 0) + 1; });
+      combatSupport.zones.forEach(id => { frameAudit.combat_zones[id] = (frameAudit.combat_zones[id] || 0) + 1; });
+      combatSupport.encirclement.forEach(id => { frameAudit.encirclement_lines[id] = (frameAudit.encirclement_lines[id] || 0) + 1; });
+      combatSupport.phases.forEach(id => { frameAudit.combat_phases[id] = (frameAudit.combat_phases[id] || 0) + 1; });
       if (activeObstacles.length) frameAudit.obstacle_frames++;
       if (activeTrenches.length) frameAudit.trench_frames++;
       activeObstacles.forEach(id => { frameAudit.active_obstacles[id] = (frameAudit.active_obstacles[id] || 0) + 1; });
@@ -273,6 +285,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         active_operational_assets: activeAssets.map(asset => asset.id),
         active_aftermath_states: activeAftermath.states, active_damage_events: activeAftermath.damage,
         active_obstacles: activeObstacles, active_trenches: activeTrenches,
+        active_support_activities: combatSupport.support, active_combat_zones: combatSupport.zones,
+        active_encirclement_lines: combatSupport.encirclement, active_combat_phases: combatSupport.phases,
         original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
       });
       frameAudit.frames_captured = frame + 1;
