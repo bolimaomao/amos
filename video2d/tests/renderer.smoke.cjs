@@ -176,8 +176,18 @@ const http = require('http');
       if (eventSequence.groups !== 1 || eventSequence.count !== 2 ||
           eventSequence.facilities.join(',') !== 'ammo,airbase' ||
           eventSequence.stages.join(',') !== 'approach,exterior,status,done,done' ||
-          eventSequence.breachGate !== true || eventSequence.interiorDuration !== 0)
+          eventSequence.breachGate !== true || eventSequence.interiorDuration !== 0 ||
+          Math.abs(eventSequence.presentationDuration - 15.7) > 0.001 ||
+          !Number.isFinite(eventSequence.presentationStart))
         failures.push(vp.name + ' synchronized multi-facility event sequence contract failed: ' + JSON.stringify(eventSequence));
+      const presentationApi = await page.evaluate(() => ({
+        duration: window.__amosGetPresentationDuration(10),
+        schedule: window.__amosGetPresentationSchedule(10)
+      }));
+      if (!Number.isFinite(presentationApi.duration) || presentationApi.duration < 10 ||
+          !Array.isArray(presentationApi.schedule) ||
+          presentationApi.schedule.some((group, index, all) => index && group.presentationStart < all[index - 1].presentationStart))
+        failures.push(vp.name + ' documentary presentation-time API returned an invalid event schedule: ' + JSON.stringify(presentationApi));
       const realEventGroups = await page.evaluate(() => window.__amosEventSequencePlanProbe());
       if (!Array.isArray(realEventGroups) || realEventGroups.some(group => group.count < 2 ||
           new Set(group.facilities.map(f => f.id)).size !== group.count))
