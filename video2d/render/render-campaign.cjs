@@ -192,7 +192,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     let localSceneActive = false;
     const frameAudit = { schema_version: 'amos.frame-audit.v1', fps: 30, frames_total: frameCount,
       sample_facility: sampleFacility || null,
-      frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0,
+      frames_captured: 0, local_scene_frames: 0, native_local_scene_frames: 0,
+      local_tactical_unit_frames: 0, local_tactical_units: 0,
       operational_asset_frames: 0, operational_assets: {},
       aftermath_frames: 0, aftermath_states: {}, damage_events: {},
       defense_site_count: 0, front_region_count: 0, obstacle_frames: 0, trench_frames: 0,
@@ -222,17 +223,18 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       }));
       const activeScene = frameState.activeScene;
       let originalSvgUsed = false;
+      let nativeLocalSceneUsed = false;
+      let localTacticalUnitCount = 0;
       if (activeScene) {
         const localPhase = activeScene.scene === 'generic' ? 'exterior' : activeScene.phase === 'interior' || (activeScene.phase === 'status' && activeScene.breach) ? 'interior' : 'exterior';
         const sourceScene = await tacticalPage.evaluate(args =>
           window.__amosRenderLocalTacticalScene({ ...args, phase: args.localPhase }),
           { scene: activeScene.scene, facilityId: activeScene.facilityId, localPhase,
             time: activeScene.time, breach: activeScene.breach });
-        if (!sourceScene?.svg) throw new Error('Original AMOS local tactical scene could not be rendered: ' + activeScene.scene);
-        const accepted = await page.evaluate(payload =>
-          window.__amosSetLocalTacticalSvg(payload),
-          { svg: sourceScene.svg, scene: sourceScene.scene, facilityId: activeScene.facilityId, phase: sourceScene.phase });
-        if (!accepted) throw new Error('Documentary workbench rejected the original AMOS tactical scene: ' + activeScene.scene);
+        if (!sourceScene?.model) throw new Error('AMOS local tactical data model could not be exported: ' + activeScene.scene);
+        localTacticalUnitCount = Array.isArray(sourceScene.model.units) ? sourceScene.model.units.length : 0;
+        const accepted = await page.evaluate(model => window.__amosSetLocalTacticalModel(model), sourceScene.model);
+        if (!accepted) throw new Error('Documentary workbench rejected the structured AMOS tactical model: ' + activeScene.scene);
         const facilityKey = String(activeScene.facilityId || activeScene.scene);
         const facilityAudit = frameAudit.facilities[facilityKey] || (frameAudit.facilities[facilityKey] = {
           scene: activeScene.scene, facility_id: activeScene.facilityId || null, frames: 0, phases: {},
@@ -240,16 +242,20 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
           source_authority: activeScene.sourceAuthority || null, source_ref: activeScene.sourceRef || null
         });
         facilityAudit.frames++;
+        facilityAudit.tactical_units_total = (facilityAudit.tactical_units_total || 0) + localTacticalUnitCount;
+        facilityAudit.tactical_units_max = Math.max(facilityAudit.tactical_units_max || 0, localTacticalUnitCount);
         facilityAudit.phases[String(activeScene.phase || localPhase)] =
           (facilityAudit.phases[String(activeScene.phase || localPhase)] || 0) + 1;
         facilityAudit.first_source_time = Math.min(facilityAudit.first_source_time, Number(activeScene.time));
         facilityAudit.last_source_time = Math.max(facilityAudit.last_source_time, Number(activeScene.time));
         frameAudit.local_scene_frames++;
-        frameAudit.original_svg_frames++;
-        originalSvgUsed = true;
+        frameAudit.native_local_scene_frames++;
+        if (localTacticalUnitCount > 0) frameAudit.local_tactical_unit_frames++;
+        frameAudit.local_tactical_units += localTacticalUnitCount;
+        nativeLocalSceneUsed = true;
         localSceneActive = true;
       } else if (localSceneActive) {
-        await page.evaluate(() => window.__amosClearLocalTacticalSvg());
+        await page.evaluate(() => window.__amosClearLocalTacticalModel());
         localSceneActive = false;
       }
       await waitForPaint();
@@ -310,7 +316,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         active_facility_milestones: activeFacilityMilestones.map(m => m.id),
         active_source_map_layers: activeScene ? [] : sourceMapLayers.layers,
         active_terrain_labels: activeScene ? [] : sourceMapLayers.labels,
-        original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
+        original_svg: originalSvgUsed, native_local_scene: nativeLocalSceneUsed,
+        local_tactical_unit_count: localTacticalUnitCount,
+        fallback: !!activeScene && !nativeLocalSceneUsed
       });
       frameAudit.frames_captured = frame + 1;
       if ((frame + 1) % 60 === 0 || frame === frameCount - 1)
@@ -320,8 +328,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     frameAudit.local_scene_facility_count = Object.keys(frameAudit.facilities).length;
     const frameAuditPath = outputPath + '.frame-audit.json';
     fs.writeFileSync(frameAuditPath, JSON.stringify(frameAudit, null, 2));
-    console.log('Frame audit written:', frameAuditPath, '| original source SVG frames:',
-      frameAudit.original_svg_frames, '| facilities:', frameAudit.local_scene_facility_count);
+    console.log('Frame audit written:', frameAuditPath, '| native documentary local-scene frames:',
+      frameAudit.native_local_scene_frames, '| tactical unit frames:', frameAudit.local_tactical_unit_frames,
+      '| facilities:', frameAudit.local_scene_facility_count);
     await new Promise((resolve, reject) => {
       frameStream.once('error', reject);
       frameStream.end(resolve);
