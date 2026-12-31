@@ -4113,7 +4113,8 @@ function exportAMOSDocumentaryData(){
   if(!(end>start)||path.length<2||path.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))
    throw new Error("联合火力活动轨迹无效："+id);
   supportActivitiesOut.push({id,name,kind,faction,start,end,path,
-   period_days:periodDays,phase_offset:phaseOffset,trigger_threshold:triggerThreshold,
+   period_days:periodDays==null?null:Number((campaignDayFromLegacy(legacyStart+periodDays)-campaignDayFromLegacy(legacyStart)).toFixed(6)),
+  phase_offset:phaseOffset,trigger_threshold:triggerThreshold,
    authority:"amos_source_presentation",source_ref:sourceRef});
  };
  [
