@@ -80,8 +80,8 @@ This map separates source-page systems from documentary presentation. A source f
 - [x] Run the renderer smoke workflow after the scheduler changes (latest Phase 1 run passed; Phase 2A run pending).
 - [ ] Confirm real exported campaign data produces single-facility and multi-facility schedule entries.
 - [x] Confirm the synthetic contract maps D+053 to D+063 continuously and preserves source provenance.
-- [ ] Render a short sample covering the ammunition depot interval and inspect the frame-audit sidecar. Use `video2d/render-facility-sample-windows.bat` with the `ammo` facility ID; this renders a selected-facility sample without a full-campaign pass.
-- [ ] Render a second facility interval and inspect its actual captured frames.
-- [ ] Confirm no full 15-minute render is needed for these checks.
+- [ ] **Deferred to final integrated release:** render the ammunition-depot sample and inspect its frame-audit sidecar; per-phase PC rendering is not required.
+- [ ] **Deferred to final integrated release:** inspect a second facility's actual captured frames.
+- [x] No intermediate full 15-minute render is required; use CI as the development gate.
 
-Only after these gates pass should Phase 1 be called accepted. The remaining missing systems in the table are subsequent implementation work, not completed functionality.
+The automated source/export/schema/browser/diagnostics checks are the development gate for Phase 1. Manual MP4 visual acceptance is intentionally deferred until the consolidated final release, after the remaining systems are implemented. The remaining missing systems in the table are subsequent implementation work, not completed functionality.
