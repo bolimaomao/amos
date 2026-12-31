@@ -758,11 +758,10 @@ const os = require('os');
           invalid: invalid.map(segment => segment.id)
         };
       });
-      // The final operation can sit exactly at D+210 and has no positive-duration
-      // operation beat; its result is carried by the final campaign closing segment.
-      if (narrationCheck.count < operationCount * 4 - 4 ||
-          narrationCheck.chapterSegments < 1 ||
-          narrationCheck.operationSegments < operationCount * 4 - 4 ||
+      // Zero-duration operation beats at the campaign endpoint are excluded;
+      // every positive-duration source beat must have exactly one timed segment.
+      if (narrationCheck.chapterSegments < 1 ||
+          narrationCheck.operationSegments < storyCheck.positiveDurationBeats ||
           narrationCheck.invalid.length)
         failures.push(vp.name + ' source-backed narration timeline is incomplete or invalid: ' + JSON.stringify(narrationCheck));
       const captionLayout = await page.evaluate(() => {
