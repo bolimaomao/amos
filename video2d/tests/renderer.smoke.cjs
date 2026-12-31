@@ -306,7 +306,7 @@ const os = require('os');
       const scenes = samples.map(sample => {
         const rendered = window.__amosRenderLocalTacticalScene(sample);
         const model = rendered?.model;
-        return { scene: sample.scene, ok: !!model && model.schema_version === 'amos.local-tactical-presentation.v1',
+        return { scene: sample.scene, model, ok: !!model && model.schema_version === 'amos.local-tactical-presentation.v1',
           authority: model?.authority, hasFortification: Array.isArray(model?.structures),
           hasSceneContent: !!model && (model.units.length + model.routes.length + model.structures.length > 0),
           unitCount: model?.units?.length || 0, routeCount: model?.routes?.length || 0,
@@ -318,6 +318,13 @@ const os = require('os');
     });
     const localSceneProbe = localSceneData.scenes;
     const localSceneModelFixture = localSceneData.fixture;
+    const localTacticalSchema = JSON.parse(fs.readFileSync(path.resolve('video2d/local-tactical-presentation.schema.json'), 'utf8'));
+    const validateLocalTactical = new Ajv2020({ allErrors: true, strict: false }).compile(localTacticalSchema);
+    const invalidLocalModels = localSceneProbe.filter(item => !validateLocalTactical(item.model));
+    if (invalidLocalModels.length || !validateLocalTactical(localSceneModelFixture))
+      failures.push('local tactical presentation model failed its schema contract: ' + JSON.stringify({
+        invalid: invalidLocalModels.map(item => ({ scene: item.scene, errors: validateLocalTactical.errors }))
+      }));
     if (localSceneProbe.length !== 18 || localSceneProbe.some(item =>
         !item.ok || item.authority !== 'amos_source_presentation' || !item.hasFortification ||
         !item.hasSceneContent || !item.sourcedUnits) ||
