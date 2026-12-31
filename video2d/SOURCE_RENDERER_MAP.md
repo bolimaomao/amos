@@ -77,6 +77,16 @@ This map separates source-page systems from documentary presentation. A source f
 
 **Authority boundary:** all new records are tagged `amos_source_presentation`. They reproduce the original HTML's combined-support and combat visualization schedule. They are not upgraded into authoritative weapon launches, hit confirmations, damage, or new casualty outcomes.
 
+## Phase 4 implementation completed in code
+
+1. Unit keyframes now preserve hidden/landing state, movement phase, formation ID and planned arrival in addition to status, combat/moving/suppressed/dead/surrendered/escaped, strength and personnel loss.
+2. The exporter emits exact `unit_milestones[]` for movement start/end, combat start/end, suppression start/end, retreat start, isolation and terminal destroyed/surrendered/escaped outcomes.
+3. Terminal outcomes are derived from the original deterministic unit-state logic, including ammunition-depot and shipyard terminal states and Wolf Fang surrender/escape/encirclement branches; they are not inferred from generic visual cues.
+4. The Canvas renderer shows a short source-position pulse at the exact milestone time. The frame audit records active milestone IDs on strategic frames.
+5. Playwright smoke coverage checks milestone density/types, state-field completeness, source authority and an exact suppression-time probe.
+
+**Authority boundary:** these milestones use `amos_simulation_state` and source unit references. They represent the deterministic state machine, not independent shot-by-shot hit telemetry.
+
 ## Important interpretation rules
 
 - `facility.campaign` is an explicit source-page campaign plan. It is not a newly simulated result and must not be re-labelled as a casualty or weapon-impact event.
