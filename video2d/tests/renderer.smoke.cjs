@@ -43,7 +43,9 @@ const os = require('os');
       !renderSource.includes('source_ref:') ||
       !renderSource.includes('fallback: !!activeScene') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
-      !renderSource.includes('__amosSetFacilitySample'))
+      !renderSource.includes('__amosSetFacilitySample') ||
+      !renderSource.includes('operationalAssets: window.__amosOperationalAssetProbe') ||
+      !renderSource.includes('active_operational_assets:'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -92,6 +94,9 @@ const os = require('os');
   const visualCueLayer = frameSource.indexOf('drawSourceVisualCues(tr,time)');
   const battleEventLayer = frameSource.indexOf('drawBattleEventMarkers(tr,time)');
   const worldEventLayer = frameSource.indexOf('drawWorldEventMarkers(tr,time)');
+  if (!frameSource.includes('drawOperationalAssets(tr,time)') ||
+      !workbenchHtml.includes('window.__amosOperationalAssetProbe='))
+    failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
     failures.push('authoritative event markers must render above atmospheric and visual-cue effects');
@@ -140,6 +145,14 @@ const os = require('os');
     if (!Array.isArray(campaign.visual_cues) || campaign.visual_cues.length < 5 ||
         campaign.visual_cues.some(c => c.authority !== 'amos_presentation_only' || !Number.isFinite(c.x) || !Number.isFinite(c.y)))
       failures.push('source-backed visual cue export missing or malformed');
+    const assets = campaign.operational_assets || [];
+    const assetKinds = new Set(assets.map(a => a.kind));
+    if (assets.length < 20 ||
+        !['landing_craft','fighter','bomber','destroyer','rail_artillery','returning_vessel'].every(k => assetKinds.has(k)) ||
+        assets.some(a => a.authority !== 'amos_source_presentation' || !a.source_ref ||
+          !Number.isFinite(a.start) || !Number.isFinite(a.end) || a.end <= a.start ||
+          !Array.isArray(a.path) || a.path.length < 2 || a.path.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))))
+      failures.push('source-backed operational asset timelines missing or malformed');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
     const operations = campaign.events.filter(e => e.type === 'operation').sort((a, b) => a.time - b.time);
@@ -200,6 +213,13 @@ const os = require('os');
         clear: typeof window.__amosClearLocalTacticalSvg === 'function',
         active: typeof window.__amosGetActiveFacilityScene === 'function'
       }));
+      const assetProbe = await page.evaluate(() => ({
+        available: typeof window.__amosOperationalAssetProbe === 'function',
+        activeAtCampaignStart: window.__amosOperationalAssetProbe(1e9).length,
+        probeCount: window.__amosOperationalAssetProbe().length
+      }));
+      if (!assetProbe.available || assetProbe.activeAtCampaignStart !== 0)
+        failures.push(vp.name + ' operational asset probe is missing or returns assets outside their source time windows');
       if (!localSceneBridge.set || !localSceneBridge.clear || !localSceneBridge.active)
         failures.push(vp.name + ' original AMOS local tactical scene bridge is not connected: ' + JSON.stringify(localSceneBridge));
       const localSceneAccepted = await page.evaluate(svg =>
