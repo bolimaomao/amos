@@ -44,6 +44,9 @@ const os = require('os');
       !renderSource.includes('presentationDuration * 30') ||
       !renderSource.includes('amos.frame-audit.v1') ||
       !renderSource.includes('native_local_scene_frames') ||
+      !renderSource.includes('local_tactical_geometry_frames') ||
+      !renderSource.includes('local_tactical_primitives') ||
+      !renderSource.includes('geometry_primitives_total') ||
       !renderSource.includes('frameAudit.samples.push') ||
       !renderSource.includes('source_time:') ||
       !renderSource.includes('source_authority:') ||
