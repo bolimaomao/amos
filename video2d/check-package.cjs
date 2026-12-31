@@ -18,6 +18,7 @@ const required = [
   'video2d/SIMULATION_RENDERER_GAP_AUDIT.md',
   'video2d/story-outline.md',
   'video2d/campaign.schema.json',
+  'video2d/local-tactical-presentation.schema.json',
   'video2d/check-package.cjs',
   'video2d/assets/antarctic-terrain-sample.svg',
   'video2d/render/render-campaign.cjs',
