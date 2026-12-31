@@ -15,7 +15,7 @@ This map separates source-page systems from documentary presentation. A source f
 | Strategic unit movement | `units`, `unitMovementTiming`, `unitState` | `units[].movement`, `units[].states[]`, `routes` | Strategic unit interpolation and movement traces | Largely connected for exported coordinates and keyframes |
 | Unit combat | `unitState`, `unitCombatPower`, `unitSuppressionWindow`, `drawCombat` | Sampled combat flags and `battle_events` transition markers | Unit status and battle-event markers | Partial; full source combat exchange/rendering chronology is not exported |
 | Casualties / surrender / escape / suppression | `unitPersonnelLoss`, `unitState`, source loss/status drawing | `personnel_loss`, state flags, six transition event types | Unit state display and event markers | Partial; source loss display and full event-level detail remain incomplete |
-| Strategic defensive works | `defenses`, `defenseSiteTier`, `defenseSiteControl`, `regionOwnership`, `drawFrontControl`, `drawDefenses`, `drawObstacles` | `defenses[]` currently exports line geometry and active time | Strategic defense polylines | Partial; site records, tiers, control, obstacles and front ownership are not a complete exported model |
+| Strategic defensive works | `defenses`, `defenseSites`, `defenseSiteTier`, `defenseSiteControl`, `regionOwnership`, `drawFrontControl`, `drawDefenses`, `drawObstacles`, `trenches` | `defenses[]`, `defense_sites[]`, `front_regions[]`, `obstacles[]`, `trenches[]` | Defense lines, tiered site glyphs, regional ownership rings, obstacle belts and zoomed trench geometry | Phase 2C connected for all source defensive sites and their sampled ownership, region control counts, obstacle windows and trench windows; the original source geometry/time windows remain authoritative |
 | Facility state / ownership | `facilities`, `facilityCampaign`, `facilityState`, `facilityControl` | `facilities[].campaign`, `facilities[].states[]`, `world_events` | Facility markers, state labels, cutaway scheduler | Partial; campaign contact/assault/finish now drives the local-scene schedule |
 | Local facility battles | Scene-specific tactical state, `enterScene`, `drawSceneFortifications`, scene draw functions, `__amosRenderLocalTacticalScene` | Facility campaign windows plus source-page SVG bridge | Per-frame source SVG cutaway | Phase 1 connected: single-facility windows included; source campaign time advances from contact to finish; source SVG provenance is audited |
 | Firefights / bombardment / local impacts | `drawCombat`, `drawCombinedSupport`, scene-local fire-effect schedules | Limited `visual_cues` tagged `amos_presentation_only`; no complete authoritative fire-event stream | Visual cue and combat-atmosphere layers | Partial / missing; presentation cues are not authoritative weapon-impact or damage telemetry |
@@ -56,6 +56,16 @@ This map separates source-page systems from documentary presentation. A source f
 5. Playwright smoke coverage verifies the exported event/state counts and probes a burning interval plus the persistent ammunition-depot explosion at their source times.
 
 **Authority boundary:** these are faithful exports of the source HTML's damage/aftermath presentation schedules. They do not create new damage calculations, casualties, fire spread or facility-control changes.
+
+## Phase 2C implementation completed in code
+
+1. The exporter now includes every source `defenseSites[]` record with its original name, kind, tier (`defenseSiteTier`), region assignment and sampled owner/control timeline (`defenseSiteControl`).
+2. It exports every map region with source center, site count and per-sample ownership counts/dominant/mixed state from `regionOwnership`.
+3. It exports all source obstacle belts/minefields and trench rectangles with the original visibility windows (the first six obstacle items disappear after legacy D+070; the first four trench items disappear after legacy D+022).
+4. The Canvas renderer displays regional control rings, tiered site markers, obstacle belts and zoomed trench geometry. The frame audit records defensive-site/region counts and active obstacle/trench IDs on strategic frames.
+5. Playwright smoke tests validate source record counts, ownership values, region coverage and a source-time obstacle probe.
+
+**Authority boundary:** site ownership is sampled from the original `defenseSiteControl` function. Obstacles/trenches are source geometry and visibility windows. No new defensive line, capture event or tactical outcome is invented.
 
 ## Important interpretation rules
 
