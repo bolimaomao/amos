@@ -180,6 +180,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     const waitForPaint = () => page.evaluate(() => new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
     let localSceneActive = false;
+    const frameAudit = { schema_version: 'amos.frame-audit.v1', fps: 30, frames_total: frameCount,
+      frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0, facilities: {} };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
       const presentationTime = filmProgress * presentationDuration;
@@ -198,6 +200,19 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
           window.__amosSetLocalTacticalSvg(payload),
           { svg: sourceScene.svg, scene: sourceScene.scene, facilityId: activeScene.facilityId, phase: sourceScene.phase });
         if (!accepted) throw new Error('Documentary workbench rejected the original AMOS tactical scene: ' + activeScene.scene);
+        const facilityKey = String(activeScene.facilityId || activeScene.scene);
+        const facilityAudit = frameAudit.facilities[facilityKey] || (frameAudit.facilities[facilityKey] = {
+          scene: activeScene.scene, facility_id: activeScene.facilityId || null, frames: 0, phases: {},
+          first_source_time: Number(activeScene.time), last_source_time: Number(activeScene.time),
+          source_authority: activeScene.sourceAuthority || null, source_ref: activeScene.sourceRef || null
+        });
+        facilityAudit.frames++;
+        facilityAudit.phases[String(activeScene.phase || localPhase)] =
+          (facilityAudit.phases[String(activeScene.phase || localPhase)] || 0) + 1;
+        facilityAudit.first_source_time = Math.min(facilityAudit.first_source_time, Number(activeScene.time));
+        facilityAudit.last_source_time = Math.max(facilityAudit.last_source_time, Number(activeScene.time));
+        frameAudit.local_scene_frames++;
+        frameAudit.original_svg_frames++;
         localSceneActive = true;
       } else if (localSceneActive) {
         await page.evaluate(() => window.__amosClearLocalTacticalSvg());
@@ -206,9 +221,16 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       await waitForPaint();
       const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
       if (!frameStream.write(jpeg)) await waitForDrain();
+      frameAudit.frames_captured = frame + 1;
       if ((frame + 1) % 60 === 0 || frame === frameCount - 1)
         console.log('Captured image frames:', frame + 1, '/', frameCount);
     }
+    frameAudit.strategic_frames = frameAudit.frames_captured - frameAudit.local_scene_frames;
+    frameAudit.local_scene_facility_count = Object.keys(frameAudit.facilities).length;
+    const frameAuditPath = outputPath + '.frame-audit.json';
+    fs.writeFileSync(frameAuditPath, JSON.stringify(frameAudit, null, 2));
+    console.log('Frame audit written:', frameAuditPath, '| original source SVG frames:',
+      frameAudit.original_svg_frames, '| facilities:', frameAudit.local_scene_facility_count);
     await new Promise((resolve, reject) => {
       frameStream.once('error', reject);
       frameStream.end(resolve);
