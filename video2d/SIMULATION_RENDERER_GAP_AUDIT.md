@@ -98,25 +98,25 @@ Thus CI success is a useful integration check, not a complete visual-parity acce
 
 ### P0 — must be solved before another full-length render
 
-1. <status> **Completed (audit baseline):** build a source-to-renderer event coverage inventory for every original HTML layer and scene system. See `SOURCE_RENDERER_MAP.md` and this gap audit.
-2. <status> **Completed first pass:** drive local facility scenes from their own source-page battle intervals and facility campaign timing, not only from sampled facility status/control changes. The scheduler now uses contact/assault/finish intervals.
-3. <status> **Partially completed:** preserve continuous local-scene source-time sampling through attack/defence phases. The time mapping is connected, but scene-specific timed content still needs coverage validation.
-4. <status> **Completed:** add a render-frame audit for active source scene, facility ID, phase, source time, source authority/reference and SVG/fallback status.
-5. <status> **Not yet visually accepted:** render and inspect short MP4 samples for the ammunition depot and at least one other facility, verifying defenders, attack groups, movement and local effects. CI smoke is not a substitute for this visual gate.
+1. **Completed (audit baseline):** build a source-to-renderer event coverage inventory for every original HTML layer and scene system. See `SOURCE_RENDERER_MAP.md` and this gap audit.
+2. **Completed first pass:** drive local facility scenes from their own source-page battle intervals and facility campaign timing, not only from sampled facility status/control changes. The scheduler now uses contact/assault/finish intervals.
+3. **Partially completed:** preserve continuous local-scene source-time sampling through attack/defence phases. The time mapping is connected, but scene-specific timed content still needs coverage validation.
+4. **Completed:** add a render-frame audit for active source scene, facility ID, phase, source time, source authority/reference and SVG/fallback status.
+5. **Not yet visually accepted:** render and inspect short MP4 samples for the ammunition depot and at least one other facility, verifying defenders, attack groups, movement and local effects. CI smoke is not a substitute for this visual gate.
 
 ### P1 — restore missing strategic systems
 
-6. <status> **Completed first pass:** export/render landing fleet and fleet-return trajectories (3 transport groups, 9 landing craft, 3 return vessels).
-7. <status> **Completed first pass / partial authority:** export/render 36 combined-support activities and 25 operational-asset trajectories; these remain source presentation paths, not independent telemetry.
-8. <status> **Partially completed:** export/render persistent damage and aftermath (4 damage markers, 13 timed burning/smoldering states); the source event stream is not exhaustive.
-9. <status> **Completed first pass:** export/render all source defensive sites, eight front regions, 21 obstacle/minefield belts and 35 trench rectangles.
-10. <status> **In progress / partial:** preserve strategic combat chronology with seven combat zones, six encirclement segments and five phase labels; a complete authoritative exchange/weapon-hit stream is still absent.
+6. **Completed first pass:** export/render landing fleet and fleet-return trajectories (3 transport groups, 9 landing craft, 3 return vessels).
+7. **Completed first pass / partial authority:** export/render 36 combined-support activities and 25 operational-asset trajectories; these remain source presentation paths, not independent telemetry.
+8. **Partially completed:** export/render persistent damage and aftermath (4 damage markers, 13 timed burning/smoldering states); the source event stream is not exhaustive.
+9. **Completed first pass:** export/render all source defensive sites, eight front regions, 21 obstacle/minefield belts and 35 trench rectangles.
+10. **In progress / partial:** preserve strategic combat chronology with seven combat zones, six encirclement segments and five phase labels; a complete authoritative exchange/weapon-hit stream is still absent.
 
 ### P2 — parity and polish
 
-11. <status> **Partially completed:** compare/rebuild the source strategic map stack; five base paths and 12 labels are transferred, while full relief/topographic parity remains open.
-12. <status> **Partially completed:** 16 source audio cue times and four profiles are exported and rendered with deterministic WAV synthesis; full local/strategic synchronization and recorded field audio remain open.
-13. <status> **Completed first pass, visual acceptance pending:** all 18 facility plans and their source intervals are covered by the scheduler/diagnostics; 20 local scene variants are covered by Playwright. Final MP4 samples still need visual inspection.
+11. **Partially completed:** compare/rebuild the source strategic map stack; five base paths and 12 labels are transferred, while full relief/topographic parity remains open.
+12. **Partially completed:** 16 source audio cue times and four profiles are exported and rendered with deterministic WAV synthesis; full local/strategic synchronization and recorded field audio remain open.
+13. **Completed first pass, visual acceptance pending:** all 18 facility plans and their source intervals are covered by the scheduler/diagnostics; 20 local scene variants are covered by Playwright. Final MP4 samples still need visual inspection.
 
 ## Audit conclusion
 
