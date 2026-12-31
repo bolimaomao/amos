@@ -1075,7 +1075,7 @@ function autoCameraTarget(){
   mode==='aftermath'?Math.max(1.25,Math.min(1.9,base-spread/1250)):
   mode==='facility'?Math.max(1.12,Math.min(1.55,base-spread/1400)):
   mode==='maneuver'?Math.max(1.02,Math.min(1.5,base-spread/700)):base;
- return {x,y,zoom:targetZoom,mode,count:chosen.length,title:shot.title};
+ return {x,y,zoom:targetZoom,mode,count:chosen.length,title:shot.title,facilityId:mode==='facility'?shot.focusFacilityId:null};
 }
 function updateAutoCamera(smoothing=1){
  const target=autoCameraTarget();if(!target)return;
