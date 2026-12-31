@@ -4064,7 +4064,7 @@ function exportAMOSDocumentaryData(){
  const facilityMilestonesOut=[],facilityStateWindowsOut=[];
  facilities.forEach(f=>{
   const plan=facilityCampaign[f.id];if(!plan)return;
-  const boundaries=[0,plan.contact,...(plan.assault>0?[plan.assault]:[]),plan.finish,120,210]
+  const boundaries=[0,plan.contact,...(plan.assault>0?[plan.assault]:[]),plan.finish,120]
    .filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
   const addMilestone=(type,legacyTime)=>{
    const before=facilityControl(f,Math.max(0,legacyTime-1e-6)),after=facilityControl(f,legacyTime);
