@@ -66,13 +66,14 @@ The local scene artwork and local squad/attack-group scripts are reproduced as *
 
 Interior scenes are shown only when the facility event passes the existing explicit perimeter-breach evidence gate. An explosion, damage state or ownership change alone does not unlock an interior scene. Where there is no breach evidence, the cutaway remains exterior.
 
-## Safe integration sequence
+## Authority and regression safeguards
 
-1. Replace the first-pass structural schematics with extracted static facility artwork where that can be done without importing presentation-only layers.
-2. Keep facility cutaways tied to authoritative AMOS facility events and their source times.
-3. Keep the strategic locator as the authoritative source for unit positions and movement.
-4. Do not draw unit markers inside a local floor plan until AMOS supplies a verified local-coordinate mapping or deterministic facility-local state export.
-5. Keep local hard-coded attack routes, casualty moments and local impact arrays out of the documentary event stream.
-6. After each cutaway, return to the strategic map and continue showing actual facility status/control state from AMOS.
+1. Local tactical geometry, squad paths, casualty timings and local fire effects are reproduced only as the original AMOS page's presentation layer. They must remain visibly labeled as such.
+2. These local presentation arrays must never be copied into `battle_events`, `world_events`, authoritative unit states, facility damage records or casualty totals.
+3. Strategic unit positions, movement, combat-state transitions, facility status and ownership continue to come only from the deterministic AMOS export.
+4. The strategic locator must continue to use exported strategic coordinates; local scene coordinates must never be projected onto the strategic map.
+5. Interior cutaways remain gated by explicit perimeter-breach evidence. A generic explosion, damage status or ownership change is insufficient.
+6. Every local insert returns to the strategic campaign view and resumes the original campaign clock. The facility-event group order must remain deterministic.
+7. The source-page bridge must render the same local scene at the requested canonical campaign time, using the existing legacy-to-canonical clock conversion.
 
-This permits local facility context and cinematic scene changes without inventing indoor troop positions or battle outcomes.
+This restores the original HTML's local defensive/battle presentation without claiming that its hand-authored tactical overlays are additional deterministic simulation records.
