@@ -19,7 +19,7 @@ if (!process.argv[2] || !fs.existsSync(campaignPath)) {
 const root = path.resolve(__dirname, '../..');
 const tempFrames = outputPath.replace(/\.mp4$/i, '') + '.source.mjpeg';
 const tempWav = outputPath.replace(/\.mp4$/i, '') + '.soundtrack.wav';
-function writeSoundtrackWav(campaign, seconds, filePath) {
+function writeSoundtrackWav(campaign, seconds, filePath, presentationSchedule = null) {
   const sampleRate = 48000, channels = 2, frames = Math.ceil(seconds * sampleRate);
   const pcmBytes = frames * channels * 2, wav = Buffer.alloc(44 + pcmBytes);
   wav.write('RIFF', 0); wav.writeUInt32LE(36 + pcmBytes, 4); wav.write('WAVE', 8);
@@ -45,7 +45,10 @@ function writeSoundtrackWav(campaign, seconds, filePath) {
     : (campaign.visual_cues || []).map((cue, index) => ({ id: cue.id, time: cue.start, cue: 'impact', authority: cue.authority, index }));
   audioCues.forEach((cue, cueIndex) => {
     const cueTime = Number(cue.time ?? cue.start);
-    const cueStart = Math.max(0, (cueTime - start) / Math.max(1, end - start) * seconds);
+    const activeStoryDuration = Math.max(.001, Number(presentationSchedule?.activeStoryDuration) || seconds);
+    const extraBeforeCue = (presentationSchedule?.groups || []).filter(group => Number(group.time) < cueTime)
+      .reduce((sum, group) => sum + Number(group.duration || 0), 0);
+    const cueStart = Math.max(0, (cueTime - start) / Math.max(1, end - start) * activeStoryDuration + extraBeforeCue);
     const offset = Math.floor(cueStart * sampleRate);
     const type = cue.cue || 'impact';
     const duration = type === 'air' ? 2.1 : type === 'naval' ? 2.6 : type === 'artillery' ? 2.4 : 1.45;
@@ -123,7 +126,13 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
 
     // Capture each completed 4K canvas image as an explicit JPEG frame.
     // FFmpeg assigns exact CFR timestamps; MediaRecorder/WebM timing is bypassed.
-    const frameCount = Math.max(2, Math.round(duration * 30));
+    const outroHoldSeconds = Math.min(15, duration * 0.03);
+    const activeStoryDuration = Math.max(1, duration - outroHoldSeconds);
+    const sequenceGroups = await page.evaluate(active => window.__amosGetPresentationSchedule(active), activeStoryDuration);
+    const presentationDuration = await page.evaluate(active => window.__amosGetPresentationDuration(active), activeStoryDuration);
+    const frameCount = Math.max(2, Math.round(presentationDuration * 30));
+    console.log('Synchronized facility event groups:', sequenceGroups.length,
+      '| added event presentation time:', (presentationDuration - activeStoryDuration).toFixed(2), 'seconds');
     const frameStream = fs.createWriteStream(tempFrames, { flags: 'w' });
     const waitForDrain = () => new Promise((resolve, reject) => {
       frameStream.once('drain', resolve);
@@ -133,9 +142,10 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
-      const outroHoldSeconds = Math.min(15, duration * 0.03);
-      const storyProgress = Math.min(1, filmProgress * duration / Math.max(1, duration - outroHoldSeconds));
-      await page.evaluate(time => window.__amosSetTime(time), 1 + 209 * storyProgress);
+      const presentationTime = filmProgress * presentationDuration;
+      await page.evaluate(({ time, activeDuration }) =>
+        window.__amosSetPresentationTime(time, activeDuration),
+        { time: presentationTime, activeDuration: activeStoryDuration });
       await waitForPaint();
       const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
       if (!frameStream.write(jpeg)) await waitForDrain();
@@ -155,7 +165,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
     await new Promise(resolve => server.close(resolve));
   }
 
-  writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), duration, tempWav);
+  writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), presentationDuration, tempWav, { activeStoryDuration, groups: sequenceGroups });
   // Prefer AMD AMF on Windows only after a real short encode succeeds; otherwise fall back safely.
   const amfArgs = ['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=30','-frames:v','30','-an','-c:v','h264_amf','-quality','quality','-rc','cqp','-qp_i','18','-qp_p','20','-f','null', process.platform === 'win32' ? 'NUL' : '/dev/null'];
   const amfProbe = process.platform === 'win32'
