@@ -184,7 +184,10 @@ const http = require('http');
           eventSequence.stages.join(',') !== 'approach,exterior,status,done,done' ||
           eventSequence.breachGate !== true || eventSequence.interiorDuration !== 0 ||
           Math.abs(eventSequence.presentationDuration - 15.7) > 0.001 ||
-          !Number.isFinite(eventSequence.presentationStart))
+          !Number.isFinite(eventSequence.presentationStart) ||
+          Math.abs(eventSequence.freezeProbe?.time - 60.1) > 0.001 ||
+          eventSequence.freezeProbe?.stage !== 'exterior' ||
+          !(eventSequence.resumeProbe?.time > 60.1) || !eventSequence.resumeProbe?.cleared)
         failures.push(vp.name + ' synchronized multi-facility event sequence contract failed: ' + JSON.stringify(eventSequence));
       const presentationApi = await page.evaluate(() => ({
         duration: window.__amosGetPresentationDuration(10),
