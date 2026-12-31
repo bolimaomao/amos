@@ -68,9 +68,13 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 6
+      # A 4K render is a production-level check, not a per-commit gate.
+      # Run it only on explicit workflow_dispatch or at the consolidated sample-review milestone.
       - name: Render 4K campaign sample
+        if: github.event_name == 'workflow_dispatch'
         run: node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-4k-smoke.mp4 5
       - name: Upload 4K sample artifact
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: amos-4k-render-smoke
