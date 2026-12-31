@@ -153,6 +153,13 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'));
     await page.waitForFunction(() => window.__terrainImage?.complete && window.__terrainImage.naturalWidth === 1200);
     const sampleFacility = String(process.env.AMOS_RENDER_FACILITY_SAMPLE || '').trim();
+    const strategicOnlySample = process.env.AMOS_RENDER_STRATEGIC_ONLY === '1';
+    if (strategicOnlySample) {
+      if (sampleFacility) throw new Error('Strategic-only sample mode cannot be combined with a targeted facility cutaway.');
+      const modeResult = await page.evaluate(() => window.__amosSetRenderSampleMode('strategic_only'));
+      if (!modeResult?.ok) throw new Error('Could not enable strategic-only short sample mode: ' + JSON.stringify(modeResult));
+      console.log('Short sample mode: strategic campaign timeline only; facility cutaway inserts disabled.');
+    }
     if (sampleFacility) {
       const sampleResult = await page.evaluate(id => window.__amosSetFacilitySample(id), sampleFacility);
       if (!sampleResult?.ok) throw new Error('No source-backed facility engagement is available for sample: ' + sampleFacility + ' (' + sampleResult?.reason + ')');
