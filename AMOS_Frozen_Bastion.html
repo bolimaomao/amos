@@ -4490,26 +4490,27 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
   const facilityStructureNodes = [...mapSvg.querySelectorAll('[data-doc-facility-structure="1"]')];
   const parsePoints = value => String(value || "").trim().split(/\s+/).map(pair => pair.split(",").map(Number))
    .filter(pair => pair.length === 2 && pair.every(Number.isFinite)).map(pair => ({ x: pair[0], y: pair[1] }));
+  const sourcePrefix = sceneKey === "generic" ? "AMOS.local_tactical_scene.facilities." + String(facilityId) : "AMOS.local_tactical_scene." + sceneKey;
   const model = {
    schema_version: "amos.local-tactical-presentation.v1",
    scene: sceneKey, facility_id: String(facilityId || ""), phase: phase === "interior" && breach ? "interior" : "exterior",
    campaign_time: day, source_legacy_time: Number(t),
    authority: "amos_source_presentation",
-   source_ref: "AMOS.local_tactical_scene." + sceneKey,
+   source_ref: sourcePrefix,
    units: unitNodes.map((node, index) => ({
     id: sceneKey + "-unit-" + (index + 1), name: node.getAttribute("data-doc-unit-name") || "未命名战术分队",
     faction: node.getAttribute("data-doc-faction") || "neutral",
     dead: node.getAttribute("data-doc-dead") === "true",
     x: Number(node.getAttribute("data-doc-x")), y: Number(node.getAttribute("data-doc-y")),
     authority: "amos_source_presentation",
-    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".units[" + index + "]"
+    source_ref: sourcePrefix + ".units[" + index + "]"
    })).filter(unit => Number.isFinite(unit.x) && Number.isFinite(unit.y)),
    routes: routeNodes.map((node, index) => ({
     id: sceneKey + "-route-" + (index + 1), name: node.getAttribute("data-doc-route-name") || "未命名路线",
     faction: node.getAttribute("data-doc-route-faction") || "neutral",
     points: parsePoints(node.getAttribute("data-doc-route-points")),
     authority: "amos_source_presentation",
-    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".routes[" + index + "]"
+    source_ref: sourcePrefix + ".routes[" + index + "]"
    })).filter(route => route.points.length >= 2),
    effects: [...mapSvg.querySelectorAll('[data-doc-fire-event="1"]')].map((node, index) => {
     const legacyTime = Number(node.getAttribute("data-doc-fire-time"));
@@ -4521,7 +4522,7 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
      campaign_time: Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
      age_source_time: Number(t) - legacyTime,
      authority: "amos_source_presentation",
-     source_ref: "AMOS.local_tactical_scene." + sceneKey + ".fire_events[" + index + "]"
+     source_ref: sourcePrefix + ".fire_events[" + index + "]"
     };
    }).filter(effect => Number.isFinite(effect.x) && Number.isFinite(effect.y) && Number.isFinite(effect.source_legacy_time)),
    facility_structures: facilityStructureNodes.map((node, index) => ({
@@ -4531,7 +4532,7 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
     width: Number(node.getAttribute("data-doc-structure-width")), height: Number(node.getAttribute("data-doc-structure-height")),
     layer: node.getAttribute("data-doc-structure-layer") || "outer",
     authority: "amos_source_presentation",
-    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".facility_structures[" + index + "]"
+    source_ref: sourcePrefix + ".facility_structures[" + index + "]"
    })).filter(item => [item.x,item.y,item.width,item.height].every(Number.isFinite)),
    structures: structureNodes.map((node, index) => ({
     id: sceneKey + "-structure-" + (index + 1), kind: node.getAttribute("data-counter-icon") || "site",
@@ -4539,7 +4540,7 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
     tier: node.getAttribute("data-site-tier") || null,
     x: Number(node.getAttribute("data-counter-x")), y: Number(node.getAttribute("data-counter-y")),
     authority: "amos_source_presentation",
-    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".structures[" + index + "]"
+    source_ref: sourcePrefix + ".structures[" + index + "]"
    })).filter(item => Number.isFinite(item.x) && Number.isFinite(item.y))
   };
   return { scene: sceneKey, phase: model.phase, viewBox, model };
