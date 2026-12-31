@@ -147,6 +147,10 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     await page.locator('#fileInput').setInputFiles(campaignPath);
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'));
     await page.waitForFunction(() => window.__terrainImage?.complete && window.__terrainImage.naturalWidth === 1200);
+    const tacticalPage = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
+    tacticalPage.on('pageerror', error => console.error('AMOS tactical-scene browser error:', error.message));
+    await tacticalPage.goto('http://127.0.0.1:' + server.address().port + '/AMOS_Frozen_Bastion.html', { waitUntil: 'load' });
+    await tacticalPage.waitForFunction(() => typeof window.__amosRenderLocalTacticalScene === 'function');
     const info = await page.evaluate(() => window.__amosRenderInfo());
     if (info.width !== 3840 || info.height !== 2160) throw new Error('Expected 4K canvas, got ' + info.width + 'x' + info.height);
 
@@ -175,12 +179,29 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     });
     const waitForPaint = () => page.evaluate(() => new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    let localSceneActive = false;
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
       const presentationTime = filmProgress * presentationDuration;
       await page.evaluate(({ time, activeDuration }) =>
         window.__amosSetPresentationTime(time, activeDuration),
         { time: presentationTime, activeDuration: activeStoryDuration });
+      const activeScene = await page.evaluate(() => window.__amosGetActiveFacilityScene());
+      if (activeScene) {
+        const localPhase = activeScene.phase === 'interior' || activeScene.breach ? 'interior' : 'exterior';
+        const sourceScene = await tacticalPage.evaluate(args =>
+          window.__amosRenderLocalTacticalScene({ ...args, phase: args.localPhase }),
+          { scene: activeScene.scene, localPhase, time: activeScene.time, breach: activeScene.breach });
+        if (!sourceScene?.svg) throw new Error('Original AMOS local tactical scene could not be rendered: ' + activeScene.scene);
+        const accepted = await page.evaluate(payload =>
+          window.__amosSetLocalTacticalSvg(payload),
+          { svg: sourceScene.svg, scene: sourceScene.scene, phase: sourceScene.phase });
+        if (!accepted) throw new Error('Documentary workbench rejected the original AMOS tactical scene: ' + activeScene.scene);
+        localSceneActive = true;
+      } else if (localSceneActive) {
+        await page.evaluate(() => window.__amosClearLocalTacticalSvg());
+        localSceneActive = false;
+      }
       await waitForPaint();
       const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
       if (!frameStream.write(jpeg)) await waitForDrain();
@@ -195,6 +216,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       throw new Error('Deterministic image-frame capture produced an unexpectedly small file');
     console.log('Captured deterministic image frames:', frameCount, 'at 30 fps; MJPEG bytes:', fs.statSync(tempFrames).size);
     await page.close();
+    await tacticalPage.close();
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
