@@ -15,7 +15,8 @@
     "units",
     "routes",
     "structures",
-    "effects"
+    "effects",
+    "facility_structures"
   ],
   "properties": {
     "schema_version": {
@@ -223,6 +224,60 @@
           "age_source_time": {
             "type": "number",
             "minimum": 0
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facility_structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "x",
+          "y",
+          "width",
+          "height",
+          "layer",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "layer": {
+            "enum": [
+              "outer",
+              "inner"
+            ]
           },
           "authority": {
             "const": "amos_source_presentation"
