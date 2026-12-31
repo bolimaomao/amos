@@ -123,3 +123,17 @@ The largest missing content clusters are:
 - the full defensive-site/front-control/obstacle model.
 
 The next implementation phase should be based on this audit and should not start another 15-minute render until the P0 local-scene timeline and frame-level visual acceptance checks pass.
+
+## Phase 1 implementation update — 2026-12-31
+
+The first corrective implementation has now been committed on the feature branch:
+
+- The scheduler prefers the exported source-page `facilities[].campaign.contact / assault / finish` intervals.
+- Single-facility engagement windows are scheduled; they no longer depend on a second facility changing state nearby.
+- The source local-scene time advances continuously across each source interval instead of remaining frozen at one group anchor time.
+- Facility state/control events outside a planned engagement interval remain eligible as separate inserts; they do not replace the planned engagement window.
+- The active-scene bridge exposes source authority and `source_ref`.
+- The render loop writes a per-frame coverage sidecar, `<output>.frame-audit.json`, with source-SVG frame totals and per-facility time/phase/provenance summaries.
+- Synthetic contract checks now cover a single facility interval (D+053 to D+063) and preservation of a non-assault facility's later state event.
+
+**Verification boundary:** JavaScript syntax, schema parsing, and isolated source-interval contract checks have passed in the current development session. The full Playwright smoke workflow and actual short MP4 visual acceptance have not yet been confirmed. This update therefore closes part of the scheduler/data-mapping defect, not the complete P0 acceptance gate.
