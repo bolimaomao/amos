@@ -55,6 +55,8 @@ const os = require('os');
       !renderSource.includes('fallback: !!activeScene') ||
        !renderSource.includes('local_tactical_unit_count:') ||
        !renderSource.includes('local_tactical_effect_count:') ||
+       !renderSource.includes('local_tactical_route_count:') ||
+       !renderSource.includes('local_facility_structure_count:') ||
        renderSource.includes('__amosSetLocalTacticalSvg') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
