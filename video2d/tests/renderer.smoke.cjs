@@ -165,7 +165,7 @@ const os = require('os');
     });
     const localSceneProbe = localSceneData.scenes;
     const localSceneSvgFixture = localSceneData.fixture;
-    if (localSceneProbe.length !== 5 || localSceneProbe.some(item =>
+    if (localSceneProbe.length !== 18 || localSceneProbe.some(item =>
         !item.ok || !item.hasDefenseOverlay || !item.hasFortification || !item.hasSceneContent) ||
         localSceneSvgFixture.length < 10000)
       failures.push('original AMOS local tactical scene export is incomplete: ' + JSON.stringify(localSceneProbe));
