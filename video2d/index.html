@@ -656,7 +656,7 @@ function draw(){
 window.__amosDocumentaryEffectsProbe=()=>window.AMOSDocumentaryEffects?.probe()||null;
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
-window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time));return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
+window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time),true);return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
 window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event)})),count:g.events.length}));
 window.__amosEventSequenceContractProbe=()=>{
  const synthetic={facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100},{id:'airbase',name:'北部机场',x:300,y:200}],
@@ -727,8 +727,8 @@ function eventSequenceStage(state){
 function eventSequenceTotal(group){
  return group.events.reduce((sum,item)=>sum+1.05+2.25+(facilityBreachEvidence(item.event)?2.65:0)+1.55+.85,0);
 }
-function facilityCutawayAt(time){
- if(!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
+function facilityCutawayAt(time,includeGrouped=false){
+ if(!includeGrouped&&!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
  if(eventSequenceState){
   const active=eventSequenceStage(eventSequenceState);
   if(active.item&&['exterior','interior','status'].includes(active.stage)){
