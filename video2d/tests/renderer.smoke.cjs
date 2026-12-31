@@ -219,9 +219,13 @@ const os = require('os');
       const cutawayMapping = await page.evaluate(() => ({
         depot: window.__amosResolveFacilityScene({ id: 'ammo', name: '中央弹药库' }, {}),
         factory: window.__amosResolveFacilityScene({ id: 'factory', name: '重型制造工厂' }, {}),
+        power: window.__amosResolveFacilityScene({ id: 'power', name: '中央核电站' }, {}),
+        shipyard: window.__amosResolveFacilityScene({ id: 'shipyard', name: '南部造船厂' }, {}),
         airbase: window.__amosResolveFacilityScene({ id: 'airbase', name: '北部机场' }, {})
       }));
-      if (cutawayMapping.depot !== 'depot' || cutawayMapping.factory !== 'factory' || cutawayMapping.airbase !== 'airbase')
+      if (cutawayMapping.depot !== 'depot' || cutawayMapping.factory !== 'factory' ||
+          cutawayMapping.power !== 'power' || cutawayMapping.shipyard !== 'shipyard' ||
+          cutawayMapping.airbase !== 'airbase')
         failures.push(vp.name + ' facility cutaway identity mapping failed: ' + JSON.stringify(cutawayMapping));
       const cutawayCoverage = await page.evaluate(() => window.__amosCutawayCoverageProbe());
       for (const scene of ['depot', 'factory', 'airbase']) {
