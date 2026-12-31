@@ -1218,6 +1218,18 @@ function drawLocalTacticalModel(model){
   ctx.beginPath();route.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
   ctx.restore();
  });
+ (model.facility_structures||[]).forEach(site=>{
+  const outer=site.layer==='outer';
+  ctx.save();ctx.fillStyle=outer?'rgba(64,84,94,.96)':'rgba(21,36,44,.98)';
+  ctx.strokeStyle=outer?'#b8c7c9':'#78909a';ctx.lineWidth=outer?3:1.4;
+  ctx.fillRect(site.x,site.y,site.width,site.height);ctx.strokeRect(site.x,site.y,site.width,site.height);
+  if(outer){
+   ctx.fillStyle='rgba(5,13,19,.82)';ctx.fillRect(site.x+5,site.y+5,Math.max(0,site.width-10),20);
+   ctx.fillStyle='#dce6e7';ctx.font='bold 13px Arial,"Microsoft YaHei"';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(site.name||'设施分区',site.x+site.width/2,site.y+15,Math.max(20,site.width-12));
+  }
+  ctx.restore();
+ });
  (model.effects||[]).forEach(effect=>{
   const age=Math.max(0,Number(effect.age_source_time)||0);
   ctx.save();ctx.globalAlpha=Math.max(.12,.82-Math.min(age,12)*.045);
@@ -1330,10 +1342,17 @@ function drawFacilityCutaway(time,w,h){
   ctx.fillStyle='#263b46';ctx.fillRect(455,315,290,180);ctx.strokeStyle='#aabcc4';ctx.lineWidth=5;ctx.strokeRect(455,315,290,180);
   ctx.fillStyle='#e0e8e9';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('机场外围警戒区',600,410);
   ctx.fillStyle='#9fb4bf';ctx.font='24px Arial';ctx.fillText('外围阵地 · 警戒通道 · 机场防护圈',600,700);
+ }else if(scene==='generic'){
+  ctx.fillStyle='#141f26';ctx.fillRect(0,0,1200,800);
+  ctx.beginPath();ctx.moveTo(70,150);ctx.lineTo(260,70);ctx.lineTo(930,85);ctx.lineTo(1130,230);ctx.lineTo(1080,650);ctx.lineTo(820,735);ctx.lineTo(260,700);ctx.lineTo(70,520);ctx.closePath();
+  ctx.fillStyle='#202f37';ctx.fill();ctx.strokeStyle='#82949b';ctx.lineWidth=4;ctx.stroke();
+  ctx.strokeStyle='rgba(169,190,196,.42)';ctx.lineWidth=12;ctx.setLineDash([18,12]);
+  [[100,250,1080,250],[120,545,1060,545],[360,120,360,680],[840,120,840,680]].forEach(r=>{ctx.beginPath();ctx.moveTo(r[0],r[1]);ctx.lineTo(r[2],r[3]);ctx.stroke()});ctx.setLineDash([]);
+  ctx.fillStyle='#dce6e8';ctx.font='bold 26px Arial';ctx.textAlign='center';ctx.fillText('LOCAL FACILITY DEFENSE ZONE',600,45);
  }else{
   ctx.fillStyle='#1c2b34';ctx.fillRect(80,170,1040,450);ctx.strokeStyle='#a5b7bf';ctx.lineWidth=6;ctx.strokeRect(80,170,1040,450);
   ctx.fillStyle='#263d49';ctx.fillRect(100,195,1000,90);ctx.fillRect(100,315,1000,80);ctx.fillRect(100,425,1000,165);
-  ctx.fillStyle='#dce6e8';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('跑道 / 滑行道 / 机库区结构示意',600,120);
+  ctx.fillStyle='#dce6e8';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('设施局部结构示意',600,120);
   ctx.strokeStyle='#9db4c0';ctx.lineWidth=3;ctx.setLineDash([24,18]);ctx.beginPath();ctx.moveTo(120,360);ctx.lineTo(1080,360);ctx.stroke();ctx.setLineDash([]);
  }
  drawLocalTacticalModel(localTacticalModel);
@@ -1640,7 +1659,7 @@ function advanceDocumentaryAudio(time){
 window.__amosSetLocalTacticalModel = model => {
  if(!model||model.schema_version!=='amos.local-tactical-presentation.v1'||
     model.authority!=='amos_source_presentation'||!Array.isArray(model.units)||
-    !Array.isArray(model.routes)||!Array.isArray(model.structures)||!Array.isArray(model.effects))return false;
+    !Array.isArray(model.routes)||!Array.isArray(model.structures)||!Array.isArray(model.effects)||!Array.isArray(model.facility_structures))return false;
  if(model.units.some(u=>!Number.isFinite(Number(u.x))||!Number.isFinite(Number(u.y))))return false;
  localTacticalModel=JSON.parse(JSON.stringify(model));draw();return true;
 };
