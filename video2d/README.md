@@ -186,5 +186,6 @@ Supported major scenes:
 - Heavy factory: layered outer defense, trenches, support positions, command groups and original interior.
 - Power station and shipyard: their original exterior defensive layouts and interior scenes.
 - Airbase: original perimeter defenses, airfield/hangar tactical layout, defending groups and interior.
+- Other support facilities: the original per-facility local tactical maps for fuel, logistics, radar, medical, water, maintenance, research, residential, food, heating, rescue, icebreaker and materials sites, including their source-defined defensive support points and defenders.
 
 The scene bridge converts canonical D+001..D+210 time back through the AMOS campaign-time anchors before asking the source page to draw each local frame. The original local squad routes, local casualty timings and local fire effects remain visibly labeled as source-page presentation content; they are not promoted to authoritative simulation events or casualty records. Strategic unit positions and facility outcomes continue to come from the deterministic campaign export. Multi-facility groups remain sequential, the campaign clock is frozen during each group, and the stable JPEG/MJPEG + FFmpeg + AMD AMF render pipeline is unchanged.
