@@ -194,6 +194,11 @@ const http = require('http');
       if (terminalCutaway)
         failures.push(vp.name + ' D+210 closing hold is obscured by a facility cutaway: ' + JSON.stringify(terminalCutaway));
       const eventSequence = await page.evaluate(() => window.__amosEventSequenceContractProbe());
+      const standaloneCutaway = await page.evaluate(() => window.__amosStandaloneCutawayBreachProbe());
+      if (standaloneCutaway.explosionOnly === 'interior' ||
+          standaloneCutaway.confirmedBreach !== 'interior') {
+        failures.push(vp.name + ' standalone facility cutaway bypassed the explicit perimeter-breach gate: ' + JSON.stringify(standaloneCutaway));
+      }
       if (eventSequence.groups !== 1 || eventSequence.count !== 2 ||
           eventSequence.facilities.join(',') !== 'ammo,airbase' ||
           eventSequence.stages.join(',') !== 'approach,exterior,status,done,done' ||
