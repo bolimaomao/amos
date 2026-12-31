@@ -3953,7 +3953,7 @@ function exportAMOSDocumentaryData(){
   source_ref:"AMOS.campaignOperations["+i+"]"
  }));
  const events=[
-  ...chaptersOut.map(e=>({...e,type:"chapter"})),
+  ...chaptersOut.map(({camera,...chapterEvent})=>({...chapterEvent,type:"chapter"})),
   ...operationsOut.map(e=>({...e,type:"operation"}))
  ].sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
  /* Half-day keyframes keep movement readable; exact chapter, operation and unit transition
