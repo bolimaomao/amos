@@ -823,8 +823,8 @@ function drawFacilityCutaway(time,w,h){
  ctx.fillStyle='rgba(166,196,207,.42)';ctx.font='10px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText('TACTICAL SITE STUDY  /  AMOS ARCHIVE',w-28,h-76);
  ctx.fillStyle='#e8c77b';ctx.font='bold 12px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText('结构示意，不代表室内兵力位置或局部交战过程',w-28,42);
  const states=facility.states||[];let state=null;for(const st of states)if(Number(st.time)<=time)state=st;
- const status=state?.status||event.status||event.label||'设施状态记录';
- const owner=state?.control?.owner||event.owner||'未记录';
+ const status=cut.sequence?(event.status||event.label||state?.status||'设施状态记录'):(state?.status||event.status||event.label||'设施状态记录');
+ const owner=cut.sequence?(event.owner||event.control?.owner||state?.control?.owner||'未记录'):(state?.control?.owner||event.owner||'未记录');
  ctx.fillStyle='rgba(4,11,17,.88)';ctx.fillRect(24,h-62,Math.min(w-48,760),38);
  ctx.strokeStyle='#455d69';ctx.lineWidth=1;ctx.strokeRect(24,h-62,Math.min(w-48,760),38);
  ctx.fillStyle='#d9e4e8';ctx.font='12px Arial,"Microsoft YaHei"';ctx.textAlign='left';
