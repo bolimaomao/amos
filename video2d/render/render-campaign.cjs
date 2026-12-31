@@ -201,8 +201,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       local_tactical_geometry_frames: 0, local_tactical_primitives: 0,
       operational_asset_frames: 0, operational_assets: {},
       aftermath_frames: 0, aftermath_states: {}, damage_events: {},
-      defense_site_count: 0, front_region_count: 0, obstacle_frames: 0, trench_frames: 0,
-      active_obstacles: {}, active_trenches: {},
+      defense_site_count: 0, front_region_count: 0, defense_line_count: (campaignData.defenses || []).length,
+      defense_line_frames: 0, active_defense_lines: {}, defense_line_kinds: {},
+      obstacle_frames: 0, trench_frames: 0, active_obstacles: {}, active_trenches: {},
       support_frames: 0, combat_zone_frames: 0, encirclement_frames: 0, strategic_combat_timeline_frames: 0, strategic_combat_timeline_expected: (campaignData.strategic_combat_timeline || []).length, strategic_combat_timeline_unseen: [],
       support_activities: {}, combat_zones: {}, encirclement_lines: {}, combat_phases: {}, strategic_combat_timeline: {},
       unit_milestone_frames: 0, unit_milestones: {},
@@ -300,6 +301,12 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       const defensiveWorks = frameState.defensiveWorks || { sites: 0, regions: [], activeObstacles: [], activeTrenches: [] };
       frameAudit.defense_site_count = Number(defensiveWorks.sites || frameAudit.defense_site_count);
       frameAudit.front_region_count = defensiveWorks.regions?.length || frameAudit.front_region_count;
+      const activeDefenseLines = activeScene ? [] : (defensiveWorks.activeDefenseLines || []);
+      if (activeDefenseLines.length) frameAudit.defense_line_frames++;
+      activeDefenseLines.forEach(id => { frameAudit.active_defense_lines[id] = (frameAudit.active_defense_lines[id] || 0) + 1; });
+      (activeScene ? [] : (defensiveWorks.activeDefenseLineKinds || [])).forEach(kind => {
+        frameAudit.defense_line_kinds[kind] = (frameAudit.defense_line_kinds[kind] || 0) + 1;
+      });
       const activeObstacles = activeScene ? [] : (defensiveWorks.activeObstacles || []);
       const activeTrenches = activeScene ? [] : (defensiveWorks.activeTrenches || []);
       const combatSupport = activeScene ? { support: [], zones: [], encirclement: [], phases: [], timeline: [] } : (frameState.combatSupport || { support: [], zones: [], encirclement: [], phases: [], timeline: [] });
