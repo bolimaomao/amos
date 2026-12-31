@@ -59,7 +59,9 @@ const os = require('os');
       !renderSource.includes('unitMilestones: window.__amosUnitMilestoneProbe') ||
       !renderSource.includes('active_unit_milestones:') ||
       !renderSource.includes('facilityMilestones: window.__amosFacilityMilestoneProbe') ||
-      !renderSource.includes('active_facility_milestones:'))
+      !renderSource.includes('active_facility_milestones:') ||
+      !renderSource.includes('sourceMapLayers: window.__amosSourceMapLayerProbe') ||
+      !renderSource.includes('active_source_map_layers:'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -122,7 +124,9 @@ const os = require('os');
       !workbenchHtml.includes('window.__amosCombatSupportProbe=') ||
       !workbenchHtml.includes('window.__amosUnitMilestoneProbe=') ||
       !workbenchHtml.includes('window.__amosFacilityMilestoneProbe=') ||
-      !workbenchHtml.includes('window.__amosFacilityStateWindowProbe='))
+      !workbenchHtml.includes('window.__amosFacilityStateWindowProbe=') ||
+      !frameSource.includes('drawSourceMapLayers(tr,time)') ||
+      !workbenchHtml.includes('window.__amosSourceMapLayerProbe='))
     failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
@@ -237,6 +241,11 @@ const os = require('os');
           !w.source_ref || !(w.end > w.start) || !['amos','contested','mil','destroyed'].includes(w.owner)) ||
         Math.max(...campaign.facility_state_windows.map(w => w.end)) !== 210)
       failures.push('exact facility state/control milestone windows missing or malformed');
+    if (!Array.isArray(campaign.strategic_map_layers) || campaign.strategic_map_layers.length !== 5 ||
+        campaign.strategic_map_layers.some(l => !l.path || !l.source_ref || !(l.end > l.start)) ||
+        !Array.isArray(campaign.strategic_terrain_labels) || campaign.strategic_terrain_labels.length !== 8 ||
+        campaign.strategic_terrain_labels.some(l => !l.label || !Number.isFinite(l.x) || !Number.isFinite(l.y)))
+      failures.push('original strategic landmass/territory/terrain label layers missing or malformed');
     const ammoPlan = campaign.facilities.find(f => f.id === 'ammo')?.campaign;
     const ammoMilestones = campaign.facility_milestones.filter(m => m.facility_id === 'ammo');
     if (!ammoPlan || !ammoMilestones.some(m => m.type === 'contact' && Math.abs(m.time - ammoPlan.contact) < .001) ||
@@ -329,6 +338,8 @@ const os = require('os');
       const encirclementTarget = campaign.encirclement_lines.find(e => e.id === 'wolf-encirclement-1');
       const unitMilestoneTarget = campaign.unit_milestones.find(m => m.type === 'suppressed');
       const facilityMilestoneTarget = campaign.facility_milestones.find(m => m.facility_id === 'ammo' && m.type === 'assault');
+      const militaryMapLayer = campaign.strategic_map_layers.find(l => l.id === 'mil-expedition-area');
+      const counterattackMapLayer = campaign.strategic_map_layers.find(l => l.id === 'amos-counterattack-area');
       const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, milestoneTime, facilityTime }) => ({
         available: typeof window.__amosCombatSupportProbe === 'function',
         support: window.__amosCombatSupportProbe(supportTime).support,
@@ -358,9 +369,22 @@ const os = require('os');
         assault: window.__amosFacilityStateWindowProbe('ammo', plan.assault)?.owner,
         finish: window.__amosFacilityStateWindowProbe('ammo', plan.finish)?.owner
       }), ammoPlan);
+      const mapLayerProbe = await page.evaluate(({ militaryTime, counterattackTime }) => ({
+        available: typeof window.__amosSourceMapLayerProbe === 'function',
+        military: window.__amosSourceMapLayerProbe(militaryTime).layers,
+        counterattack: window.__amosSourceMapLayerProbe(counterattackTime).layers,
+        labels: window.__amosSourceMapLayerProbe(militaryTime).labels.length
+      }), {
+        militaryTime: militaryMapLayer ? militaryMapLayer.start + .1 : 1e9,
+        counterattackTime: counterattackMapLayer ? counterattackMapLayer.start + .1 : 1e9
+      });
       if (!facilityStateBoundaries.available || facilityStateBoundaries.contact !== 'amos' ||
           facilityStateBoundaries.assault !== 'contested' || facilityStateBoundaries.finish !== 'destroyed')
         failures.push(vp.name + ' exact facility control windows do not switch owner at source boundary times: ' + JSON.stringify(facilityStateBoundaries));
+      if (!mapLayerProbe.available || !militaryMapLayer || !counterattackMapLayer ||
+          !mapLayerProbe.military.includes('mil-expedition-area') ||
+          !mapLayerProbe.counterattack.includes('amos-counterattack-area') || mapLayerProbe.labels !== 8)
+        failures.push(vp.name + ' original strategic map layer time windows/labels are missing: ' + JSON.stringify(mapLayerProbe));
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
           !aftermathProbe.persistentDamage.includes('damage-ammo-explosion'))
