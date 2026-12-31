@@ -204,7 +204,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
   const [rateNumerator, rateDenominator] = String(video.avg_frame_rate || '0/1').split('/').map(Number);
   const actualFps = rateDenominator ? rateNumerator / rateDenominator : 0;
   if (Math.abs(actualFps - 30) > 0.1) throw new Error('MP4 is not constant 30 fps: ' + video.avg_frame_rate);
-  const expectedFrames = Math.round(duration * 30);
+  const expectedFrames = Math.round(presentationDuration * 30);
   const actualFrames = Number(video.nb_read_frames || 0);
   if (actualFrames !== expectedFrames) throw new Error('MP4 frame count mismatch: expected exactly ' + expectedFrames + ', got ' + actualFrames);
   if (!streams.some(stream => stream.codec_type === 'audio'))
