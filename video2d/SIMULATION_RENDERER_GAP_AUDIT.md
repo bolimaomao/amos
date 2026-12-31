@@ -124,6 +124,14 @@ The largest missing content clusters are:
 
 The next implementation phase should be based on this audit and should not start another 15-minute render until the P0 local-scene timeline and frame-level visual acceptance checks pass.
 
+## Phase 2C implementation update — 2026-12-31
+
+- All source defensive sites are now exported with kind, tier, region, coordinates and sampled control owner.
+- All source map regions are exported with defensive-site counts and time-sampled ownership counts/dominant/mixed state.
+- All obstacle belts/minefields and trench rectangles are exported with the original time-based visibility rules.
+- The Canvas renderer draws regional control rings, individual tiered site markers, obstacles and zoomed trenches. The per-frame audit records source coverage.
+- Playwright smoke coverage checks defensive record counts, ownership values, region coverage and obstacle activation at source time.
+
 ## Phase 2B implementation update — 2026-12-31
 
 - The source exporter now carries four persistent damage markers and 13 timed burning/smoldering states from the original `drawDamage` and `drawEnvironmentalAftermath` layers.
