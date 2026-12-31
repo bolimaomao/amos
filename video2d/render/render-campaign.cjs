@@ -191,11 +191,12 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         const localPhase = activeScene.phase === 'interior' || (activeScene.phase === 'status' && activeScene.breach) ? 'interior' : 'exterior';
         const sourceScene = await tacticalPage.evaluate(args =>
           window.__amosRenderLocalTacticalScene({ ...args, phase: args.localPhase }),
-          { scene: activeScene.scene, localPhase, time: activeScene.time, breach: activeScene.breach });
+          { scene: activeScene.scene, facilityId: activeScene.facilityId, localPhase,
+            time: activeScene.time, breach: activeScene.breach });
         if (!sourceScene?.svg) throw new Error('Original AMOS local tactical scene could not be rendered: ' + activeScene.scene);
         const accepted = await page.evaluate(payload =>
           window.__amosSetLocalTacticalSvg(payload),
-          { svg: sourceScene.svg, scene: sourceScene.scene, phase: sourceScene.phase });
+          { svg: sourceScene.svg, scene: sourceScene.scene, facilityId: activeScene.facilityId, phase: sourceScene.phase });
         if (!accepted) throw new Error('Documentary workbench rejected the original AMOS tactical scene: ' + activeScene.scene);
         localSceneActive = true;
       } else if (localSceneActive) {
