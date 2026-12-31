@@ -124,6 +124,13 @@ The largest missing content clusters are:
 
 The next implementation phase should be based on this audit and should not start another 15-minute render until the P0 local-scene timeline and frame-level visual acceptance checks pass.
 
+## Phase 2B implementation update — 2026-12-31
+
+- The source exporter now carries four persistent damage markers and 13 timed burning/smoldering states from the original `drawDamage` and `drawEnvironmentalAftermath` layers.
+- The schema and Canvas renderer consume these collections; frame-audit records include active aftermath-state and damage-marker IDs on strategic frames.
+- Browser smoke coverage checks source authority, source refs, time windows and the active fuel-reserve fire/ammunition-depot explosion probes.
+- These remain `amos_source_presentation` records. They do not invent damage propagation, casualties, new destruction events or authoritative facility-state transitions.
+
 ## Phase 2A implementation update — 2026-12-31
 
 - The original exporter now emits 25 source-backed operational asset trajectories covering landing transport groups/craft, aircraft, vessels, rail artillery and returning vessels.
