@@ -306,8 +306,9 @@ const os = require('os');
       const facilityPlanContract = await page.evaluate(() => window.__amosFacilityPlanContractProbe());
       if (facilityPlanContract.groups !== 1 || facilityPlanContract.count !== 1 ||
           facilityPlanContract.source !== 'facility_campaign' || facilityPlanContract.start !== 53 ||
-          Math.abs(facilityPlanContract.middle - 58) > 0.001 || facilityPlanContract.end !== 63 ||
-          !facilityPlanContract.breach || facilityPlanContract.sourceRef !== 'AMOS.facilities.ammo.campaign')
+          facilityPlanContract.assault !== 56 || Math.abs(facilityPlanContract.middle - 59.5) > 0.001 ||
+          facilityPlanContract.end !== 63 || !facilityPlanContract.breach ||
+          facilityPlanContract.sourceRef !== 'AMOS.facilities.ammo.campaign')
         failures.push(vp.name + ' single-facility source campaign interval was not continuously sampled: ' + JSON.stringify(facilityPlanContract));
       const perfProbe = await page.evaluate(() => {
         window.__amosPerfReset();
