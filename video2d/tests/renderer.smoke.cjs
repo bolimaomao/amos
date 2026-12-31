@@ -41,6 +41,9 @@ const os = require('os');
       !renderSource.includes('source_time:') ||
       !renderSource.includes('source_authority:') ||
       !renderSource.includes('source_ref:') ||
+      !renderSource.includes('audioProfiles = new Map') ||
+      !renderSource.includes('profile.waveform') ||
+      !renderSource.includes('profile.filter_frequency') ||
       !renderSource.includes('fallback: !!activeScene') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
@@ -246,6 +249,15 @@ const os = require('os');
         !Array.isArray(campaign.strategic_terrain_labels) || campaign.strategic_terrain_labels.length !== 12 ||
         campaign.strategic_terrain_labels.some(l => !l.label || !Number.isFinite(l.x) || !Number.isFinite(l.y) || !Number.isFinite(l.font_size) || !l.color))
       failures.push('original strategic landmass/territory/terrain label layers missing or malformed');
+    const audioProfileKinds = new Set((campaign.audio_profiles || []).map(p => p.cue));
+    if (!Array.isArray(campaign.audio_profiles) || campaign.audio_profiles.length !== 4 ||
+        !['air','naval','impact','artillery'].every(k => audioProfileKinds.has(k)) ||
+        campaign.audio_profiles.some(p => p.authority !== 'amos_presentation_only' || !p.source_ref ||
+          !(p.start_frequency > 0) || !(p.end_frequency > 0) || !(p.duration > 0) ||
+          !(p.peak_gain > 0) || !(p.filter_frequency > 0)) ||
+        !Array.isArray(campaign.audio_cues) || campaign.audio_cues.length !== 16 ||
+        campaign.audio_cues.some(c => !audioProfileKinds.has(c.cue)))
+      failures.push('original AMOS battle-audio profiles/cue timeline missing or malformed');
     const ammoPlan = campaign.facilities.find(f => f.id === 'ammo')?.campaign;
     const ammoMilestones = campaign.facility_milestones.filter(m => m.facility_id === 'ammo');
     if (!ammoPlan || !ammoMilestones.some(m => m.type === 'contact' && Math.abs(m.time - ammoPlan.contact) < .001) ||
