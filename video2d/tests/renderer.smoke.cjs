@@ -55,7 +55,9 @@ const os = require('os');
       !renderSource.includes('combatSupport: window.__amosCombatSupportProbe') ||
       !renderSource.includes('active_support_activities:') ||
       !renderSource.includes('active_combat_zones:') ||
-      !renderSource.includes('active_encirclement_lines:'))
+      !renderSource.includes('active_encirclement_lines:') ||
+      !renderSource.includes('unitMilestones: window.__amosUnitMilestoneProbe') ||
+      !renderSource.includes('active_unit_milestones:'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -113,7 +115,9 @@ const os = require('os');
       !workbenchHtml.includes('window.__amosDefensiveWorksProbe=') ||
       !frameSource.includes('drawSupportActivities(tr,time)') ||
       !frameSource.includes('drawCombatChronology(tr,time)') ||
-      !workbenchHtml.includes('window.__amosCombatSupportProbe='))
+      !frameSource.includes('drawUnitMilestones(tr,time)') ||
+      !workbenchHtml.includes('window.__amosCombatSupportProbe=') ||
+      !workbenchHtml.includes('window.__amosUnitMilestoneProbe='))
     failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
@@ -200,6 +204,15 @@ const os = require('os');
         !Array.isArray(campaign.encirclement_lines) || campaign.encirclement_lines.length < 6 ||
         !Array.isArray(campaign.combat_phase_labels) || campaign.combat_phase_labels.length < 5)
       failures.push('combined fire-support and strategic combat chronology export missing or malformed');
+    const milestoneTypes = new Set((campaign.unit_milestones || []).map(m => m.type));
+    if (!Array.isArray(campaign.unit_milestones) || campaign.unit_milestones.length < campaign.units.length * 4 ||
+        !['combat-started','combat-ended','suppressed','suppression-ended','unit_destroyed'].every(t => milestoneTypes.has(t)) ||
+        campaign.unit_milestones.some(m => m.authority !== 'amos_simulation_state' || !m.source_ref ||
+          !Number.isFinite(m.time) || !Number.isFinite(m.x) || !Number.isFinite(m.y)) ||
+        campaign.units.some(u => u.states.some(s => typeof s.hidden !== 'boolean' ||
+          typeof s.landing !== 'boolean' || typeof s.movement_phase === 'undefined' ||
+          typeof s.formation_id !== 'string' || !Number.isFinite(s.planned_arrival))))
+      failures.push('exact unit combat/suppression/outcome milestones or expanded state fields missing');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
     const operations = campaign.events.filter(e => e.type === 'operation').sort((a, b) => a.time - b.time);
@@ -286,19 +299,24 @@ const os = require('os');
       const supportTarget = campaign.support_activities.find(s => s.id === 'enemy-carrier-radar-suppression');
       const combatZoneTarget = campaign.combat_zones.find(z => z.id === 'combat-zone-ammo-depot');
       const encirclementTarget = campaign.encirclement_lines.find(e => e.id === 'wolf-encirclement-1');
-      const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime }) => ({
+      const unitMilestoneTarget = campaign.unit_milestones.find(m => m.type === 'suppressed');
+      const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, milestoneTime }) => ({
         available: typeof window.__amosCombatSupportProbe === 'function',
         support: window.__amosCombatSupportProbe(supportTime).support,
         zones: window.__amosCombatSupportProbe(zoneTime).zones,
-        encirclement: window.__amosCombatSupportProbe(encirclementTime).encirclement
+        encirclement: window.__amosCombatSupportProbe(encirclementTime).encirclement,
+        unitMilestonesAvailable: typeof window.__amosUnitMilestoneProbe === 'function',
+        unitMilestones: window.__amosUnitMilestoneProbe(milestoneTime).active.map(m => m.type)
       }), {
         supportTime: supportTarget ? supportTarget.start + .1 : 1e9,
         zoneTime: combatZoneTarget ? combatZoneTarget.start + .1 : 1e9,
-        encirclementTime: encirclementTarget ? encirclementTarget.start + .1 : 1e9
+        encirclementTime: encirclementTarget ? encirclementTarget.start + .1 : 1e9,
+        milestoneTime: unitMilestoneTarget ? unitMilestoneTarget.time : 1e9
       });
       if (!combatProbe.available || !supportTarget || !combatZoneTarget || !encirclementTarget ||
           !combatProbe.support.includes(supportTarget.id) || !combatProbe.zones.includes(combatZoneTarget.id) ||
-          !combatProbe.encirclement.includes(encirclementTarget.id))
+          !combatProbe.encirclement.includes(encirclementTarget.id) ||
+          !combatProbe.unitMilestonesAvailable || !combatProbe.unitMilestones.includes('suppressed'))
         failures.push(vp.name + ' combined support/combat chronology probe failed source-time coverage');
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
