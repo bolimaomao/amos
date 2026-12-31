@@ -1277,7 +1277,8 @@
           "end",
           "path",
           "authority",
-          "source_ref"
+          "source_ref",
+          "motion_end"
         ],
         "properties": {
           "id": {
@@ -1293,7 +1294,8 @@
               "naval_route",
               "landing_route",
               "impact_marker",
-              "air_support_route"
+              "air_support_route",
+              "landing_route"
             ]
           },
           "faction": {
@@ -1339,6 +1341,12 @@
           },
           "source_ref": {
             "type": "string"
+          },
+          "motion_end": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "additionalProperties": false
