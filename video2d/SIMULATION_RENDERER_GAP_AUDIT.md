@@ -124,6 +124,14 @@ The largest missing content clusters are:
 
 The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
+## Phase 5 implementation update — 2026-12-31
+
+- All 18 facility plans now export exact contact, assault (where applicable), finish and campaign-end milestones.
+- Milestones retain before/after owner, control-changed flag, status text, map position and source provenance.
+- Piecewise-constant facility status/control windows cover the full campaign, including facilities explicitly marked as having no direct assault.
+- The Canvas facility marker uses these exact windows instead of relying solely on sampled half-day status states; exact milestone pulses are frame-audited.
+- Playwright checks the source plan's ammunition-depot contact/assault/finish boundaries.
+
 ## Phase 4 implementation update — 2026-12-31
 
 - Unit state keyframes now include hidden/landing flags, movement phase, formation ID and planned arrival in addition to the existing combat/status/strength/personnel-loss fields.
