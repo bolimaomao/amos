@@ -679,6 +679,17 @@ window.__amosEventSequenceContractProbe=()=>{
  const breached=facilityBreachEvidence({status:'外围防线被攻破'});
  return {groups:groups.length,count:group.events.length,facilities:group.events.map(x=>x.facility.id),stages,breachGate:breached,interiorDuration:facilityBreachEvidence(group.events[0].event)?2.65:0,presentationDuration:10+presentationSchedule.reduce((n,e)=>n+e.duration,0),presentationStart:presentationSchedule[0]?.presentationStart,freezeProbe,resumeProbe};
 };
+window.__amosStandaloneCutawayBreachProbe=()=>{
+ const saved={data,eventSequencePlan,state:eventSequenceState};
+ eventSequencePlan=[];eventSequenceState=null;
+ data={campaign:{end_time:210},facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100}],
+  world_events:[{authority:'amos_facility_state',time:60,facility_id:'ammo',facility_name:'中央弹药库',status:'弹药库发生爆炸',owner:'destroyed'}]};
+ const explosionOnly=facilityCutawayAt(60.6,true);
+ data.world_events[0].status='外围防线被攻破';
+ const confirmedBreach=facilityCutawayAt(60.6,true);
+ data=saved.data;eventSequencePlan=saved.eventSequencePlan;eventSequenceState=saved.state;
+ return {explosionOnly:explosionOnly?.phase||null,confirmedBreach:confirmedBreach?.phase||null};
+};
 window.__amosEventSequenceStateProbe=()=>eventSequenceState?{anchorTime:eventSequenceState.group.anchorTime,index:eventSequenceState.index,elapsed:eventSequenceState.elapsed,stage:eventSequenceStage(eventSequenceState).stage,facilityId:eventSequenceStage(eventSequenceState).item?.facility.id}:null;
 window.__amosCutawayCoverageProbe=()=>((data?.world_events||[]).filter(e=>e.authority==='amos_facility_state').map(e=>{const f=(data?.facilities||[]).find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));return f?{time:Number(e.time),facilityId:f.id,scene:resolveFacilityScene(f,e)}:null}).filter(v=>v&&v.scene));
 window.__amosResolveFacilityScene=resolveFacilityScene;
