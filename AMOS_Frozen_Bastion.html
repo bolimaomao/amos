@@ -4003,6 +4003,18 @@ function exportAMOSDocumentaryData(){
   };
  });
 
+
+ const strategicMapLayersOut=[
+  {id:"source-landmass",kind:"landmass",path:"M75 115 L160 75 270 82 360 55 470 85 560 62 660 95 750 75 850 95 950 75 1080 125 1135 210 1100 300 1140 380 1080 465 1100 555 1010 635 930 690 820 710 720 680 620 730 520 690 420 710 330 660 230 640 150 570 105 470 65 370 90 275 55 190Z",fill:"#182630",stroke:"#496071",stroke_width:3,opacity:.28,start:0,end:120,source_ref:"AMOS.drawBase:landmass"},
+  {id:"amos-core-control",kind:"territory",path:"M150 455 Q310 390 470 435 Q600 410 760 440 Q930 420 1060 470 L1040 610 Q920 690 770 680 Q610 710 470 675 Q300 690 190 610Z",fill:"#1e6090",stroke:"#48aaff",stroke_width:2,opacity:.18,start:0,end:120,source_ref:"AMOS.drawBase:amos-core-control"},
+  {id:"mil-expedition-area",kind:"territory",path:"M85 110 Q300 70 500 105 L700 95 930 110 1100 150 L1080 330 Q900 360 780 310 Q600 330 480 285 Q300 320 120 270Z",fill:"#a6373d",stroke:"#ff6268",stroke_width:1.5,opacity:.18,start:8,end:120,source_ref:"AMOS.drawBase:mil-expedition-area"},
+  {id:"origin-operational-area",kind:"territory",path:"M900 120 Q1030 100 1120 190 L1100 390 Q1040 450 970 430 L920 330Z",fill:"#7d3d91",stroke:"#c17aff",stroke_width:1.5,opacity:.2,start:8,end:120,source_ref:"AMOS.drawBase:origin-operational-area"},
+  {id:"amos-counterattack-area",kind:"territory",path:"M420 530 Q520 490 650 510 Q790 500 900 555 L880 710 Q730 750 600 720 Q470 700 420 630Z",fill:"#48aaff",stroke:"#48aaff",stroke_width:2,opacity:.13,start:90,end:120,source_ref:"AMOS.drawBase:amos-counterattack-area"}
+ ].map(layer=>({...layer,start:Number(campaignDayFromLegacy(layer.start).toFixed(3)),end:Number(campaignDayFromLegacy(layer.end).toFixed(3)),authority:"amos_source_presentation"}));
+ const strategicTerrainLabelsOut=[
+  [170,390,"北部沿岸防区"],[390,330,"西部外围防区"],[600,350,"中央纵深地带"],[900,360,"东部登陆区域"],
+  [600,120,"北部冰原通道"],[680,600,"狼牙峰方向"],[1010,115,"东部沿岸"],[270,560,"南部核心区"]
+ ].map((v,i)=>({id:"terrain-label-"+(i+1),x:v[0],y:v[1],label:v[2],start:1,end:210,source_ref:"AMOS.drawTerrain:label["+i+"]",authority:"amos_source_presentation"}));
  const unitMilestonesOut=[];
  const addUnitMilestone=(u,type,legacyTime,label,sourceSuffix)=>{
   if(!Number.isFinite(legacyTime)||legacyTime<0||legacyTime>120)return;
@@ -4336,6 +4348,7 @@ function exportAMOSDocumentaryData(){
   operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
   support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
   unit_milestones:unitMilestonesOut,facility_milestones:facilityMilestonesOut,facility_state_windows:facilityStateWindowsOut,
+  strategic_map_layers:strategicMapLayersOut,strategic_terrain_labels:strategicTerrainLabelsOut,
   facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
   obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
@@ -4376,6 +4389,10 @@ function exportAMOSDocumentaryData(){
   result.facility_milestones.some(m=>!m.facility_id||!Number.isFinite(m.time)||!m.source_ref)||
   result.facility_state_windows.some(w=>!(w.end>w.start)||!w.facility_id||!w.source_ref))
   throw new Error("战略设施精确状态与控制权时间线导出校验失败");
+ if(result.strategic_map_layers.length!==5||result.strategic_map_layers.some(l=>
+  !l.path||!l.source_ref||!(l.end>l.start)||l.authority!=="amos_source_presentation")||
+  result.strategic_terrain_labels.length!==8)
+  throw new Error("战略地图原始领土图层导出校验失败");
  if(result.combat_zones.length<7||result.encirclement_lines.length<6||result.combat_phase_labels.length<5)
   throw new Error("战略交战区域/合围时间线导出校验失败");
  return result;
