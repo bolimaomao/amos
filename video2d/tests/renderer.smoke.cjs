@@ -209,9 +209,9 @@ const os = require('os');
         !['combat-started','combat-ended','suppressed','suppression-ended','unit_destroyed'].every(t => milestoneTypes.has(t)) ||
         campaign.unit_milestones.some(m => m.authority !== 'amos_simulation_state' || !m.source_ref ||
           !Number.isFinite(m.time) || !Number.isFinite(m.x) || !Number.isFinite(m.y)) ||
-        campaign.units.some(u => u.states.some(s => typeof s.hidden !== 'boolean' ||
-          typeof s.landing !== 'boolean' || typeof s.movement_phase === 'undefined' ||
-          typeof s.formation_id !== 'string' || !Number.isFinite(s.planned_arrival))))
+        campaign.units.some(u => typeof u.formation_id !== 'string' || !Number.isFinite(u.movement.end) ||
+          u.states.some(s => typeof s.visible !== 'boolean' ||
+            typeof s.landing !== 'boolean' || typeof s.movement_phase === 'undefined')))
       failures.push('exact unit combat/suppression/outcome milestones or expanded state fields missing');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
