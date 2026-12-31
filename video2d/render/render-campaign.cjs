@@ -122,6 +122,20 @@ function writeSoundtrackWav(campaign, seconds, filePath, presentationSchedule = 
     fs.closeSync(fd);
   }
 }
+function srtTimestamp(seconds) {
+  const totalMs = Math.max(0, Math.round(Number(seconds || 0) * 1000));
+  const hours = Math.floor(totalMs / 3600000);
+  const minutes = Math.floor((totalMs % 3600000) / 60000);
+  const secs = Math.floor((totalMs % 60000) / 1000);
+  const millis = totalMs % 1000;
+  return [hours, minutes, secs].map(v => String(v).padStart(2, '0')).join(':') + ',' + String(millis).padStart(3, '0');
+}
+function wrapSubtitleText(value, limit = 28) {
+  const chars = Array.from(String(value || '').replace(/\\s+/g, ' ').trim());
+  const lines = [];
+  for (let i = 0; i < chars.length; i += limit) lines.push(chars.slice(i, i + limit).join(''));
+  return lines.join('\\n');
+}
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
 let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[];
 
@@ -182,6 +196,45 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     const reservedEventSeconds = initialGroups.reduce((sum, group) => sum + Number(group.duration || 0), 0);
     activeStoryDuration = Math.max(1, duration - outroHoldSeconds - reservedEventSeconds);
     sequenceGroups = await page.evaluate(active => window.__amosGetPresentationSchedule(active), activeStoryDuration);
+    const sourceStart = Number(campaignData.campaign.start_time || 1);
+    const sourceEnd = Number(campaignData.campaign.end_time || 210);
+    const narrationSource = await page.evaluate(() => window.__amosGetNarrationTimeline());
+    const sourceToPresentation = sourceTime => {
+      const sourceProgress = (Number(sourceTime) - sourceStart) / Math.max(1, sourceEnd - sourceStart);
+      const base = sourceProgress * activeStoryDuration;
+      const inserted = sequenceGroups.filter(group => Number(group.time) < Number(sourceTime))
+        .reduce((sum, group) => sum + Number(group.duration || 0), 0);
+      return Math.max(0, Math.min(duration, base + inserted));
+    };
+    const narrationSegments = narrationSource.map(segment => ({
+      ...segment,
+      presentation_start: Number(sourceToPresentation(segment.source_start).toFixed(6)),
+      presentation_end: Number(sourceToPresentation(segment.source_end).toFixed(6))
+    })).filter(segment => segment.presentation_end > segment.presentation_start);
+    const narrationManifestPath = outputPath.replace(/\\.mp4$/i, '') + '.narration.json';
+    const subtitlePath = outputPath.replace(/\\.mp4$/i, '') + '.srt';
+    const narrationManifest = {
+      schema_version: 'amos.narration-timeline.v1',
+      campaign_id: campaignData.campaign.id,
+      campaign_title: campaignData.campaign.title,
+      source_time_unit: 'campaign_day',
+      runtime_seconds: duration,
+      active_story_seconds: activeStoryDuration,
+      inserted_facility_seconds: sequenceGroups.reduce((sum, group) => sum + Number(group.duration || 0), 0),
+      narration_status: 'text_timeline_ready_voice_recording_not_yet_attached',
+      subtitle_status: 'sidecar_generated_from_same_source_timeline',
+      segments: narrationSegments
+    };
+    fs.writeFileSync(narrationManifestPath, JSON.stringify(narrationManifest, null, 2), 'utf8');
+    const subtitleText = narrationSegments.map((segment, index) =>
+      String(index + 1) + '\\n' + srtTimestamp(segment.presentation_start) + ' --> ' +
+      srtTimestamp(segment.presentation_end) + '\\n' + wrapSubtitleText(segment.text) + '\\n'
+    ).join('\\n');
+    fs.writeFileSync(subtitlePath, subtitleText, 'utf8');
+    console.log('Prepared source-backed narration/subtitle timeline:', narrationSegments.length,
+      'segments | chapter:', narrationSegments.filter(s => s.kind === 'chapter').length,
+      '| operation:', narrationSegments.filter(s => s.kind === 'operation').length,
+      '| SRT:', subtitlePath);
     const scheduledEventSeconds = sequenceGroups.reduce((sum, group) => sum + Number(group.duration || 0), 0);
     presentationDuration = activeStoryDuration + scheduledEventSeconds + outroHoldSeconds;
     if (Math.abs(presentationDuration - duration) > 0.05)
@@ -405,6 +458,11 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         console.log('Captured image frames:', frame + 1, '/', frameCount);
     }
     frameAudit.strategic_frames = frameAudit.frames_captured - frameAudit.local_scene_frames;
+     frameAudit.narration_segments_unseen = narrationSegments.filter(segment => !frameAudit.narration_segments_seen[segment.id]).map(segment => segment.id);
+     frameAudit.narration_segments_covered = narrationSegments.length - frameAudit.narration_segments_unseen.length;
+     frameAudit.narration_coverage_ratio = narrationSegments.length ? Number((frameAudit.narration_segments_covered / narrationSegments.length).toFixed(4)) : 1;
+     frameAudit.narration_manifest = path.basename(narrationManifestPath);
+     frameAudit.subtitle_file = path.basename(subtitlePath);
     frameAudit.strategic_combat_timeline_unseen = (campaignData.strategic_combat_timeline || [])
       .filter(event => !frameAudit.strategic_combat_timeline[event.id])
       .map(event => ({ id: event.id, kind: event.kind, start: event.start, end: event.end, source_ref: event.source_ref }));
@@ -432,7 +490,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     frameAudit.local_scene_facility_count = Object.keys(frameAudit.facilities).length;
     const frameAuditPath = outputPath + '.frame-audit.json';
     fs.writeFileSync(frameAuditPath, JSON.stringify(frameAudit, null, 2));
-    console.log('Frame audit written:', frameAuditPath, '| native documentary local-scene frames:',
+    console.log('Narration timeline frame coverage:', frameAudit.narration_segments_covered, '/', frameAudit.narration_segments_expected,
+       '| ratio:', frameAudit.narration_coverage_ratio, '| subtitles:', subtitlePath);
+     console.log('Frame audit written:', frameAuditPath, '| native documentary local-scene frames:',
       frameAudit.native_local_scene_frames, '| tactical unit frames:', frameAudit.local_tactical_unit_frames,
       '| facilities:', frameAudit.local_scene_facility_count);
     await new Promise((resolve, reject) => {
