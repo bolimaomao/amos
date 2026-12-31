@@ -1767,7 +1767,9 @@
           "start",
           "end",
           "source_ref",
-          "authority"
+          "authority",
+          "font_size",
+          "color"
         ],
         "properties": {
           "id": {
@@ -1793,6 +1795,13 @@
           },
           "authority": {
             "const": "amos_source_presentation"
+          },
+          "font_size": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "color": {
+            "type": "string"
           }
         },
         "additionalProperties": false
