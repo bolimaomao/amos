@@ -124,6 +124,14 @@ The largest missing content clusters are:
 
 The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
+## Phase 4 implementation update — 2026-12-31
+
+- Unit state keyframes now include hidden/landing flags, movement phase, formation ID and planned arrival in addition to the existing combat/status/strength/personnel-loss fields.
+- Exact unit milestones now cover movement/combat boundaries, suppression windows, retreat/isolation and terminal destroyed/surrendered/escaped outcomes.
+- Terminal outcome timing is derived from the original deterministic unit state machine, including Wolf Fang branches and facility-specific terminal conditions.
+- The Canvas renderer displays milestone pulses at source positions; frame audit records active milestone IDs.
+- Playwright smoke coverage validates milestone count/types, complete state fields, source authority and exact suppression-time activation.
+
 ## Phase 3 implementation update — 2026-12-31
 
 - The exporter now carries 36 source-page combined-support activities, including aircraft, artillery streams, naval routes, landing-group routes and impact markers.
