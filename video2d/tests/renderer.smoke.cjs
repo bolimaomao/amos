@@ -34,6 +34,8 @@ const os = require('os');
   if (!workbenchHtml.includes('function drawDefenseLine') ||
       !workbenchHtml.includes('function drawTrench') ||
       !workbenchHtml.includes('activeDefenseLineKinds') ||
+      !workbenchHtml.includes('__amosSetRenderSampleMode') ||
+      !workbenchHtml.includes('strategicOnlyRenderSample') ||
       !workbenchHtml.includes('"警戒线"') ||
       !workbenchHtml.includes('"主防线"') ||
       !workbenchHtml.includes('"纵深防线"') ||
@@ -84,6 +86,8 @@ const os = require('os');
       !renderSource.includes('active_defense_lines:') ||
       !renderSource.includes('defense_line_kinds:') ||
       !renderSource.includes('defense_line_frames') ||
+      !renderSource.includes("AMOS_RENDER_STRATEGIC_ONLY === '1'") ||
+      !renderSource.includes('__amosSetRenderSampleMode') ||
       !renderSource.includes('active_obstacles:') ||
       !renderSource.includes('active_trenches:') ||
       !renderSource.includes('combatSupport: window.__amosCombatSupportProbe') ||
