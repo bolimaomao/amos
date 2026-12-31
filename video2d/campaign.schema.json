@@ -865,6 +865,135 @@
         },
         "additionalProperties": false
       }
+    },
+    "damage_events": {
+      "type": "array",
+      "description": "Persistent damage/loss markers from the original AMOS source-page damage layer. These are presentation records, not independent simulation telemetry.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "time",
+          "site_id",
+          "x",
+          "y",
+          "label",
+          "authority",
+          "persistent",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "explosion",
+              "facility_damage",
+              "defensive_position_lost",
+              "harbor_wreckage"
+            ]
+          },
+          "time": {
+            "type": "number"
+          },
+          "facility_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site_id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "persistent": {
+            "type": "boolean"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "aftermath_states": {
+      "type": "array",
+      "description": "Source-page time-window states for persistent burning and smoldering sites. Visual presentation only; do not infer extra casualties or authoritative damage levels.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "site_id",
+          "facility_id",
+          "site_name",
+          "state",
+          "start",
+          "end",
+          "level",
+          "x",
+          "y",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "site_id": {
+            "type": "string"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "burning",
+              "smoldering"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "$defs": {
