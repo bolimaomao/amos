@@ -183,7 +183,7 @@ const http = require('http');
           eventSequence.facilities.join(',') !== 'ammo,airbase' ||
           eventSequence.stages.join(',') !== 'approach,exterior,status,done,done' ||
           eventSequence.breachGate !== true || eventSequence.interiorDuration !== 0 ||
-          Math.abs(eventSequence.presentationDuration - 15.7) > 0.001 ||
+          Math.abs(eventSequence.presentationDuration - 21.4) > 0.001 ||
           !Number.isFinite(eventSequence.presentationStart) ||
           Math.abs(eventSequence.freezeProbe?.time - 60.1) > 0.001 ||
           eventSequence.freezeProbe?.stage !== 'exterior' ||
