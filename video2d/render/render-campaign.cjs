@@ -274,6 +274,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       camera_director_frames: 0, camera_director_event_shots: {}, camera_director_chapter_shots: {},
       camera_director_selected_event_expected: 0, camera_director_selected_event_seen: 0,
       camera_director_selected_event_unseen: [],
+      narration_segments_expected: narrationSegments.length, narration_segments_seen: {}, narration_segments_unseen: [],
       source_map_layer_frames: 0, source_map_layers: {}, terrain_labels: {},
       facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
@@ -293,6 +294,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         facilityMilestones: window.__amosFacilityMilestoneProbe(window.__amosCurrentTime()),
         simulationEvents: window.__amosSimulationEventProbe(window.__amosCurrentTime()),
         cameraShot: window.__amosShotAtProbe(window.__amosCurrentTime()),
+        narration: window.__amosNarrationAt(window.__amosCurrentTime()),
         sourceMapLayers: window.__amosSourceMapLayerProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
@@ -423,6 +425,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         const key = String(cameraShot.title || cameraShot.sourceChapterId || 'unknown');
         frameAudit.camera_director_chapter_shots[key] = (frameAudit.camera_director_chapter_shots[key] || 0) + 1;
       }
+      if (frameState.narration?.id) frameAudit.narration_segments_seen[frameState.narration.id] = (frameAudit.narration_segments_seen[frameState.narration.id] || 0) + 1;
       frameAudit.samples.push({
         frame: frame + 1, presentation_time: Number(presentationTime.toFixed(6)),
         campaign_time: Number(frameState.campaignTime),
@@ -434,6 +437,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         camera_shot_chapter_id: cameraShot.sourceChapterId || null,
         camera_shot_authority: cameraShot.eventAuthority || null,
         camera_shot_source_ref: cameraShot.sourceRef || null,
+        narration_id: frameState.narration?.id || null,
+        narration_kind: frameState.narration?.kind || null,
+        narration_source_ref: frameState.narration?.source_ref || null,
         source_time: Number(activeScene?.time ?? frameState.campaignTime),
         source_authority: activeScene?.sourceAuthority || null, source_ref: activeScene?.sourceRef || null,
         active_operational_assets: activeAssets.map(asset => asset.id),
