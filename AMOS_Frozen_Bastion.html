@@ -3935,6 +3935,7 @@ function exportAMOSDocumentaryData(){
   title:c.title,
   description:c.desc,
   chapter_name:c.name,
+  camera:Array.isArray(c.cam)&&c.cam.length>=3?{x:Number(c.cam[0]),y:Number(c.cam[1]),zoom:Number(c.cam[2])}:null,
   source_ref:"AMOS.chapters["+i+"]"
  }));
  const operationsOut=campaignOperations.map((o,i)=>({
