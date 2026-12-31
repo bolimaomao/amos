@@ -31,7 +31,7 @@ This map separates source-page systems from documentary presentation. A source f
 ## Phase 1 implementation completed in code
 
 1. `buildEventSequencePlan()` now prefers each facility's exported `campaign.contact / assault / finish` interval. It no longer waits for a facility status/control event to happen before planning a local scene.
-2. Single-facility engagements are retained. A second facility changing state within the 0.15-day grouping window is no longer a prerequisite.
+2. Single-facility engagements are retained. A second facility changing state within the 0.15-day grouping window is no longer a prerequisite. Facility status/control events outside a planned interval are also retained; events inside an interval do not replace the source campaign plan.
 3. Each local sequence maps presentation progress back to the source campaign interval. The original HTML local scene is therefore sampled at changing campaign times, rather than repeatedly rendering one frozen anchor time.
 4. The source-page authority and `source_ref` are exposed through `__amosGetActiveFacilityScene()`.
 5. The renderer writes a sidecar `<output>.frame-audit.json` with total frames, source-SVG frames, per-facility frame counts, phases, source-time bounds, and source provenance.
