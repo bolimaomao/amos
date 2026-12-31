@@ -236,6 +236,10 @@ All 18 source facility plans now export contact, assault (when applicable), fini
 
 Medical and rescue remain explicitly marked as no-direct-assault support facilities; the export does not invent attacks on them.
 
+### Phase 9: documentary camera direction
+
+The source exporter now carries each original chapter's optional camera framing cue as `{x, y, zoom}`. The documentary shot planner uses those cues to guide smooth camera movement across chapter establishing shots and campaign phases. This is a framing reference only: the documentary keeps its own visual identity, typography, map graphics, color grade, effects and editorial pacing rather than copying the source HTML interface.
+
 ### Phase 6: original strategic landmass, territory and terrain labels
 
 The exporter now includes all five original `drawBase` landmass/territory SVG paths and all 12 `drawBase`/`drawTerrain` labels, preserving geometry, source time windows, color and font size. The Canvas renderer draws the paths with `Path2D` over the terrain background. The frame audit records active source map layers and labels.
