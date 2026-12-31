@@ -210,6 +210,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       simulation_event_frames: 0,
       simulation_event_expected: (campaignData.simulation_event_timeline || []).length,
       simulation_event_unseen: [], simulation_events: {},
+      camera_director_frames: 0, camera_director_event_shots: {}, camera_director_chapter_shots: {},
+      camera_director_selected_event_expected: 0, camera_director_selected_event_seen: 0,
+      camera_director_selected_event_unseen: [],
       source_map_layer_frames: 0, source_map_layers: {}, terrain_labels: {},
       facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
@@ -228,6 +231,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         unitMilestones: window.__amosUnitMilestoneProbe(window.__amosCurrentTime()),
         facilityMilestones: window.__amosFacilityMilestoneProbe(window.__amosCurrentTime()),
         simulationEvents: window.__amosSimulationEventProbe(window.__amosCurrentTime()),
+        cameraShot: window.__amosShotAtProbe(window.__amosCurrentTime()),
         sourceMapLayers: window.__amosSourceMapLayerProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
@@ -338,11 +342,27 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         });
         entry.frames++;
       });
+      const cameraShot = frameState.cameraShot || {};
+      frameAudit.camera_director_frames++;
+      if (cameraShot.sourceEventId) {
+        const key = String(cameraShot.sourceEventId);
+        frameAudit.camera_director_event_shots[key] = (frameAudit.camera_director_event_shots[key] || 0) + 1;
+      }
+      if (cameraShot.source === 'amos_chapter') {
+        const key = String(cameraShot.title || cameraShot.sourceChapterId || 'unknown');
+        frameAudit.camera_director_chapter_shots[key] = (frameAudit.camera_director_chapter_shots[key] || 0) + 1;
+      }
       frameAudit.samples.push({
         frame: frame + 1, presentation_time: Number(presentationTime.toFixed(6)),
         campaign_time: Number(frameState.campaignTime),
         scene: activeScene?.scene || null, facility_id: activeScene?.facilityId || null,
         phase: activeScene?.phase || 'strategic',
+        camera_shot_source: cameraShot.source || null,
+        camera_shot_title: cameraShot.title || null,
+        camera_shot_event_id: cameraShot.sourceEventId || null,
+        camera_shot_chapter_id: cameraShot.sourceChapterId || null,
+        camera_shot_authority: cameraShot.eventAuthority || null,
+        camera_shot_source_ref: cameraShot.sourceRef || null,
         source_time: Number(activeScene?.time ?? frameState.campaignTime),
         source_authority: activeScene?.sourceAuthority || null, source_ref: activeScene?.sourceRef || null,
         active_operational_assets: activeAssets.map(asset => asset.id),
@@ -379,6 +399,17 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     frameAudit.simulation_event_covered = frameAudit.simulation_event_expected - frameAudit.simulation_event_unseen.length;
     frameAudit.simulation_event_coverage_ratio = frameAudit.simulation_event_expected
       ? Number((frameAudit.simulation_event_covered / frameAudit.simulation_event_expected).toFixed(4)) : 1;
+    const cameraPlanAudit = await page.evaluate(() => window.__amosShotPlanAudit());
+    frameAudit.camera_director_selected_event_expected = cameraPlanAudit.selectedEventIds.length;
+    frameAudit.camera_director_selected_event_unseen = cameraPlanAudit.selectedEventIds
+      .filter(id => !frameAudit.camera_director_event_shots[id]);
+    frameAudit.camera_director_selected_event_seen =
+      frameAudit.camera_director_selected_event_expected - frameAudit.camera_director_selected_event_unseen.length;
+    frameAudit.camera_director_selected_event_coverage_ratio =
+      frameAudit.camera_director_selected_event_expected
+        ? Number((frameAudit.camera_director_selected_event_seen /
+          frameAudit.camera_director_selected_event_expected).toFixed(4)) : 1;
+    frameAudit.camera_director_plan = cameraPlanAudit;
     frameAudit.local_scene_facility_count = Object.keys(frameAudit.facilities).length;
     const frameAuditPath = outputPath + '.frame-audit.json';
     fs.writeFileSync(frameAuditPath, JSON.stringify(frameAudit, null, 2));
