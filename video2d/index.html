@@ -596,6 +596,40 @@ function drawDamageEvents(tr,time){
 function timelineStateAt(states,time){
  return (states||[]).reduce((best,item)=>Number(item.time)<=time?item:best,states?.[0]||null);
 }
+// Defensive line styling is derived only from the source page's explicit line kind.
+// The path vertices, activation window and label remain untouched.
+function defenseLineStyle(kind){
+ const styles={
+  "警戒线":{under:7.2,core:2.35,highlight:.7,color:"#9eafb3",light:"#e2e9e6",dash:[9,7]},
+  "主防线":{under:10,core:4.15,highlight:1.05,color:"#b49a70",light:"#e9d9b8",dash:[]},
+  "纵深防线":{under:8.6,core:3.35,highlight:.85,color:"#7897a4",light:"#d0dfe0",dash:[10,4]},
+  "支撑线":{under:6.8,core:2.75,highlight:.75,color:"#82998e",light:"#d3dfd5",dash:[4,5]},
+  "设施防线":{under:11,core:4.7,highlight:1.1,color:"#b49a70",light:"#f0dfb8",dash:[]},
+  "最终防线":{under:12,core:5.2,highlight:1.3,color:"#9ab6bc",light:"#e7f0ed",dash:[]}
+ };
+ return styles[kind]||{under:7.5,core:3,highlight:.8,color:"#9baeb3",light:"#e0e9e7",dash:[6,5]};
+}
+function drawDefenseLine(line,tr){
+ const style=defenseLineStyle(line.kind),scale=tr.scale;
+ strokePath(line.points,tr,"rgba(3,10,15,.76)",style.under/scale,style.dash.map(v=>v/scale));
+ strokePath(line.points,tr,style.color,style.core/scale,style.dash.map(v=>v/scale));
+ strokePath(line.points,tr,style.light,style.highlight/scale,style.dash.length?[1.5/scale,7/scale]:[2/scale,6/scale]);
+}
+function drawTrench(trench,scale){
+ const x=trench.x,y=trench.y,w=trench.width,h=trench.height;
+ ctx.save();ctx.globalAlpha=.86;
+ // Recess, cut edge and snow lip are layered inside the exact source rectangle.
+ ctx.fillStyle="rgba(4,12,17,.58)";ctx.fillRect(x+1,y+2,w,h);
+ ctx.fillStyle="rgba(91,111,103,.62)";ctx.fillRect(x,y,w,h);
+ ctx.strokeStyle="rgba(196,213,205,.78)";ctx.lineWidth=1/scale;ctx.strokeRect(x,y,w,h);
+ ctx.fillStyle="rgba(13,27,31,.86)";ctx.fillRect(x+2,y+2,Math.max(1,w-4),Math.max(1,h-4));
+ ctx.strokeStyle="rgba(43,62,62,.96)";ctx.lineWidth=.8/scale;ctx.strokeRect(x+2,y+2,Math.max(1,w-4),Math.max(1,h-4));
+ ctx.beginPath();ctx.moveTo(x+3,y+1);ctx.lineTo(x+w-3,y+1);
+ ctx.strokeStyle="rgba(232,240,232,.55)";ctx.lineWidth=.8/scale;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x+4,y+h/2);ctx.lineTo(x+w-4,y+h/2);
+ ctx.strokeStyle="rgba(210,224,214,.68)";ctx.lineWidth=.8/scale;ctx.setLineDash([4/scale,3/scale]);ctx.stroke();
+ ctx.restore();
+}
 function drawDefensiveWorks(tr,time){
  (data.obstacles||[]).forEach(o=>{
   if(time<o.start||time>o.end)return;
@@ -639,10 +673,7 @@ function drawDefensiveWorks(tr,time){
  if(zoom>1.85){
   (data.trenches||[]).forEach(t=>{
    if(time<t.start||time>t.end)return;
-   ctx.save();ctx.fillStyle='rgba(82,111,100,.48)';ctx.strokeStyle='rgba(184,203,184,.8)';ctx.lineWidth=1/tr.scale;
-   ctx.fillRect(t.x,t.y,t.width,t.height);ctx.strokeRect(t.x,t.y,t.width,t.height);
-   ctx.beginPath();ctx.moveTo(t.x+4,t.y+t.height/2);ctx.lineTo(t.x+t.width-4,t.y+t.height/2);
-   ctx.strokeStyle='rgba(213,226,212,.7)';ctx.setLineDash([4/tr.scale,3/tr.scale]);ctx.stroke();ctx.restore();
+   drawTrench(t,tr.scale);
   });
  }
 }
@@ -803,9 +834,7 @@ function drawFrame(){
   const defenseLabelIds=new Set(layer.labels&&zoom>=1.35?(data.defenses||[]).filter(d=>time>=d.start&&time<=d.end).map(d=>({d,p:d.points[Math.floor(d.points.length/2)]})).filter(v=>v.p&&Math.hypot(v.p.x-cameraX,v.p.y-cameraY)<250).sort((a,b)=>Math.hypot(a.p.x-cameraX,a.p.y-cameraY)-Math.hypot(b.p.x-cameraX,b.p.y-cameraY)).slice(0,4).map(v=>v.d.id):[]);
   (data.defenses||[]).forEach(d=>{
    if(time<d.start||time>d.end)return;
-   strokePath(d.points,tr,'rgba(16,23,27,.64)',4.1/sc,[5/sc,4/sc]);
-   strokePath(d.points,tr,'#e4b96d',2.05/sc,[5/sc,4/sc]);
-   strokePath(d.points,tr,'rgba(255,238,193,.52)',.6/sc,[1.4/sc,7.6/sc]);
+   drawDefenseLine(d,tr);
    const p=d.points[Math.floor(d.points.length/2)];
    if(p&&defenseLabelIds.has(d.id)){
     ctx.save();ctx.font='bold '+(10/sc)+'px Arial';ctx.textAlign='left';
@@ -922,7 +951,18 @@ window.__amosFacilityMilestoneProbe=(time=Number(renderTimeOverride??data?.timel
 window.__amosUnitMilestoneProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({total:(data?.unit_milestones||[]).length,active:(data?.unit_milestones||[]).filter(m=>Number(time)>=m.time&&Number(time)<=m.time+.42).map(m=>({id:m.id,type:m.type,unit_id:m.unit_id,source_ref:m.source_ref}))});
 window.__amosSimulationEventProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({total:(data?.simulation_event_timeline||[]).length,active:(data?.simulation_event_timeline||[]).filter(e=>Number(time)>=e.time&&Number(time)<=e.time+e.window).map(e=>({id:e.id,kind:e.kind,event_type:e.event_type,actor_id:e.actor_id,authority:e.authority,source_ref:e.source_ref}))});
 window.__amosCombatSupportProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({support:(data?.support_activities||[]).filter(s=>Number(time)>=s.start&&Number(time)<=s.end).map(s=>s.id),zones:(data?.combat_zones||[]).filter(z=>Number(time)>=z.start&&Number(time)<=z.end).map(z=>z.id),encirclement:(data?.encirclement_lines||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id),phases:(data?.combat_phase_labels||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id),timeline:(data?.strategic_combat_timeline||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id)});
-window.__amosDefensiveWorksProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({sites:(data?.defense_sites||[]).length,regions:(data?.front_regions||[]).map(r=>({id:r.id,state:timelineStateAt(r.states,Number(time))})),activeObstacles:(data?.obstacles||[]).filter(o=>Number(time)>=o.start&&Number(time)<=o.end).map(o=>o.id),activeTrenches:(data?.trenches||[]).filter(t=>Number(time)>=t.start&&Number(time)<=t.end).map(t=>t.id)});
+window.__amosDefensiveWorksProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{
+ const day=Number(time),lines=(data?.defenses||[]).filter(d=>day>=d.start&&day<=d.end);
+ const trenches=(data?.trenches||[]).filter(t=>day>=t.start&&day<=t.end);
+ return {authorityBoundary:"amos_source_presentation",sites:(data?.defense_sites||[]).length,
+  regions:(data?.front_regions||[]).map(r=>({id:r.id,state:timelineStateAt(r.states,day)})),
+  activeObstacles:(data?.obstacles||[]).filter(o=>day>=o.start&&day<=o.end).map(o=>o.id),
+  activeTrenches:trenches.map(t=>t.id),activeDefenseLines:lines.map(d=>d.id),
+  activeDefenseLineKinds:[...new Set(lines.map(d=>d.kind))],
+  defenseLineSourceRefsValid:lines.every(d=>typeof d.source_ref==="string"&&d.source_ref.length>0),
+  trenchSourceRefsValid:trenches.every(t=>typeof t.source_ref==="string"&&t.source_ref.length>0),
+  defenseLineStyleKinds:Object.keys(defenseLineStyle("")).length?["警戒线","主防线","纵深防线","支撑线","设施防线","最终防线"]:[]};
+};
 window.__amosAftermathProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({states:(data?.aftermath_states||[]).filter(s=>Number(time)>=s.start&&Number(time)<=s.end).map(s=>s.id),damage:(data?.damage_events||[]).filter(e=>Number(time)>=e.time).map(e=>e.id)});
 window.__amosOperationalAssetProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>(data?.operational_assets||[]).filter(a=>Number(time)>=a.start&&Number(time)<=a.end).map(a=>({id:a.id,kind:a.kind,faction:a.faction,source_ref:a.source_ref}));
 window.__amosDocumentaryEffectsProbe=()=>window.AMOSDocumentaryEffects?.probe()||null;
