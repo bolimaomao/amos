@@ -1,6 +1,6 @@
 # AMOS Source-to-Renderer System Map
 
-**Status:** Phase 1 implementation baseline  
+**Status:** Phase 6 implementation baseline  
 **Authority:** `AMOS_Frozen_Bastion.html` on this branch is the source-page implementation used by the renderer.  
 **Renderer:** `video2d/index.html`, `video2d/render/render-campaign.cjs`, and `video2d/campaign.schema.json`.
 
@@ -8,22 +8,22 @@ This map separates source-page systems from documentary presentation. A source f
 
 ## System mapping
 
-| System domain | Source-page data / functions | Export contract | Documentary consumer | Current state after Phase 1 work |
+| System domain | Source-page data / functions | Export contract | Documentary consumer | Current implementation state |
 |---|---|---|---|---|
 | Campaign clock | `campaignTimeAnchors`, `campaignDayFromLegacy`, `legacyFromCampaignDay` | `campaign`, `timeline`, canonical D+001..D+210 times | Timeline, interpolation, `setPresentationTime` | Largely connected; event timing still needs end-to-end validation |
 | Chapters and operations | `chapters`, `campaignOperations`, `campaignPhases` | `chapters`, `events`, `operations`, `phases` | Story timeline, chapter cards and shot planner | Partial; data/text present, not a one-to-one copy of every source-page presentation layer |
 | Strategic unit movement | `units`, `unitMovementTiming`, `unitState` | `units[].movement`, `units[].states[]`, `routes` | Strategic unit interpolation and movement traces | Largely connected for exported coordinates and keyframes |
-| Unit combat | `unitState`, `unitCombatPower`, `unitSuppressionWindow`, `drawCombat` | Sampled combat flags and `battle_events` transition markers | Unit status and battle-event markers | Partial; full source combat exchange/rendering chronology is not exported |
-| Casualties / surrender / escape / suppression | `unitPersonnelLoss`, `unitState`, source loss/status drawing | `personnel_loss`, state flags, six transition event types | Unit state display and event markers | Partial; source loss display and full event-level detail remain incomplete |
+| Unit combat | `unitState`, `unitCombatPower`, `unitSuppressionWindow`, retreat/encirclement outcome logic | Expanded `units[].states[]` plus exact `unit_milestones[]` for movement/combat/suppression/retreat/isolation/terminal outcomes | Unit status, exact milestone pulses and per-frame milestone audit | Phase 4 connected for deterministic state milestones; shot-by-shot weapon telemetry remains outside the exported model |
+| Casualties / surrender / escape / suppression | `unitPersonnelLoss`, `unitState`, source loss/status drawing | Personnel-loss keyframes, state flags and exact destroyed/surrendered/escaped/suppression milestones | Unit status and exact outcome pulses | Phase 4 connected for deterministic state outcomes and source positions; individual projectile hit attribution is not claimed |
 | Strategic defensive works | `defenses`, `defenseSites`, `defenseSiteTier`, `defenseSiteControl`, `regionOwnership`, `drawFrontControl`, `drawDefenses`, `drawObstacles`, `trenches` | `defenses[]`, `defense_sites[]`, `front_regions[]`, `obstacles[]`, `trenches[]` | Defense lines, tiered site glyphs, regional ownership rings, obstacle belts and zoomed trench geometry | Phase 2C connected for all source defensive sites and their sampled ownership, region control counts, obstacle windows and trench windows; the original source geometry/time windows remain authoritative |
-| Facility state / ownership | `facilities`, `facilityCampaign`, `facilityState`, `facilityControl` | `facilities[].campaign`, `facilities[].states[]`, `world_events` | Facility markers, state labels, cutaway scheduler | Partial; campaign contact/assault/finish now drives the local-scene schedule |
+| Facility state / ownership | `facilities`, `facilityCampaign`, `facilityState`, `facilityControl` | `facility_milestones[]`, piecewise `facility_state_windows[]`, plus sampled `facilities[].states[]` | Exact facility owner/status windows, phase milestone pulses and cutaway scheduler | Phase 5 connected for all 18 source facility plans, exact contact/assault/finish and control transitions |
 | Local facility battles | Scene-specific tactical state, `enterScene`, `drawSceneFortifications`, scene draw functions, `__amosRenderLocalTacticalScene` | Facility campaign windows plus source-page SVG bridge | Per-frame source SVG cutaway | Phase 1 connected: single-facility windows included; source campaign time advances from contact to finish; source SVG provenance is audited |
 | Firefights / bombardment / local impacts | `drawCombat`, `drawCombinedSupport`, scene-local fire-effect schedules | `support_activities[]`, `combat_zones[]`, `encirclement_lines[]`, `combat_phase_labels[]`, plus local scene source-time rendering | Animated source support routes/markers, active combat zones, staged Wolf Fang encirclement and phase labels | Phase 3 connected for the source-page combined-support presentation chronology; these are explicitly presentation schedules, not authoritative weapon-launch/impact telemetry or a complete simulated firefight log |
 | Landing fleet / fleet return | `drawLandingFleet`, `drawFleetReturn` | `operational_assets[]` source-presentation trajectories with exact activity windows and source refs | Strategic asset renderer and per-frame asset audit | Phase 2A connected for the source-page displayed transport groups, landing craft and three returning vessels; these remain presentation trajectories, not authoritative vessel telemetry |
 | Combined fire support | `drawCombinedSupport` | `support_activities[]` with 36 source-backed routes/markers, source windows, cyclic phase timing and source refs | Animated aircraft/artillery/naval/landing routes and impact markers | Phase 3 connected for the source-page displayed support activity timeline; not an independent fire-control/weapon telemetry model |
-| Aircraft / vessels / rail artillery | `drawOperationalAssets` and source asset state | No dedicated asset-state export collection | Unit symbols only where represented as strategic units | Missing as a complete operational-asset system |
-| Damage / aftermath | `drawDamage`, `burningSite` and facility state functions | No persistent damage/aftermath timeline | Facility state colours and limited transient effects | Missing as a persistent state timeline |
-| Terrain / strategic map layers | `drawBase`, `drawTerrain`, `drawFrontControl`, `drawObstacles`, `safeMapLayer`, `mapLOD` | Map dimensions, coordinates, routes and defense polylines | Independent Canvas terrain and strategic overlays | Partial; original layer stack is not fully transferred |
+| Aircraft / vessels / rail artillery | `drawOperationalAssets` and source asset state | 25 `operational_assets[]` source trajectories with paths, time windows, type/faction and source refs | Animated aircraft, vessels, rail-artillery and returning-vessel glyphs plus per-frame audit | Phase 2A connected for the source-page displayed asset animation; not independent platform telemetry |
+| Damage / aftermath | `drawDamage`, `drawEnvironmentalAftermath`, `burningSite`, `smolderingSite` | Four persistent `damage_events[]` plus 13 timed `aftermath_states[]` | Persistent damage markers, deterministic fire/smoke effects and per-frame coverage | Phase 2B connected for the original source-page damage/aftermath schedule; no new damage simulation is invented |
+| Terrain / strategic map layers | `drawBase`, `drawTerrain`, `drawFrontControl`, `drawObstacles`, `safeMapLayer`, `mapLOD` | Five exact `strategic_map_layers[]` SVG paths, 12 `strategic_terrain_labels[]`, front regions, obstacles and trenches | Path2D landmass/territory overlays, source terrain labels, regional control and defensive geometry | Phase 6 connected for original landmass/territory shapes and labels; the separate terrain relief sample is still not a complete source topography transfer |
 | Weather | No authoritative weather simulation found in the audited source systems | No source weather contract | Documentary `drawWeather` | Renderer-added only; never present as an AMOS simulation fact |
 | Audio | `playBattleCue`, `updateBattleAudio`, `scenePlaybackRate` | 16 source-backed presentation cue timestamps | Generated WAV cue synthesis and ambience | Partial; cues are not a complete source soundscape or scene-specific battle audio timeline |
 | Documentary camera / narration | Source map focus and chapter/operation records | Chapter and event text | Documentary shot plan, story cards, titles and camera | Documentary-specific; presentation layer, not simulation parity |
@@ -94,6 +94,16 @@ This map separates source-page systems from documentary presentation. A source f
 3. Each facility also emits piecewise-constant state/control windows from campaign start through the final state, including explicit no-direct-assault support facilities.
 4. The Canvas renderer uses exact facility state windows for marker ownership/status instead of relying only on half-day keyframes; it displays exact facility milestone pulses and records them in the frame audit.
 5. Playwright smoke coverage validates all facility windows and checks the ammunition depot's contact/assault/finish times against its source plan.
+
+## Phase 6 implementation completed in code
+
+1. The exporter now carries the five original `drawBase` landmass/territory SVG paths with their exact source geometry, fill, stroke, opacity and source-time windows.
+2. It carries all 12 original base/terrain labels from `drawBase` and `drawTerrain`, preserving coordinates, source time windows, font size and color.
+3. The Canvas renderer draws the source SVG paths with `Path2D` over the terrain background and uses the source label styling at strategic zoom.
+4. The frame audit records active source map-layer and terrain-label IDs.
+5. Playwright smoke coverage verifies all five map paths, all 12 labels, source provenance and the time activation of the military and AMOS counterattack areas.
+
+**Authority boundary:** the original territory/landmass geometry and labels are now transferred. The independent terrain relief sample is still a separate visual asset; this phase does not claim the source HTML has a complete heightmap/topographic mesh.
 
 ## Important interpretation rules
 
