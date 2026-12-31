@@ -131,10 +131,10 @@ function srtTimestamp(seconds) {
   return [hours, minutes, secs].map(v => String(v).padStart(2, '0')).join(':') + ',' + String(millis).padStart(3, '0');
 }
 function wrapSubtitleText(value, limit = 28) {
-  const chars = Array.from(String(value || '').replace(/\\s+/g, ' ').trim());
+  const chars = Array.from(String(value || '').replace(/\s+/g, ' ').trim());
   const lines = [];
   for (let i = 0; i < chars.length; i += limit) lines.push(chars.slice(i, i + limit).join(''));
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
 let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[];
@@ -232,8 +232,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         source_refs: [closingStory.source_ref]
       });
     }
-    const narrationManifestPath = outputPath.replace(/\\.mp4$/i, '') + '.narration.json';
-    const subtitlePath = outputPath.replace(/\\.mp4$/i, '') + '.srt';
+    const narrationManifestPath = outputPath.replace(/\.mp4$/i, '') + '.narration.json';
+    const subtitlePath = outputPath.replace(/\.mp4$/i, '') + '.srt';
     const narrationManifest = {
       schema_version: 'amos.narration-timeline.v1',
       campaign_id: campaignData.campaign.id,
@@ -248,9 +248,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     };
     fs.writeFileSync(narrationManifestPath, JSON.stringify(narrationManifest, null, 2), 'utf8');
     const subtitleText = narrationSegments.map((segment, index) =>
-      String(index + 1) + '\\n' + srtTimestamp(segment.presentation_start) + ' --> ' +
-      srtTimestamp(segment.presentation_end) + '\\n' + wrapSubtitleText(segment.text) + '\\n'
-    ).join('\\n');
+      String(index + 1) + '\n' + srtTimestamp(segment.presentation_start) + ' --> ' +
+      srtTimestamp(segment.presentation_end) + '\n' + wrapSubtitleText(segment.text) + '\\n'
+    ).join('\n');
     fs.writeFileSync(subtitlePath, subtitleText, 'utf8');
     console.log('Prepared source-backed narration/subtitle timeline:', narrationSegments.length,
       'segments | chapter:', narrationSegments.filter(s => s.kind === 'chapter').length,
