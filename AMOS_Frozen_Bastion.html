@@ -4110,7 +4110,7 @@ function downloadAMOSDocumentaryData(){
 $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
 
 // Documentary Studio bridge: render the original AMOS local tactical scenes without re-authoring their geometry.
-window.__amosRenderLocalTacticalScene = ({ scene: sceneId, phase = "exterior", time = 1, breach = false } = {}) => {
+window.__amosRenderLocalTacticalScene = ({ scene: sceneId, facilityId = "", phase = "exterior", time = 1, breach = false } = {}) => {
  const sceneMap = {
   depot: phase === "interior" && breach ? "depot-interior" : "depot-exterior",
   factory: phase === "interior" && breach ? "factory-interior" : "factory-exterior",
@@ -4118,7 +4118,10 @@ window.__amosRenderLocalTacticalScene = ({ scene: sceneId, phase = "exterior", t
   shipyard: phase === "interior" && breach ? "shipyard-interior" : "shipyard-exterior",
   airbase: phase === "interior" && breach ? "airbase-interior" : "facility-airbase"
  };
- const next = sceneMap[String(sceneId || "")];
+ const sceneKey = String(sceneId || "");
+ const next = sceneMap[sceneKey] ||
+  (sceneKey === "enemy-hq" ? (phase === "interior" && breach ? "enemy-hq-interior" : "enemy-hq-exterior") :
+   sceneKey === "generic" && /^[a-z0-9_-]+$/i.test(String(facilityId)) ? "facility-" + String(facilityId) : null);
  if (!next) return null;
  const day = Number(time);
  if (!Number.isFinite(day)) return null;
