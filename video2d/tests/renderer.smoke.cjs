@@ -415,6 +415,7 @@ const os = require('os');
       const fleetReturnTarget = campaign.support_activities.find(s => s.id === 'fleet-return-flagship');
       const combatZoneTarget = campaign.combat_zones.find(z => z.id === 'combat-zone-ammo-depot');
       const encirclementTarget = campaign.encirclement_lines.find(e => e.id === 'wolf-encirclement-1');
+      const combatPhaseTarget = campaign.combat_phase_labels.find(e => e.id === 'wolf-pursuit-phase');
       const unitMilestoneTarget = campaign.unit_milestones.find(m => m.type === 'suppressed');
       const facilityMilestoneTarget = campaign.facility_milestones.find(m => m.facility_id === 'ammo' && m.type === 'assault');
       const militaryMapLayer = campaign.strategic_map_layers.find(l => l.id === 'mil-expedition-area');
@@ -433,11 +434,15 @@ const os = require('os');
           !fleetProbe.landingCraft.includes('landing-craft-01') ||
           !fleetProbe.fleetReturn.includes('fleet-return-flagship'))
         failures.push(vp.name + ' landing fleet/landing craft/return voyage timeline is missing');
-      const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, milestoneTime, facilityTime }) => ({
+      const combatProbe = await page.evaluate(({ supportTime, zoneTime, encirclementTime, phaseTime, milestoneTime, facilityTime }) => ({
         available: typeof window.__amosCombatSupportProbe === 'function',
         support: window.__amosCombatSupportProbe(supportTime).support,
         zones: window.__amosCombatSupportProbe(zoneTime).zones,
         encirclement: window.__amosCombatSupportProbe(encirclementTime).encirclement,
+        timelineSupport: window.__amosCombatSupportProbe(supportTime).timeline,
+        timelineZone: window.__amosCombatSupportProbe(zoneTime).timeline,
+        timelineEncirclement: window.__amosCombatSupportProbe(encirclementTime).timeline,
+        timelinePhase: window.__amosCombatSupportProbe(phaseTime).timeline,
         unitMilestonesAvailable: typeof window.__amosUnitMilestoneProbe === 'function',
         unitMilestones: window.__amosUnitMilestoneProbe(milestoneTime).active.map(m => m.type),
         facilityMilestonesAvailable: typeof window.__amosFacilityMilestoneProbe === 'function',
@@ -446,12 +451,17 @@ const os = require('os');
         supportTime: supportTarget ? supportTarget.start + .1 : 1e9,
         zoneTime: combatZoneTarget ? combatZoneTarget.start + .1 : 1e9,
         encirclementTime: encirclementTarget ? encirclementTarget.start + .1 : 1e9,
+        phaseTime: combatPhaseTarget ? combatPhaseTarget.start + .1 : 1e9,
         milestoneTime: unitMilestoneTarget ? unitMilestoneTarget.time : 1e9,
         facilityTime: facilityMilestoneTarget ? facilityMilestoneTarget.time : 1e9
       });
-      if (!combatProbe.available || !supportTarget || !combatZoneTarget || !encirclementTarget ||
+      if (!combatProbe.available || !supportTarget || !combatZoneTarget || !encirclementTarget || !combatPhaseTarget ||
           !combatProbe.support.includes(supportTarget.id) || !combatProbe.zones.includes(combatZoneTarget.id) ||
           !combatProbe.encirclement.includes(encirclementTarget.id) ||
+          !combatProbe.timelineSupport.includes('support:' + supportTarget.id) ||
+          !combatProbe.timelineZone.includes('zone:' + combatZoneTarget.id) ||
+          !combatProbe.timelineEncirclement.includes('encirclement:' + encirclementTarget.id) ||
+          !combatProbe.timelinePhase.includes('phase:' + combatPhaseTarget.id) ||
           !combatProbe.unitMilestonesAvailable || !combatProbe.unitMilestones.includes('suppressed') ||
           !combatProbe.facilityMilestonesAvailable ||
           !combatProbe.facilityMilestones.includes(facilityMilestoneTarget?.id))
