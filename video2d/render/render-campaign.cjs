@@ -189,7 +189,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     let localSceneActive = false;
     const frameAudit = { schema_version: 'amos.frame-audit.v1', fps: 30, frames_total: frameCount,
       sample_facility: sampleFacility || null,
-      frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0, facilities: {}, samples: [] };
+      frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0,
+      operational_asset_frames: 0, operational_assets: {}, facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
       const presentationTime = filmProgress * presentationDuration;
@@ -198,7 +199,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         { time: presentationTime, activeDuration: activeStoryDuration });
       const frameState = await page.evaluate(() => ({
         activeScene: window.__amosGetActiveFacilityScene(),
-        campaignTime: window.__amosCurrentTime()
+        campaignTime: window.__amosCurrentTime(),
+        operationalAssets: window.__amosOperationalAssetProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
       let originalSvgUsed = false;
@@ -235,6 +237,14 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       await waitForPaint();
       const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
       if (!frameStream.write(jpeg)) await waitForDrain();
+      const activeAssets = Array.isArray(frameState.operationalAssets) ? frameState.operationalAssets : [];
+      if (activeAssets.length) frameAudit.operational_asset_frames++;
+      activeAssets.forEach(asset => {
+        const entry = frameAudit.operational_assets[asset.id] || (frameAudit.operational_assets[asset.id] = {
+          kind: asset.kind, faction: asset.faction, frames: 0, source_ref: asset.source_ref
+        });
+        entry.frames++;
+      });
       frameAudit.samples.push({
         frame: frame + 1, presentation_time: Number(presentationTime.toFixed(6)),
         campaign_time: Number(frameState.campaignTime),
@@ -242,6 +252,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         phase: activeScene?.phase || 'strategic',
         source_time: Number(activeScene?.time ?? frameState.campaignTime),
         source_authority: activeScene?.sourceAuthority || null, source_ref: activeScene?.sourceRef || null,
+        active_operational_assets: activeAssets.map(asset => asset.id),
         original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
       });
       frameAudit.frames_captured = frame + 1;
