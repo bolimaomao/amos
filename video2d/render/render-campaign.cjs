@@ -38,6 +38,13 @@ function writeSoundtrackWav(campaign, seconds, filePath, presentationSchedule = 
   const audioCues = Array.isArray(campaign.audio_cues) && campaign.audio_cues.length
     ? campaign.audio_cues
     : (campaign.visual_cues || []).map((cue, index) => ({ id: cue.id, time: cue.start, cue: 'impact', authority: cue.authority, index }));
+  const fallbackAudioProfiles = {
+    air: { start_frequency: 240, end_frequency: 95, duration: .28, peak_gain: .018, waveform: 'triangle', filter_frequency: 850, noise: false },
+    naval: { start_frequency: 150, end_frequency: 65, duration: .34, peak_gain: .025, waveform: 'sawtooth', filter_frequency: 420, noise: true },
+    impact: { start_frequency: 105, end_frequency: 42, duration: .42, peak_gain: .055, waveform: 'sine', filter_frequency: 420, noise: true },
+    artillery: { start_frequency: 78, end_frequency: 31, duration: .62, peak_gain: .07, waveform: 'sawtooth', filter_frequency: 420, noise: true }
+  };
+  const audioProfiles = new Map((campaign.audio_profiles || []).map(profile => [profile.cue, profile]));
   const cues = audioCues.map((cue, cueIndex) => {
     const cueTime = Number(cue.time ?? cue.start);
     const activeStoryDuration = Math.max(.001, Number(presentationSchedule?.activeStoryDuration) || seconds);
@@ -45,14 +52,14 @@ function writeSoundtrackWav(campaign, seconds, filePath, presentationSchedule = 
       .reduce((sum, group) => sum + Number(group.duration || 0), 0);
     const cueStart = Math.max(0, (cueTime - start) / Math.max(1, end - start) * activeStoryDuration + extraBeforeCue);
     const type = cue.cue || 'impact';
+    const profile = audioProfiles.get(type) || fallbackAudioProfiles[type] || fallbackAudioProfiles.impact;
     return {
       offset: Math.floor(cueStart * sampleRate),
-      duration: type === 'air' ? 2.1 : type === 'naval' ? 2.6 : type === 'artillery' ? 2.4 : 1.45,
-      type, cueIndex,
-      low: 0, high: 0,
-      lowAlpha: 1 - Math.exp(-2 * Math.PI * (type === 'naval' ? 190 : 115) / sampleRate),
-      highAlpha: 1 - Math.exp(-2 * Math.PI * (type === 'air' ? 2400 : 1250) / sampleRate),
-      pan: (cueIndex % 5 - 2) * .11
+      duration: Number(profile.duration),
+      type, cueIndex, profile,
+      filterState: 0,
+      filterAlpha: 1 - Math.exp(-2 * Math.PI * Number(profile.filter_frequency) / sampleRate),
+      pan: 0
     };
   }).filter(cue => cue.offset < totalFrames);
 
@@ -79,30 +86,26 @@ function writeSoundtrackWav(campaign, seconds, filePath, presentationSchedule = 
         if (overlapStart >= overlapEnd) continue;
         for (let absolute = overlapStart; absolute < overlapEnd; absolute++) {
           const i = absolute - base, t = (absolute - cue.offset) / sampleRate;
-          // Deterministic per-sample noise avoids retaining long noise buffers between chunks.
+          // Deterministic noise mirrors the source WebAudio noise oscillator without Math.random().
           let hash = (Math.imul(absolute + 1, 0x45d9f3b) ^ Math.imul(cue.cueIndex + 17, 0x27d4eb2d)) >>> 0;
           hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0;
           const noise = ((hash ^ (hash >>> 16)) >>> 0) / 2147483648 - 1;
-          cue.low += cue.lowAlpha * (noise - cue.low);
-          cue.high += cue.highAlpha * (noise - cue.high);
-          let sound = 0;
-          if (cue.type === 'air') {
-            const swell = Math.sin(Math.PI * Math.min(1, t / cue.duration));
-            sound = .075 * cue.high * swell + .018 * Math.sin(2 * Math.PI * (520 + 210 * t) * t) * Math.exp(-t * 1.4);
-          } else if (cue.type === 'artillery') {
-            const env = Math.exp(-t * 1.8);
-            const thump = .22 * Math.sin(2 * Math.PI * (54 * t - 3.2 * t * t)) * env;
-            const crack = .09 * cue.high * Math.exp(-t * 5.5);
-            const tail = .055 * Math.sin(2 * Math.PI * 39 * Math.max(0, t - .42)) * Math.exp(-Math.max(0, t - .42) * 1.7);
-            sound = thump + crack + tail;
-          } else if (cue.type === 'naval') {
-            const env = Math.exp(-t * 1.35);
-            sound = .17 * Math.sin(2 * Math.PI * 43 * t) * env + .065 * Math.sin(2 * Math.PI * 137 * t) * Math.exp(-t * 2.2) + .035 * cue.low * env;
-          } else {
-            const env = Math.exp(-t * 3.1);
-            const phase = 2 * Math.PI * (78 * t - 17 * t * t);
-            sound = .19 * Math.sin(phase) * Math.exp(-t * 2.6) + .12 * cue.high * env;
-          }
+          const profile = cue.profile, progress = Math.min(1, t / cue.duration);
+          const ratio = Number(profile.end_frequency) / Number(profile.start_frequency);
+          const cycles = Math.abs(Math.log(ratio)) > 1e-8
+            ? Number(profile.start_frequency) * cue.duration * (Math.pow(ratio, progress) - 1) / Math.log(ratio)
+            : Number(profile.start_frequency) * t;
+          const phase = 2 * Math.PI * cycles, sine = Math.sin(phase);
+          let oscillator = sine;
+          if (profile.waveform === 'triangle') oscillator = 2 / Math.PI * Math.asin(sine);
+          else if (profile.waveform === 'sawtooth') oscillator = 2 * (cycles - Math.floor(cycles + .5));
+          const sourceSignal = oscillator + (profile.noise ? noise : 0);
+          cue.filterState += cue.filterAlpha * (sourceSignal - cue.filterState);
+          const peak = Number(profile.peak_gain), floor = .0001, attack = .035;
+          const envelope = t < attack
+            ? floor * Math.pow(peak / floor, Math.max(0, t / attack))
+            : peak * Math.pow(floor / peak, Math.max(0, (t - attack) / Math.max(.001, cue.duration - attack)));
+          const sound = cue.filterState * envelope;
           left[i] += sound * (1 - cue.pan);
           right[i] += sound * (1 + cue.pan);
         }
