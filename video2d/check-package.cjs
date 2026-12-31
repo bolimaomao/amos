@@ -84,6 +84,11 @@ if (schema.properties?.schema_version?.const !== 'amos.campaign.v1') {
   console.error('PACKAGE ERROR: unsupported campaign schema in this package.');
   process.exit(1);
 }
+const localTacticalSchema = JSON.parse(fs.readFileSync(path.join(root, 'video2d/local-tactical-presentation.schema.json'), 'utf8'));
+if (localTacticalSchema.properties?.schema_version?.const !== 'amos.local-tactical-presentation.v1') {
+  console.error('PACKAGE ERROR: unsupported local tactical presentation schema in this package.');
+  process.exit(1);
+}
 
 console.log('PACKAGE CHECK: all ' + required.length + ' required project files are present.');
 console.log('TERRAIN CHECK: ' + path.relative(root, terrainPath) + ' exists and is a readable 1200x800 SVG.');
