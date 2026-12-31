@@ -732,6 +732,59 @@ function syncEventSequenceCursor(time){
  const next=eventSequencePlan.findIndex(g=>g.anchorTime>=Number(time)-.0001);
  eventSequenceCursor=next<0?eventSequencePlan.length:next;
 }
+function buildPresentationSchedule(activeStoryDuration){
+ const start=Number(data?.campaign?.start_time||1),end=Number(data?.campaign?.end_time||210),span=Math.max(.0001,end-start);
+ let added=0;
+ return eventSequencePlan.map(group=>{
+  const base=Math.max(0,Math.min(activeStoryDuration,(group.anchorTime-start)/span*activeStoryDuration));
+  const duration=eventSequenceTotal(group),entry={group,time:group.anchorTime,presentationStart:base+added,duration};
+  added+=duration;return entry;
+ });
+}
+function setPresentationTime(presentationTime,activeStoryDuration){
+ if(!data)return;
+ const activeDuration=Math.max(.001,Number(activeStoryDuration)||1),p=Math.max(0,Number(presentationTime)||0);
+ const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210),span=end-start;
+ const schedule=buildPresentationSchedule(activeDuration);
+ let added=0,simulationTime=start;
+ eventSequenceState=null;
+ for(const entry of schedule){
+  if(p<entry.presentationStart){
+   const activeElapsed=Math.max(0,p-added);
+   simulationTime=start+span*Math.min(1,activeElapsed/activeDuration);
+   break;
+  }
+  if(p<entry.presentationStart+entry.duration){
+   eventSequenceState={group:entry.group,index:0,elapsed:p-entry.presentationStart};
+   while(eventSequenceState.index<entry.group.events.length){
+    const item=entry.group.events[eventSequenceState.index];
+    const itemDuration=1.05+2.25+(facilityBreachEvidence(item.event)?2.65:0)+1.55+.85;
+    if(eventSequenceState.elapsed<itemDuration)break;
+    eventSequenceState.elapsed-=itemDuration;eventSequenceState.index++;
+   }
+   simulationTime=entry.group.anchorTime;
+   break;
+  }
+  added+=entry.duration;
+ }
+ if(!eventSequenceState&&p>=schedule.reduce((n,e)=>n+e.presentationStart+e.duration,0)){
+  simulationTime=start+span;
+ }else if(!eventSequenceState&&schedule.length&&schedule.some(e=>p>=e.presentationStart+e.duration)){
+  const last=schedule.filter(e=>p>=e.presentationStart+e.duration).slice(-1)[0];
+  const elapsed=Math.max(0,p-last.presentationStart-last.duration);
+  const activeElapsed=Math.min(activeDuration,((last.group.anchorTime-start)/Math.max(.0001,span))*activeDuration+elapsed);
+  simulationTime=start+span*Math.min(1,activeElapsed/activeDuration);
+ }else if(!eventSequenceState&&schedule.length===0){
+  simulationTime=start+span*Math.min(1,p/activeDuration);
+ }
+ renderTimeOverride=Math.max(start,Math.min(end,simulationTime));
+ let lo=0,hi=data.timeline.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<renderTimeOverride)lo=mid+1;else hi=mid}
+ position=lo;
+ if(autoCamera)updateAutoCamera(.12);
+ draw();
+}
+
 function facilityCutawayAt(time,includeGrouped=false){
  if(!includeGrouped&&!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
  if(eventSequenceState){
@@ -1109,6 +1162,9 @@ window.__amosLoadCampaign=load;
 window.__amosStartAudio=async()=>{const stream=startDocumentaryAudio();if(audioContext&&audioContext.state==='suspended')await audioContext.resume();return stream};
 window.__amosStopAudio=async()=>{if(audioContext){await audioContext.close();audioContext=null;audioDestination=null;audioMaster=null}};
 window.__amosSetAutoCamera=enabled=>{autoCamera=!!enabled;if(autoCamera)updateAutoCamera(1);draw()};
+window.__amosGetPresentationSchedule=activeStoryDuration=>buildPresentationSchedule(Math.max(.001,Number(activeStoryDuration)||1)).map(e=>({time:e.time,duration:e.duration,presentationStart:e.presentationStart,facilities:e.group.events.map(v=>v.facility.id)}));
+window.__amosGetPresentationDuration=activeStoryDuration=>Math.max(.001,Number(activeStoryDuration)||1)+buildPresentationSchedule(Math.max(.001,Number(activeStoryDuration)||1)).reduce((n,e)=>n+e.duration,0);
+window.__amosSetPresentationTime=(presentationTime,activeStoryDuration)=>setPresentationTime(presentationTime,activeStoryDuration);
 window.__amosSetTime=time=>{
  if(!data)return;
  eventSequenceState=null;
