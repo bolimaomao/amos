@@ -657,7 +657,18 @@ window.__amosDocumentaryEffectsProbe=()=>window.AMOSDocumentaryEffects?.probe()|
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
 window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time),true);return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
-window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,source:g.events[0]?.source||'unknown',facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event),sourceStart:e.sourceStart,sourceAssault:e.sourceAssault,sourceEnd:e.sourceEnd,sourceRef:e.event?.source_ref||null})),count:g.events.length}));
+window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,source:g.events[0]?.source||'unknown',facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event),source:e.source,sourceStart:e.sourceStart,sourceAssault:e.sourceAssault,sourceEnd:e.sourceEnd,sourceRef:e.event?.source_ref||null})),count:g.events.length}));
+window.__amosFacilityEventMergeProbe=()=>{
+ const synthetic={campaign:{start_time:1,end_time:210},facilities:[
+  {id:'ammo',name:'中央弹药库',x:100,y:100,source_ref:'AMOS.facilities.ammo',
+   campaign:{contact:53,assault:56,finish:63,attacker:'军方中央进攻方面军',approach:'外围防线交战'}},
+  {id:'medical',name:'医疗中心',x:200,y:200,source_ref:'AMOS.facilities.medical',
+   campaign:{contact:99,assault:0,finish:120,attacker:'无直接攻占行动',approach:'后方保障'}}
+ ],world_events:[{authority:'amos_facility_state',time:100,facility_id:'medical',facility_name:'医疗中心',
+  status:'医疗中心遭到炮击',owner:'contested',source_ref:'AMOS.facilities.medical.states[100]'}]};
+ const groups=buildEventSequencePlan(synthetic);
+ return groups.flatMap(g=>g.events.map(e=>({facilityId:e.facility.id,source:e.source,time:e.time,sourceRef:e.event.source_ref})));
+};
 window.__amosFacilityPlanContractProbe=()=>{
  const synthetic={campaign:{start_time:1,end_time:210},facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100,source_ref:'AMOS.facilities.ammo',
   campaign:{contact:53,assault:56,finish:63,attacker:'军方中央进攻方面军',approach:'攻击群突破外围防线并进入仓储区'}}]};
