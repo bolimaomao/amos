@@ -242,6 +242,10 @@ The exporter now includes all five original `drawBase` landmass/territory SVG pa
 
 This transfers original landmass/territory geometry and labels. The separate terrain relief sample remains a distinct asset; complete source topographic relief is not yet claimed.
 
+### Phase 7: source battle-audio cue profiles
+
+All 16 original battle-audio cue timestamps and four `playBattleCue` profiles are now exported. The WAV renderer uses the original frequency sweeps, duration, peak gain, oscillator waveform, low-pass filter and noise settings. Noise is deterministic so the same campaign produces repeatable audio. The generated wind/ambience bed remains a separate documentary layer; the source HTML contains no recorded field-audio or music assets.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
