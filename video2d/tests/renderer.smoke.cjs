@@ -321,6 +321,10 @@ const os = require('os');
     });
     const localSceneProbe = localSceneData.scenes;
     const localSceneModelFixture = localSceneData.fixture;
+    const genericLayoutSignatures = localSceneProbe.filter(item => item.scene === 'generic')
+      .map(item => item.model.facility_structures.filter(site => site.layer === 'outer').map(site => site.name).join('|'));
+    if (genericLayoutSignatures.length !== 13 || new Set(genericLayoutSignatures).size !== 13)
+      failures.push('support facilities are reusing a local layout instead of exporting 13 distinct source layouts: ' + JSON.stringify(genericLayoutSignatures));
     const localTacticalSchema = JSON.parse(fs.readFileSync(path.resolve('video2d/local-tactical-presentation.schema.json'), 'utf8'));
     const validateLocalTactical = new Ajv2020({ allErrors: true, strict: false }).compile(localTacticalSchema);
     const invalidLocalModels = localSceneProbe.filter(item => !validateLocalTactical(item.model));
