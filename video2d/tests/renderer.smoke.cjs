@@ -192,7 +192,10 @@ const os = require('os');
         campaign.support_activities.some(s => s.authority !== 'amos_source_presentation' || !s.source_ref ||
           !Number.isFinite(s.start) || !Number.isFinite(s.end) || s.end <= s.start ||
           !Array.isArray(s.path) || s.path.length < 2 ||
-          s.path.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) ||
+          s.path.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y)) ||
+          (s.period_days !== null && !(s.period_days > 0)) ||
+          !Number.isFinite(s.phase_offset) ||
+          (s.trigger_threshold !== null && (s.trigger_threshold < 0 || s.trigger_threshold > 1))) ||
         !Array.isArray(campaign.combat_zones) || campaign.combat_zones.length < 7 ||
         !Array.isArray(campaign.encirclement_lines) || campaign.encirclement_lines.length < 6 ||
         !Array.isArray(campaign.combat_phase_labels) || campaign.combat_phase_labels.length < 5)
