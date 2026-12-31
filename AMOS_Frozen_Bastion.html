@@ -4026,7 +4026,7 @@ function exportAMOSDocumentaryData(){
   [660,705,"AMOS 反攻控制区",12,"#72c7ff",90,120,"AMOS.drawBase:amos-counterattack-area"]
  ].map((v,i)=>({id:"terrain-label-"+(i+1),x:v[0],y:v[1],label:v[2],font_size:v[3],color:v[4],
   start:Number(campaignDayFromLegacy(v[5]).toFixed(3)),end:Number(campaignDayFromLegacy(v[6]).toFixed(3)),
-  source_ref:v[7]+":label["+i+"]",authority:"amos_source_presentation"}));
+  source_ref:i<8?v[7]+":label["+i+"]":v[7],authority:"amos_source_presentation"}));
  const unitMilestonesOut=[];
  const addUnitMilestone=(u,type,legacyTime,label,sourceSuffix)=>{
   if(!Number.isFinite(legacyTime)||legacyTime<0||legacyTime>120)return;
