@@ -3983,11 +3983,10 @@ function exportAMOSDocumentaryData(){
    const s=unitState(u,legacy);
    return {
     time:day,x:Number(s.x.toFixed(3)),y:Number(s.y.toFixed(3)),
-    status:s.state,visible:!s.hidden,hidden:!!s.hidden,dead:!!s.dead,
+    status:s.state,visible:!s.hidden,dead:!!s.dead,
     surrendered:!!s.surrendered,escaped:!!s.escaped,
     suppressed:!!s.suppressed,combat:!!s.combat,moving:!!s.moving,landing:!!s.landing,
-    movement_phase:s.movementPhase||null,formation_id:s.formationId||u.formationId,
-    planned_arrival:Number(campaignDayFromLegacy(s.plannedArrival??movement.end).toFixed(3)),
+    movement_phase:s.movementPhase||null,
     strength:Number((unitCombatPower(u,legacy)/100).toFixed(4)),
     personnel_loss:Number(unitPersonnelLoss(u,legacy))
    };
