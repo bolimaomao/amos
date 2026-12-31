@@ -373,7 +373,8 @@ const os = require('os');
         available: typeof window.__amosSourceMapLayerProbe === 'function',
         military: window.__amosSourceMapLayerProbe(militaryTime).layers,
         counterattack: window.__amosSourceMapLayerProbe(counterattackTime).layers,
-        labels: window.__amosSourceMapLayerProbe(militaryTime).labels.length
+        labelsAtMilitaryPhase: window.__amosSourceMapLayerProbe(militaryTime).labels.length,
+        labelsAtCounterattackPhase: window.__amosSourceMapLayerProbe(counterattackTime).labels.length
       }), {
         militaryTime: militaryMapLayer ? militaryMapLayer.start + .1 : 1e9,
         counterattackTime: counterattackMapLayer ? counterattackMapLayer.start + .1 : 1e9
@@ -383,7 +384,8 @@ const os = require('os');
         failures.push(vp.name + ' exact facility control windows do not switch owner at source boundary times: ' + JSON.stringify(facilityStateBoundaries));
       if (!mapLayerProbe.available || !militaryMapLayer || !counterattackMapLayer ||
           !mapLayerProbe.military.includes('mil-expedition-area') ||
-          !mapLayerProbe.counterattack.includes('amos-counterattack-area') || mapLayerProbe.labels !== 12)
+          !mapLayerProbe.counterattack.includes('amos-counterattack-area') ||
+          mapLayerProbe.labelsAtMilitaryPhase !== 11 || mapLayerProbe.labelsAtCounterattackPhase !== 12)
         failures.push(vp.name + ' original strategic map layer time windows/labels are missing: ' + JSON.stringify(mapLayerProbe));
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
