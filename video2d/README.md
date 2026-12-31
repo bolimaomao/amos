@@ -210,6 +210,12 @@ The original AMOS exporter now carries four persistent damage markers and 13 tim
 
 All records use `amos_source_presentation` authority. They reproduce the source HTML's visual layer; they are not new damage calculations, fire propagation, casualty events or facility-control transitions.
 
+### Phase 2C: complete defensive works and front control
+
+The exporter now carries every source defensive site with tier, type, region and sampled ownership; every front region with ownership counts; all obstacle belts/minefields; and the source trench rectangles with their original visibility windows. The Canvas renderer shows regional control rings, individual site markers at closer zoom, obstacle belts and trench geometry. The frame audit records the active defensive layers.
+
+These records are sampled from the original AMOS `defenseSiteControl`, `regionOwnership`, `obstacles`, and `trenches` data. No new capture event or defensive outcome is invented.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
