@@ -14,6 +14,8 @@ const required = [
   'video2d/index.html',
   'video2d/documentary-effects.js',
   'video2d/README.md',
+  'video2d/SOURCE_RENDERER_MAP.md',
+  'video2d/SIMULATION_RENDERER_GAP_AUDIT.md',
   'video2d/story-outline.md',
   'video2d/campaign.schema.json',
   'video2d/check-package.cjs',
@@ -27,6 +29,7 @@ const required = [
   'video2d/setup-windows.bat',
   'video2d/preview-windows.bat',
   'video2d/render-windows.bat',
+  'video2d/render-facility-sample-windows.bat',
   'video2d/benchmark-renderer-windows.bat',
   'video2d/run-diagnostics-windows.bat',
   'video2d/produce-documentary-windows.bat'
