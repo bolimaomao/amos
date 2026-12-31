@@ -261,11 +261,9 @@ const os = require('os');
       page.on('pageerror', e => { failures.push(vp.name + ' PAGE: ' + e.message); process.stderr.write(vp.name + ' PAGE ERROR: ' + e.stack + '\n'); });
       page.on('console', m => { if (m.type() === 'error') failures.push(vp.name + ' CONSOLE: ' + m.text()); });
       await page.goto(baseUrl + '/video2d/index.html', { waitUntil: 'load' });
-      await page.locator('#fileInput').setInputFiles({
-        name: 'amos-frozen-bastion-campaign-v1.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(JSON.stringify(campaign))
-      });
+      // Upload the exported file by path. The full campaign JSON can exceed
+      // Playwright's 50 MiB in-memory buffer limit as more source systems are added.
+      await page.locator('#fileInput').setInputFiles(exportPath);
       try { await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'), null, { timeout: 10000 }); }
       catch (error) { throw new Error(vp.name + ' import failed; status=' + await page.locator('#status').textContent() + '; pageErrors=' + failures.join(' | ')); }
       const localSceneBridge = await page.evaluate(() => ({
