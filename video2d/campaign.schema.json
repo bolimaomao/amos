@@ -1253,6 +1253,220 @@
         },
         "additionalProperties": false
       }
+    },
+    "support_activities": {
+      "type": "array",
+      "description": "Source-page combined fire-support and assault presentation paths. These reproduce displayed trajectories and are not authoritative weapon-launch or impact telemetry.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "faction",
+          "start",
+          "end",
+          "path",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "aircraft_route",
+              "artillery_stream",
+              "naval_route",
+              "landing_route",
+              "impact_marker",
+              "air_support_route"
+            ]
+          },
+          "faction": {
+            "enum": [
+              "amos",
+              "mil",
+              "origin"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "path": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "period_days": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "phase_offset": {
+            "type": "number"
+          },
+          "trigger_threshold": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "combat_zones": {
+      "type": "array",
+      "description": "Original strategic combat-area display windows and map circles.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "radius",
+          "start",
+          "end",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "radius": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "encirclement_lines": {
+      "type": "array",
+      "description": "Source-page staged Wolf Fang encirclement line segments and their start/end windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "points",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "combat_phase_labels": {
+      "type": "array",
+      "description": "Original source-page strategic combat phase labels with their time windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "label",
+          "x",
+          "y",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "$defs": {
