@@ -130,7 +130,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     const outroHoldSeconds = Math.min(15, duration * 0.03);
     activeStoryDuration = Math.max(1, duration - outroHoldSeconds);
     sequenceGroups = await page.evaluate(active => window.__amosGetPresentationSchedule(active), activeStoryDuration);
-    presentationDuration = await page.evaluate(active => window.__amosGetPresentationDuration(active), activeStoryDuration);
+    presentationDuration = await page.evaluate(active => window.__amosGetPresentationDuration(active), activeStoryDuration) + outroHoldSeconds;
     const frameCount = Math.max(2, Math.round(presentationDuration * 30));
     console.log('Synchronized facility event groups:', sequenceGroups.length,
       '| added event presentation time:', (presentationDuration - activeStoryDuration).toFixed(2), 'seconds');
