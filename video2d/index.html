@@ -734,6 +734,11 @@ function drawUnitMilestones(tr,time){
   if(layer.labels&&zoom>1.4&&age<.18)label(event.label,x+10/tr.scale,y-10/tr.scale,color,7.5/tr.scale);
  });
 }
+function facilityWindowAt(facilityId,time){
+ return (data?.facility_state_windows||[]).find(w=>w.facility_id===facilityId&&
+  Number(time)>=w.start&&(Number(time)<w.end||(w.end===210&&Number(time)<=w.end)))||null;
+}
+window.__amosFacilityStateWindowProbe=(facilityId,time)=>facilityWindowAt(String(facilityId),Number(time));
 function drawFacilityMilestones(tr,time){
  (data.facility_milestones||[]).forEach(event=>{
   const age=time-event.time;if(age<0||age>.48)return;
@@ -797,7 +802,7 @@ function drawFrame(){
   const facilityLabelBoxes=[];
   (data.facilities||[]).forEach(f=>{
    const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);
-   const exactWindow=(data.facility_state_windows||[]).find(w=>w.facility_id===f.id&&time>=w.start&&(time<w.end||(w.end===210&&time<=w.end)));
+   const exactWindow=facilityWindowAt(f.id,time);
    const owner=exactWindow?.owner??st?.control?.owner,status=String(exactWindow?.status??st?.status??'');
    const ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'};
    const col=ownerColors[owner]||(status.includes('失守')||status.includes('损毁')?'#ef7777':status.includes('交战')?'#e9c56c':'#72c5ee');
