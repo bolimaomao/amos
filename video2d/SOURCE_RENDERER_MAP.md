@@ -1,6 +1,6 @@
 # AMOS Source-to-Renderer System Map
 
-**Status:** Phase 6 implementation baseline  
+**Status:** Phase 9 implementation baseline  
 **Authority:** `AMOS_Frozen_Bastion.html` on this branch is the source-page implementation used by the renderer.  
 **Renderer:** `video2d/index.html`, `video2d/render/render-campaign.cjs`, and `video2d/campaign.schema.json`.
 
@@ -11,7 +11,7 @@ This map separates source-page systems from documentary presentation. A source f
 | System domain | Source-page data / functions | Export contract | Documentary consumer | Current implementation state |
 |---|---|---|---|---|
 | Campaign clock | `campaignTimeAnchors`, `campaignDayFromLegacy`, `legacyFromCampaignDay` | `campaign`, `timeline`, canonical D+001..D+210 times | Timeline, interpolation, `setPresentationTime` | Largely connected; event timing still needs end-to-end validation |
-| Chapters and operations | `chapters`, `campaignOperations`, `campaignPhases` | `chapters`, `events`, `operations`, `phases` | Story timeline, chapter cards and shot planner | Partial; data/text present, not a one-to-one copy of every source-page presentation layer |
+| Chapters and operations | `chapters[].cam`, `chapters`, `campaignOperations`, `campaignPhases` | Chapter descriptions, source operation cause/action/result/effect and optional exact chapter camera cues `{x,y,zoom}` | Documentary story overlay, chapter-based shot plan, smooth camera focus and operation narration beats | Phase 9 connected for original chapter framing cues; documentary typography, map treatment, pacing and visual effects remain independent from the HTML |
 | Strategic unit movement | `units`, `unitMovementTiming`, `unitState` | `units[].movement`, `units[].states[]`, `routes` | Strategic unit interpolation and movement traces | Largely connected for exported coordinates and keyframes |
 | Unit combat | `unitState`, `unitCombatPower`, `unitSuppressionWindow`, retreat/encirclement outcome logic | Expanded `units[].states[]` plus exact `unit_milestones[]` for movement/combat/suppression/retreat/isolation/terminal outcomes | Unit status, exact milestone pulses and per-frame milestone audit | Phase 4 connected for deterministic state milestones; shot-by-shot weapon telemetry remains outside the exported model |
 | Casualties / surrender / escape / suppression | `unitPersonnelLoss`, `unitState`, source loss/status drawing | Personnel-loss keyframes, state flags and exact destroyed/surrendered/escaped/suppression milestones | Unit status and exact outcome pulses | Phase 4 connected for deterministic state outcomes and source positions; individual projectile hit attribution is not claimed |
@@ -25,7 +25,7 @@ This map separates source-page systems from documentary presentation. A source f
 | Damage / aftermath | `drawDamage`, `drawEnvironmentalAftermath`, `burningSite`, `smolderingSite` | Four persistent `damage_events[]` plus 13 timed `aftermath_states[]` | Persistent damage markers, deterministic fire/smoke effects and per-frame coverage | Phase 2B connected for the original source-page damage/aftermath schedule; no new damage simulation is invented |
 | Terrain / strategic map layers | `drawBase`, `drawTerrain`, `drawFrontControl`, `drawObstacles`, `safeMapLayer`, `mapLOD` | Five exact `strategic_map_layers[]` SVG paths, 12 `strategic_terrain_labels[]`, front regions, obstacles and trenches | Path2D landmass/territory overlays, source terrain labels, regional control and defensive geometry | Phase 6 connected for original landmass/territory shapes and labels; the separate terrain relief sample is still not a complete source topography transfer |
 | Weather | No authoritative weather simulation found in the audited source systems | No source weather contract | Documentary `drawWeather` | Renderer-added only; never present as an AMOS simulation fact |
-| Audio | `playBattleCue`, `updateBattleAudio`, `scenePlaybackRate` | 16 source-backed presentation cue timestamps | Generated WAV cue synthesis and ambience | Partial; cues are not a complete source soundscape or scene-specific battle audio timeline |
+| Audio | `playBattleCue`, `updateBattleAudio`, `scenePlaybackRate` | 16 source-backed presentation cue timestamps plus four `audio_profiles[]` preserving frequency sweep, duration, gain, waveform, filter and noise parameters | Profile-driven deterministic WAV synthesis and generated ambience | Phase 7 connected for original WebAudio cue profiles; source HTML contains no recorded field-audio/music asset library |
 | Documentary camera / narration | Source map focus and chapter/operation records | Chapter and event text | Documentary shot plan, story cards, titles and camera | Documentary-specific; presentation layer, not simulation parity |
 
 ## Phase 1 implementation completed in code
@@ -120,6 +120,14 @@ This map separates source-page systems from documentary presentation. A source f
 3. Each activity preserves separate movement-end and visibility-end times, so vessels stop at the source destination but remain visible for the original display window.
 4. The shared support renderer draws the fleet/landing routes with naval and landing-craft glyphs; the source activity count is now 51 and the frame audit records their active IDs.
 5. Playwright smoke coverage checks the main transport group, a landing craft and the returning flagship at their source time windows.
+
+## Phase 9 implementation completed in code
+
+1. The original chapter `cam` triplets are now exported as structured `{x,y,zoom}` camera cues with the original chapter source reference.
+2. The schema validates the optional camera object while remaining compatible with older campaign JSON files.
+3. The documentary shot planner consumes the chapter framing cues and passes them to the existing smoothed camera director.
+4. Chapter camera cues guide only framing. They do not import the original HTML's colors, typography, icons, UI, map treatment or visual style; the documentary presentation remains independently art-directed.
+5. Playwright smoke coverage checks the chapter camera count, coordinate validity, source provenance and camera-director wiring.
 
 ## Important interpretation rules
 
