@@ -192,7 +192,7 @@ The scene bridge converts canonical D+001..D+210 time back through the AMOS camp
 
 ## Phase 1 — source-to-renderer mapping and local battle timeline
 
-The implementation baseline and system-by-system mapping are documented in [SOURCE_RENDERER_MAP.md](SOURCE_RENDERER_MAP.md). The scheduler now prefers the original source-page `facility.campaign.contact / assault / finish` windows instead of relying only on sampled facility status/control changes. Single-facility engagements are retained, and each cutaway frame advances the original AMOS local scene through the corresponding source campaign interval. Facility state/control events outside a planned engagement window are retained as separate source-backed inserts; they do not overwrite the planned interval.
+The implementation baseline and system-by-system mapping are documented in [SOURCE_RENDERER_MAP.md](SOURCE_RENDERER_MAP.md). The scheduler now prefers the original source-page `facility.campaign.contact / assault / finish` windows instead of relying only on sampled facility status/control changes. Single-facility engagements are retained, and each cutaway frame advances the original AMOS local scene through the source contact → assault → finish milestones. Facility state/control events outside a planned engagement window are retained as separate source-backed inserts; they do not overwrite the planned interval.
 
 The renderer also writes a sidecar file named `<output>.frame-audit.json`. It records every captured frame's presentation/campaign time, active scene, facility ID, phase, source time, original-SVG usage and fallback flag, plus per-facility summary counts. This audit is required to distinguish a real original-page scene in the final video from a fallback or static schematic.
 
