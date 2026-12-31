@@ -1315,7 +1315,12 @@ function buildShotPlan(campaign){
   const combat=/空袭|炮击|交战|决战|突击|争夺|突破|反攻|攻防|攻坚|火力打击|强攻|外围战/.test(text);
   const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署|收缩|追击|封锁|返场|出动|上岸|登陆|扩张|整补|包围圈闭合/.test(text);
   const kind=last?'aftermath':index===0?'establishing':aftermath?'aftermath':combat?'combat':maneuver?'maneuver':'overview';
-  shots.push({time:Number(chapter.time),end:Number(next),kind,zoom:kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02,title:chapter.title,source:'amos_chapter'});
+  const sourceCamera=chapter.camera&&Number.isFinite(Number(chapter.camera.x))&&Number.isFinite(Number(chapter.camera.y))
+   ?chapter.camera:null;
+  shots.push({time:Number(chapter.time),end:Number(next),kind,
+   zoom:sourceCamera?Math.max(.9,Math.min(1.85,Number(sourceCamera.zoom))):(kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02),
+   focusX:sourceCamera?Number(sourceCamera.x):null,focusY:sourceCamera?Number(sourceCamera.y):null,
+   title:chapter.title,source:'amos_chapter',cameraSource:sourceCamera?'amos_chapter_cam':'documentary_fallback'});
  });
  // Select a curated set of authoritative event inserts. Critical outcomes and
  // facility-control changes take precedence over routine state churn. Lower-priority
@@ -1422,6 +1427,11 @@ function autoCameraTarget(){
   else if(Number.isFinite(shot.focusX)&&Number.isFinite(shot.focusY)){x=shot.focusX;y=shot.focusY}
   chosen=all.filter(v=>Math.hypot(v.st.x-x,v.st.y-y)<220);
   mode='facility';
+ }else if(Number.isFinite(shot.focusX)&&Number.isFinite(shot.focusY)){
+  // Chapter camera cues guide framing only. Documentary graphics, color, typography and
+  // editorial treatment remain independent from the original HTML presentation.
+  x=Number(shot.focusX);y=Number(shot.focusY);
+  chosen=all.filter(v=>Math.hypot(v.st.x-x,v.st.y-y)<260);
  }else{
   chosen=shot.kind==='combat'?all.filter(v=>v.st.combat):shot.kind==='maneuver'?all.filter(v=>v.st.moving):all;
   if(!chosen.length){chosen=all.filter(v=>v.st.combat);mode='combat'}
