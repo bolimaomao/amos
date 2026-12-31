@@ -7,7 +7,7 @@
 
 ## Executive finding
 
-The documentary is **not yet a complete rendering of the original AMOS simulation**. It is a separate Canvas presentation that reconstructs a subset of the strategic state from an export JSON, then optionally asks the original HTML page to render a local facility scene during a facility cutaway.
+The documentary is **not yet a complete rendering of the original AMOS simulation**. It is a separate Canvas presentation that reconstructs a subset of strategic state from export JSON. Since Phase 10, local cutaways consume a structured source-time tactical presentation model and redraw it in documentary Canvas styling; original HTML SVG artwork is no longer embedded in captured frames.
 
 The biggest gap is not simply missing local map artwork. It is the missing connection between several original simulation/presentation systems and the documentary timeline:
 
@@ -34,7 +34,7 @@ Status meanings:
 | Casualties, surrender, escape and suppression | Personnel-loss functions, dead/surrendered/escaped/suppressed states and damage display | Sampled personnel loss and state flags; transition markers for some changes | **Partial** — summary state is present, but the original loss/damage presentation and event detail are not fully transferred |
 | Strategic defensive works | Defense lines, defense-site tiers/types, control state, region/site grouping, front control and obstacles | Exported `defenses` polylines are drawn; source-page local scenes can include tactical fortification overlays | **Partial** — exported lines do not represent the complete defense-site/control/obstacle system |
 | Facility status and ownership | Facility campaign plans, facility status/control, damage and dedicated facility scenes | Facility positions and sampled status/control; world-event markers and cutaway scheduler | **Partial** — facility status is represented, but status transitions are not a complete substitute for each facility's battle timeline |
-| Local facility tactical battles | Dedicated depot/factory/power/shipyard/HQ/airbase and other facility layouts; local defenders, attack groups, movement phases and local fire effects | Original-page SVG scene bridge, used only while a documentary cutaway is active; Canvas fallback schematics remain | **Partial / critical gap** — scene source exists, but event triggering and timing do not guarantee the local battle is shown |
+| Local facility tactical battles | Dedicated depot/factory/power/shipyard/HQ/airbase and other facility layouts; local defenders, attack groups, movement phases and local fire effects | Structured local tactical presentation model (units/routes/structures) sampled by source time and redrawn in native Canvas | **Partial / critical gap** — native redraw is connected, but the local scripts remain presentation-only, scene-specific architecture is incomplete, and captured MP4 visual acceptance remains open |
 | Firefights, bombardment and local impacts | Strategic combat drawing plus scene-specific local fire-effect schedules and tactical attack-group scripts | A limited set of exported visual cues and generic combat-atmosphere effects; source-page local effects appear only inside a requested local scene | **Partial to missing** — no complete event transfer for the original strategic combat/fire-support layer |
 | Landing fleet and fleet return | Dedicated landing-fleet and fleet-return drawing functions | No corresponding exported fleet state/route/event collection | **Missing** |
 | Combined fire support | Dedicated combined-support rendering and timed support/impact presentation | A few hand-authored presentation-only impact cues; no complete support-unit/mission timeline | **Missing / partial cue only** |
@@ -62,7 +62,7 @@ The current runtime reads the main campaign/timeline, narrative, strategic-state
 
 ## Critical local-scene timing and trigger gap
 
-The source-page adapter can render a local scene at a requested canonical campaign time. The renderer calls it only after `__amosGetActiveFacilityScene()` returns an active facility cutaway.
+The source-page adapter exports a structured local scene model at a requested canonical campaign time. The renderer calls it only after `__amosGetActiveFacilityScene()` returns an active facility cutaway.
 
 The current cutaway plan is primarily driven by `world_events` whose authority is `amos_facility_state`. The scheduler filters for selected facility status/control keywords; simultaneous multi-facility groups are built only when at least two qualifying facilities fall within the grouping window. A single facility event follows the shorter non-group cutaway path.
 
@@ -78,15 +78,15 @@ This is the most direct code-path explanation for why a long documentary can con
 
 The current smoke test:
 - checks source-page local tactical scene export for five named scenes and thirteen generic facility IDs;
-- checks that the returned SVG has content and expected defence-related markers;
-- passes one SVG fixture to the documentary Canvas setter and checks that the setter accepts it;
+- checks that the returned structured model contains source-time tactical units, routes and defensive markers;
+- validates the model against `local-tactical-presentation.schema.json` and checks that the documentary Canvas setter accepts it;
 - checks the renderer package and other smoke-test conditions.
 
 It does **not**:
 - assert that every local scene is activated by the actual campaign event schedule;
 - compare the cutaway schedule against the source-page local battle phase intervals;
 - assert that all local attack-group movements and fire-effect windows appear in the captured frame sequence;
-- inspect the pixels of the final MP4 to confirm that source SVG content, rather than fallback schematic artwork, is visible;
+- inspect the pixels of final MP4 frames to confirm that native documentary tactical units/routes and facility-specific structures are visible;
 - validate the full strategic fleet, support, damage and aftermath systems.
 
 Thus CI success is a useful integration check, not a complete visual-parity acceptance test.
@@ -219,3 +219,12 @@ The first corrective implementation has now been committed on the feature branch
 - Synthetic contract checks now cover a single facility interval (D+053 to D+063) and preservation of a non-assault facility's later state event.
 
 **Verification boundary:** JavaScript syntax, schema parsing, and isolated source-interval contract checks have passed in the current development session. The full Playwright smoke workflow and actual short MP4 visual acceptance have not yet been confirmed. This update therefore closes part of the scheduler/data-mapping defect, not the complete P0 acceptance gate.
+
+
+## Phase 10 update — native local tactical presentation
+
+- The source HTML now tags its local tactical unit markers and selected attack-route geometry with machine-readable attributes. The documentary bridge samples those records at the requested source time and emits `amos.local-tactical-presentation.v1`.
+- The model carries unit positions and visible/dead state, route points, defensive structure markers, campaign time, legacy source time, authority and source references. All local tactical script records remain `amos_source_presentation`.
+- The documentary Canvas draws its own unit glyphs, route strokes and structure markers. It no longer draws the original source SVG image into the final frame.
+- A dedicated JSON Schema and Playwright checks cover the 18 named scene variants and a live ammunition-depot model fixture. The renderer frame audit records native local-scene frames and tactical-unit counts.
+- Remaining: add full facility-specific architectural detail and all local fire/impact state to the structured model; prove every scheduled scene has source-backed content; inspect actual captured MP4 frames in the consolidated final release. CI acceptance is not visual acceptance.
