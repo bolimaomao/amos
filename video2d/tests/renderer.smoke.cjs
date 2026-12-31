@@ -234,7 +234,8 @@ const os = require('os');
         campaign.facility_milestones.some(m => m.authority !== 'amos_facility_state' || !m.source_ref ||
           !Number.isFinite(m.time) || !['amos','contested','mil','destroyed'].includes(m.owner_after)) ||
         campaign.facility_state_windows.some(w => w.authority !== 'amos_facility_state' ||
-          !w.source_ref || !(w.end > w.start) || !['amos','contested','mil','destroyed'].includes(w.owner)))
+          !w.source_ref || !(w.end > w.start) || !['amos','contested','mil','destroyed'].includes(w.owner)) ||
+        Math.max(...campaign.facility_state_windows.map(w => w.end)) !== 210)
       failures.push('exact facility state/control milestone windows missing or malformed');
     const ammoPlan = campaign.facilities.find(f => f.id === 'ammo')?.campaign;
     const ammoMilestones = campaign.facility_milestones.filter(m => m.facility_id === 'ammo');
