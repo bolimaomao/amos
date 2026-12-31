@@ -775,7 +775,8 @@ function buildEventSequencePlan(campaign){
   if(!group||item.time-group.anchorTime>.15){group={anchorTime:item.time,events:[]};groups.push(group)}
   const existing=group.events.find(v=>String(v.facility.id)===String(item.facility.id));
   if(!existing)group.events.push(item);
-  else{
+  else if(item.source==='facility_campaign'&&existing.source!=='facility_campaign')Object.assign(existing,item);
+  else if(existing.source!=='facility_campaign'&&item.source!=='facility_campaign'){
    const rank=e=>/失守|被攻破|突破|占领|摧毁|毁灭|爆炸|严重受损|瘫痪/.test(String(e.status||e.label||''))?2:1;
    if(rank(item.event)>rank(existing.event))Object.assign(existing,item);
   }
