@@ -658,6 +658,19 @@ window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__am
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
 window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time));return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
 window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event)})),count:g.events.length}));
+window.__amosEventSequenceContractProbe=()=>{
+ const synthetic={facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100},{id:'airbase',name:'北部机场',x:300,y:200}],
+  world_events:[
+   {authority:'amos_facility_state',time:60,facility_id:'ammo',facility_name:'中央弹药库',status:'外围防线交战',owner:'contested'},
+   {authority:'amos_facility_state',time:60.35,facility_id:'airbase',facility_name:'北部机场',status:'跑道区域交战',owner:'contested'}
+  ]};
+ const groups=buildEventSequencePlan(synthetic),group=groups[0];
+ if(!group)return {groups:0};
+ const state={group,index:0,elapsed:0},stages=[];
+ for(const elapsed of [0,1.1,3.4,5.7,7.4]){state.elapsed=elapsed;stages.push(eventSequenceStage(state).stage)}
+ const breached=facilityBreachEvidence({status:'外围防线被攻破'});
+ return {groups:groups.length,count:group.events.length,facilities:group.events.map(x=>x.facility.id),stages,breachGate:breached,interiorDuration:facilityBreachEvidence(group.events[0].event)?2.65:0};
+};
 window.__amosEventSequenceStateProbe=()=>eventSequenceState?{anchorTime:eventSequenceState.group.anchorTime,index:eventSequenceState.index,elapsed:eventSequenceState.elapsed,stage:eventSequenceStage(eventSequenceState).stage,facilityId:eventSequenceStage(eventSequenceState).item?.facility.id}:null;
 window.__amosCutawayCoverageProbe=()=>((data?.world_events||[]).filter(e=>e.authority==='amos_facility_state').map(e=>{const f=(data?.facilities||[]).find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));return f?{time:Number(e.time),facilityId:f.id,scene:resolveFacilityScene(f,e)}:null}).filter(v=>v&&v.scene));
 window.__amosResolveFacilityScene=resolveFacilityScene;
@@ -984,11 +997,13 @@ function tick(ts){
  const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210);
  if(eventSequenceState){
   eventSequenceState.elapsed+=dt;
-  if(eventSequenceState.elapsed>=eventSequenceTotal(eventSequenceState.group)){
-   eventSequenceState.index++;
-   eventSequenceState.elapsed=0;
-   if(eventSequenceState.index>=eventSequenceState.group.events.length)eventSequenceState=null;
+  while(eventSequenceState&&eventSequenceState.index<eventSequenceState.group.events.length){
+   const current=eventSequenceState.group.events[eventSequenceState.index];
+   const duration=1.05+2.25+(facilityBreachEvidence(current.event)?2.65:0)+1.55+.85;
+   if(eventSequenceState.elapsed<duration)break;
+   eventSequenceState.elapsed-=duration;eventSequenceState.index++;
   }
+  if(eventSequenceState&&eventSequenceState.index>=eventSequenceState.group.events.length)eventSequenceState=null;
   if(eventSequenceState&&autoCamera)updateAutoCamera(.075);
   if(!eventSequenceState&&autoCamera)updateAutoCamera(.12);
   renderTimeOverride=playbackTime;
