@@ -30,7 +30,7 @@ const http = require('http');
   const effectsSource = fs.readFileSync(path.resolve('video2d/documentary-effects.js'), 'utf8');
   new Function(effectsSource);
   const renderSource = fs.readFileSync(path.resolve('video2d/render/render-campaign.cjs'), 'utf8');
-  new Function(renderSource.replace(/^#!.*\\n/, ''));
+  new Function(renderSource.split('\n').slice(1).join('\n'));
   if (!renderSource.includes('__amosSetPresentationTime') ||
       !renderSource.includes('__amosGetPresentationSchedule') ||
       !renderSource.includes('presentationDuration * 30'))
