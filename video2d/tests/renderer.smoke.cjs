@@ -54,6 +54,7 @@ const os = require('os');
       !workbenchHtml.includes('activity.motion_end') ||
       !renderSource.includes('fallback: !!activeScene') ||
        !renderSource.includes('local_tactical_unit_count:') ||
+       !renderSource.includes('local_tactical_effect_count:') ||
        renderSource.includes('__amosSetLocalTacticalSvg') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
@@ -310,7 +311,7 @@ const os = require('os');
           authority: model?.authority, hasFortification: Array.isArray(model?.structures),
           hasSceneContent: !!model && (model.units.length + model.routes.length + model.structures.length > 0),
           unitCount: model?.units?.length || 0, routeCount: model?.routes?.length || 0,
-          structureCount: model?.structures?.length || 0,
+          structureCount: model?.structures?.length || 0, effectCount: model?.effects?.length || 0,
           sourcedUnits: model?.units?.every(u => u.authority === 'amos_source_presentation' && !!u.source_ref) ?? false };
       });
       const fixture = window.__amosRenderLocalTacticalScene({ scene: 'depot', facilityId: 'ammo', phase: 'exterior', time: 61, breach: false })?.model || null;
@@ -328,7 +329,7 @@ const os = require('os');
     if (localSceneProbe.length !== 18 || localSceneProbe.some(item =>
         !item.ok || item.authority !== 'amos_source_presentation' || !item.hasFortification ||
         !item.hasSceneContent || !item.sourcedUnits) ||
-        !localSceneModelFixture || !localSceneModelFixture.units.length || !localSceneModelFixture.routes.length)
+        !localSceneModelFixture || !localSceneModelFixture.units.length || !localSceneModelFixture.routes.length || !localSceneModelFixture.effects.length)
       failures.push('structured local tactical presentation export is incomplete: ' + JSON.stringify(localSceneProbe));
     await source.close();
 
