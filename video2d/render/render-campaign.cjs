@@ -147,6 +147,12 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     await page.locator('#fileInput').setInputFiles(campaignPath);
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('已载入'));
     await page.waitForFunction(() => window.__terrainImage?.complete && window.__terrainImage.naturalWidth === 1200);
+    const sampleFacility = String(process.env.AMOS_RENDER_FACILITY_SAMPLE || '').trim();
+    if (sampleFacility) {
+      const sampleResult = await page.evaluate(id => window.__amosSetFacilitySample(id), sampleFacility);
+      if (!sampleResult?.ok) throw new Error('No source-backed facility engagement is available for sample: ' + sampleFacility + ' (' + sampleResult?.reason + ')');
+      console.log('Targeted facility sample:', sampleFacility, '| scheduled groups:', sampleResult.groups);
+    }
     const tacticalPage = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
     tacticalPage.on('pageerror', error => console.error('AMOS tactical-scene browser error:', error.message));
     await tacticalPage.goto('http://127.0.0.1:' + server.address().port + '/AMOS_Frozen_Bastion.html', { waitUntil: 'load' });
@@ -181,6 +187,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
     let localSceneActive = false;
     const frameAudit = { schema_version: 'amos.frame-audit.v1', fps: 30, frames_total: frameCount,
+      sample_facility: sampleFacility || null,
       frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0, facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
