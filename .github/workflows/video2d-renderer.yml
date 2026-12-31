@@ -142,6 +142,20 @@ jobs:
           }
           const sourceTimes = active.map(s => s.source_time).filter(Number.isFinite);
           if (sourceTimes.length < 10 || Math.min(...sourceTimes) < 56.35 || Math.max(...sourceTimes) > 65.1 || Math.max(...sourceTimes)-Math.min(...sourceTimes) < 8.4) fail('source time did not cover the converted D+053 to D+063 engagement window (campaign clock D+56.46 to D+65.00): ' + JSON.stringify({min:Math.min(...sourceTimes),max:Math.max(...sourceTimes),span:Math.max(...sourceTimes)-Math.min(...sourceTimes)}));
+          const narrationPath = video.replace(/\\.mp4$/i, '') + '.narration.json';
+          const subtitlePath = video.replace(/\\.mp4$/i, '') + '.srt';
+          if (!fs.existsSync(narrationPath) || !fs.existsSync(subtitlePath)) fail('narration manifest or synchronized subtitle sidecar is missing');
+          const narration = JSON.parse(fs.readFileSync(narrationPath, 'utf8'));
+          const subtitles = fs.readFileSync(subtitlePath, 'utf8');
+          const segments = narration.segments || [];
+          const subtitleCues = (subtitles.match(/^\\d+$/gm) || []).length;
+          if (narration.schema_version !== 'amos.narration-timeline.v1' || !segments.length ||
+              subtitleCues !== segments.length ||
+              segments.some((segment, index) => !segment.source_ref || !segment.text ||
+                !(segment.presentation_end > segment.presentation_start) ||
+                (index > 0 && segment.presentation_start < segments[index - 1].presentation_end - 0.0001)))
+            fail('narration/subtitle timeline is not source-backed, ordered and synchronized: ' + JSON.stringify({schema:narration.schema_version,segments:segments.length,subtitleCues}));
+          console.log('Narration/subtitle timeline passed:', JSON.stringify({segments:segments.length,subtitleCues,chapters:segments.filter(s=>s.kind==='chapter').length,operations:segments.filter(s=>s.kind==='operation').length,status:narration.narration_status}));
           execFileSync('ffprobe', ['-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate','-of','json',video], {stdio:'pipe'});
           console.log('Ammunition-depot local-scene acceptance passed:', JSON.stringify({frames:audit.frames_captured,facilityFrames:facility.frames,phases:facility.phases,sequenceStages:stages,sourceTime:[Math.min(...sourceTimes),Math.max(...sourceTimes)],nativeLocalSceneFrames:audit.native_local_scene_frames,structures:facility.facility_structures_total,geometryPrimitives:facility.geometry_primitives_total}));
           NODE
@@ -153,6 +167,8 @@ jobs:
           path: |
             /tmp/amos-ammo-facility-12s-4k.mp4
             /tmp/amos-ammo-facility-12s-4k.mp4.frame-audit.json
+            /tmp/amos-ammo-facility-12s-4k.narration.json
+            /tmp/amos-ammo-facility-12s-4k.srt
             /tmp/amos-ammo-stage-*.png
           if-no-files-found: error
           compression-level: 0
