@@ -130,7 +130,7 @@ The first corrective implementation has now been committed on the feature branch
 
 - The scheduler prefers the exported source-page `facilities[].campaign.contact / assault / finish` intervals.
 - Single-facility engagement windows are scheduled; they no longer depend on a second facility changing state nearby.
-- The source local-scene time advances continuously across each source interval instead of remaining frozen at one group anchor time.
+- The source local-scene time advances in two source-backed segments: contact → assault during the approach phase, then assault → finish during the active engagement phases. It no longer remains frozen at one group anchor time.
 - Facility state/control events outside a planned engagement interval remain eligible as separate inserts; they do not replace the planned engagement window.
 - The active-scene bridge exposes source authority and `source_ref`.
 - The render loop writes a per-frame coverage sidecar, `<output>.frame-audit.json`, with one record per captured frame (presentation time, campaign time, scene, facility, phase, source time, original-SVG/fallback marker) and per-facility provenance summaries.
