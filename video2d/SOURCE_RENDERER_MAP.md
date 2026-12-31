@@ -1,6 +1,6 @@
 # AMOS Source-to-Renderer System Map
 
-**Status:** Phase 9 implementation baseline  
+**Status:** Phase 11 implementation baseline  
 **Authority:** `AMOS_Frozen_Bastion.html` on this branch is the source-page implementation used by the renderer.  
 **Renderer:** `video2d/index.html`, `video2d/render/render-campaign.cjs`, and `video2d/campaign.schema.json`.
 
@@ -70,7 +70,7 @@ This map separates source-page systems from documentary presentation. A source f
 
 ## Phase 3 implementation completed in code
 
-1. The exporter now emits 36 `support_activities[]` records from `drawCombinedSupport`: aircraft routes, repeated artillery streams, naval routes, landing-group routes and source-page impact markers.
+1. The exporter now emits 51 `support_activities[]` records from `drawCombinedSupport`: aircraft routes, repeated artillery streams, naval routes, landing-group routes and source-page impact markers.
 2. Repeated support animations retain their original period and phase offsets instead of being flattened into a single static cue.
 3. Seven source combat zones, six staged Wolf Fang encirclement line segments and five source combat-phase labels are exported with canonical time windows.
 4. The Canvas renderer animates support paths/markers, displays active combat zones and progressively draws encirclement lines; the per-frame audit records active IDs.
