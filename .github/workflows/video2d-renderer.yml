@@ -8,12 +8,6 @@ on:
       - 'video2d/**'
       - 'AMOS_Frozen_Bastion.html'
       - '.github/workflows/video2d-renderer.yml'
-  push:
-    branches:
-      - feature/2d-documentary-studio
-    paths:
-      - 'video2d/**'
-      - '.github/workflows/video2d-renderer.yml'
 
 jobs:
   renderer-smoke:
