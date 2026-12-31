@@ -428,19 +428,51 @@ function storyAt(time){
   return {kind:'final',title:finalChapter?.title||last?.title||'战役结束',
    phase:phaseName||finalChapter?.title||'最终战役阶段',chapterTitle:finalChapter?.title||'',label:'战役总结',
    text:last?.result||finalChapter?.description||'战役时间线抵达终点。',
-   secondary:last?.effect||'',area:last?.area||'',forces:last?.forces||'',
+   secondary:last?.effect||'',area:last?.area||'',forces:last?.forces||'',chapterId:finalChapter?.id||null,
+   id:'final-'+String(last?.id||finalChapter?.id||'campaign-end'),authority:last?.source_ref?'amos_operation_record':'amos_chapter_record',
    source_ref:last?.source_ref||finalChapter?.source_ref||''};
  }
  const beat=(storyPlan||[]).find((item,i)=>time>=item.start&&(time<item.end||i===storyPlan.length-1&&time<=item.end));
- if(beat)return {...beat,kind:'operation',phase:phaseName,chapterTitle:chapter?.title||''};
+ if(beat)return {...beat,kind:'operation',phase:phaseName,chapterTitle:chapter?.title||'',chapterId:chapter?.id||beat.chapter?.id||null,id:beat.id,authority:'amos_operation_record'};
  const nextChapter=chapters.find(c=>c.time>time);
  const intro=chapters[0];
  return {kind:'chapter',title:chapter?.title||intro?.title||data.campaign.title,
   phase:phaseName,label:'战役背景',chapterTitle:chapter?.title||'',
   text:chapter?.description||'战役部署与战场态势正在展开。',
-  secondary:chapter?.chapter_name||'',area:'',forces:'',
-  source_ref:chapter?.source_ref||''};
+  secondary:chapter?.chapter_name||'',area:'',forces:'',chapterId:chapter?.id||intro?.id||null,
+  id:'chapter-'+String((chapter||intro)?.id||'opening'),authority:'amos_chapter_record',source_ref:chapter?.source_ref||intro?.source_ref||''};
 }
+function buildNarrationTimeline(){
+ if(!data)return [];
+ const start=Number(data.campaign?.start_time||1),end=Number(data.campaign?.end_time||210);
+ const chapters=(data.chapters||[]).slice().sort((a,b)=>Number(a.time)-Number(b.time));
+ const boundaries=[start,end,...chapters.map(c=>Number(c.time)),
+  ...(storyPlan||[]).flatMap(beat=>[Number(beat.start),Number(beat.end)])]
+  .filter(t=>Number.isFinite(t)&&t>=start&&t<=end).sort((a,b)=>a-b)
+  .filter((t,i,all)=>!i||Math.abs(t-all[i-1])>.00001);
+ const segments=[];
+ for(let i=0;i<boundaries.length-1;i++){
+  const sourceStart=boundaries[i],sourceEnd=boundaries[i+1];
+  if(sourceEnd-sourceStart<.0001)continue;
+  const story=storyAt((sourceStart+sourceEnd)/2),text=String(story?.text||'').trim();
+  if(!text||!story?.source_ref)continue;
+  const chapter=chapters.reduce((best,item)=>Number(item.time)<=(sourceStart+sourceEnd)/2?item:best,chapters[0]||null);
+  const id=String(story.id||('chapter-'+String(chapter?.id||'opening')));
+  const sourceRefs=[story.source_ref,chapter?.source_ref].filter((v,i,a)=>v&&a.indexOf(v)===i);
+  const segment={id,kind:story.kind==='operation'?'operation':story.kind==='final'?'final':'chapter',
+   title:String(story.title||chapter?.title||data.campaign.title),label:String(story.label||'战役纪事'),
+   text,source_start:sourceStart,source_end:sourceEnd,chapter_id:story.chapterId||chapter?.id||null,
+   operation_id:story.operationId||null,field:story.field||null,authority:story.authority||'amos_chapter_record',
+   source_ref:story.source_ref,source_refs:sourceRefs};
+  const previous=segments[segments.length-1];
+  if(previous&&previous.id===segment.id&&previous.text===segment.text&&Math.abs(previous.source_end-segment.source_start)<.0001)
+   previous.source_end=segment.source_end;
+  else segments.push(segment);
+ }
+ return segments;
+}
+window.__amosGetNarrationTimeline=buildNarrationTimeline;
+window.__amosNarrationAt=time=>storyAt(Number(time));
 function wrapStoryText(text,maxWidth,font){
  ctx.font=font;const chars=Array.from(String(text||'')),lines=[];let line='';
  for(const ch of chars){const next=line+ch;if(line&&ctx.measureText(next).width>maxWidth){lines.push(line);line=ch}else line=next}
