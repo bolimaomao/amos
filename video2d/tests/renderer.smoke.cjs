@@ -172,6 +172,16 @@ const http = require('http');
       const terminalCutaway = await page.evaluate(() => window.__amosCutawayProbe(210));
       if (terminalCutaway)
         failures.push(vp.name + ' D+210 closing hold is obscured by a facility cutaway: ' + JSON.stringify(terminalCutaway));
+      const eventSequence = await page.evaluate(() => window.__amosEventSequenceContractProbe());
+      if (eventSequence.groups !== 1 || eventSequence.count !== 2 ||
+          eventSequence.facilities.join(',') !== 'ammo,airbase' ||
+          eventSequence.stages.join(',') !== 'approach,exterior,status,done,done' ||
+          eventSequence.breachGate !== true || eventSequence.interiorDuration !== 0)
+        failures.push(vp.name + ' synchronized multi-facility event sequence contract failed: ' + JSON.stringify(eventSequence));
+      const realEventGroups = await page.evaluate(() => window.__amosEventSequencePlanProbe());
+      if (!Array.isArray(realEventGroups) || realEventGroups.some(group => group.count < 2 ||
+          new Set(group.facilities.map(f => f.id)).size !== group.count))
+        failures.push(vp.name + ' real facility event groups contain invalid or duplicate facility entries: ' + JSON.stringify(realEventGroups));
       const perfProbe = await page.evaluate(() => {
         window.__amosPerfReset();
         window.__amosSetTime(42.5);
