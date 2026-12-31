@@ -122,7 +122,7 @@ The largest missing content clusters are:
 - damage and environmental aftermath;
 - the full defensive-site/front-control/obstacle model.
 
-The next implementation phase should be based on this audit and should not start another 15-minute render until the P0 local-scene timeline and frame-level visual acceptance checks pass.
+The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
 ## Phase 2C implementation update — 2026-12-31
 
