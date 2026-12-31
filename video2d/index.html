@@ -861,7 +861,7 @@ function drawFacilityCutaway(time,w,h){
  for(let x=0;x<=1200;x+=200){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,800);ctx.stroke()}
  const polygon=(points,color,width=3,dash=[])=>{ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();const g=ctx.createLinearGradient(0,0,0,800);g.addColorStop(0,'rgba(177,205,215,.12)');g.addColorStop(.52,'rgba(78,111,128,.075)');g.addColorStop(1,'rgba(8,22,31,.18)');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])};
  const room=(x,y,rw,rh,labelText)=>{const g=ctx.createLinearGradient(x,y,x,y+rh);g.addColorStop(0,'#293e49');g.addColorStop(.12,'#20343f');g.addColorStop(1,'#142630');ctx.fillStyle=g;ctx.fillRect(x,y,rw,rh);ctx.fillStyle='rgba(177,207,218,.09)';ctx.fillRect(x+5,y+5,rw-10,3);ctx.strokeStyle='#a2b8c1';ctx.lineWidth=5;ctx.strokeRect(x,y,rw,rh);ctx.strokeStyle='rgba(225,239,242,.22)';ctx.lineWidth=1;ctx.strokeRect(x+7,y+7,rw-14,rh-14);ctx.fillStyle='rgba(7,17,24,.45)';ctx.fillRect(x+8,y+12,rw-16,40);ctx.fillStyle='#e0eaed';ctx.font='bold 23px Arial,"Microsoft YaHei"';ctx.textAlign='center';ctx.fillText(labelText,x+rw/2,y+39);ctx.fillStyle='#9cb5bf';for(const p of [[x+10,y+10],[x+rw-10,y+10],[x+10,y+rh-10],[x+rw-10,y+rh-10]]){ctx.beginPath();ctx.arc(p[0],p[1],3,0,Math.PI*2);ctx.fill()}};
- const localPhase = phase==='interior'||cut.breach ? 'interior' : 'exterior';
+ const localPhase = phase==='interior'||(phase==='status'&&cut.breach) ? 'interior' : 'exterior';
  if(localSceneImage && localSceneKey===scene+':'+localPhase){
   ctx.drawImage(localSceneImage,0,0,1200,800);
  }else if(scene==='depot'){
