@@ -16,7 +16,8 @@
     "facilities",
     "defenses",
     "routes",
-    "strategic_combat_timeline"
+    "strategic_combat_timeline",
+    "simulation_event_timeline"
   ],
   "properties": {
     "schema_version": {
@@ -1950,6 +1951,109 @@
           },
           "authority": {
             "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "simulation_event_timeline": {
+      "type": "array",
+      "description": "Unified chronology of authoritative deterministic AMOS unit-state transitions and facility-state/control milestones. Excludes source-presentation-only fire/support cues.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "window",
+          "kind",
+          "actor_id",
+          "actor_name",
+          "event_type",
+          "x",
+          "y",
+          "status",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time": {
+            "type": "number"
+          },
+          "window": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "kind": {
+            "enum": [
+              "unit_state_transition",
+              "facility_state_transition"
+            ]
+          },
+          "actor_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actor_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "faction": {
+            "enum": [
+              "amos",
+              "mil",
+              "origin"
+            ]
+          },
+          "event_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner_before": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "owner_after": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "control_changed": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authority": {
+            "enum": [
+              "amos_simulation_state",
+              "amos_facility_state"
+            ]
           },
           "source_ref": {
             "type": "string",
