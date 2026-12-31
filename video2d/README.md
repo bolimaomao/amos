@@ -185,11 +185,11 @@ Supported scene data includes:
 - Ammunition depot: outer and interior scene variants, staged attack groups, defender/attacker positions, and source route geometry. Interior data is requested only after the source breach gate.
 - Heavy factory: exterior and interior variants, source defender/attacker positions and movement routes.
 - Power station, shipyard, airbase and enemy-HQ scene variants.
-- Thirteen support-facility variants: fuel, logistics, radar, medical, water, maintenance, research, residential, food, heating, rescue, icebreaker and materials. Their exported structure markers are distinct from the five major scene layouts.
+- Thirteen support-facility variants: fuel, logistics, radar, medical, water, maintenance, research, residential, food, heating, rescue, icebreaker and materials. Each exports its own named building footprints and inner outlines; the documentary Canvas draws these independently instead of reusing one generic facility floor plan.
 
 **Authority boundary:** local tactical squads, route timings and fire cues are hand-authored source-page presentation scripts. They are exported as `amos_source_presentation`, not promoted to authoritative simulation units, confirmed casualties, weapon hits or independently measured damage. Strategic unit positions and facility outcomes continue to come from the deterministic campaign export. Multi-facility groups remain sequential, the campaign clock is frozen during each group, and the stable JPEG/MJPEG + FFmpeg + AMD AMF render pipeline is unchanged.
 
-The local model contract is `local-tactical-presentation.schema.json`. Each model retains the scene, facility ID, canonical campaign time, legacy source time, authority, source reference, units, routes, structures and timed local effects. The frame-audit sidecar records native local-scene frames, tactical-unit counts and local-effect counts.
+The local model contract is `local-tactical-presentation.schema.json`. Each model retains the scene, facility ID, canonical campaign time, legacy source time, authority, source reference, units, routes, defensive markers, facility-specific building footprints and timed local effects. The frame-audit sidecar records native local-scene frames, tactical-unit counts and local-effect counts.
 
 ## Phase 1 — source-to-renderer mapping and local battle timeline
 
