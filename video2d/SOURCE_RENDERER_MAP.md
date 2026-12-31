@@ -167,3 +167,12 @@ The automated source/export/schema/browser/diagnostics checks are the developmen
 3. Each chapter receives a coverage row with event IDs and separate unit/facility authority counts, including empty rows for chapters without nearby authoritative events.
 4. The association records `nearest_chapter_by_source_time` and preserves the event authority/source reference. It does not assert semantic causality or generate narration.
 5. Export-time validation and Playwright smoke checks enforce complete one-to-one accounting and consistent per-chapter totals.
+
+
+## Phase 2 implementation update — event-driven camera director
+
+- Chapter establishing/framing shots continue to use source chapter camera hints only as camera geometry; the documentary visual language remains independently authored.
+- Event inserts now originate from `simulation_event_timeline[]`, preserving the exact source event ID, authority, source reference, actor coordinates and actor focus.
+- When Phase 1 provides a temporal chapter link, the shot retains the chapter ID and mapping method as context; no semantic or causal relationship is inferred.
+- A camera-plan audit lists selected and unselected authoritative events and reconciles per-chapter source links against selected event shots.
+- The renderer captures active shot metadata per frame and audits whether each selected event shot was actually present in the rendered frame sequence.
