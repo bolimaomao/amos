@@ -1806,6 +1806,72 @@
         },
         "additionalProperties": false
       }
+    },
+    "audio_profiles": {
+      "type": "array",
+      "description": "Original AMOS WebAudio oscillator/noise profiles used by playBattleCue. These are source presentation audio parameters, not recorded field audio.",
+      "items": {
+        "type": "object",
+        "required": [
+          "cue",
+          "start_frequency",
+          "end_frequency",
+          "duration",
+          "peak_gain",
+          "waveform",
+          "filter_frequency",
+          "noise",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "cue": {
+            "enum": [
+              "air",
+              "naval",
+              "impact",
+              "artillery"
+            ]
+          },
+          "start_frequency": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "end_frequency": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "peak_gain": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "waveform": {
+            "enum": [
+              "sine",
+              "triangle",
+              "sawtooth"
+            ]
+          },
+          "filter_frequency": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "noise": {
+            "type": "boolean"
+          },
+          "authority": {
+            "const": "amos_presentation_only"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "$defs": {
