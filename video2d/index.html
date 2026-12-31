@@ -700,7 +700,7 @@ window.__amosCutawayCoverageProbe=()=>((data?.world_events||[]).filter(e=>e.auth
 window.__amosResolveFacilityScene=resolveFacilityScene;
 
 
-function resolveFacilityScene(facility,event){
+function resolveFacilityScene(facility,event,includeGeneric=false){
  const id=String(facility?.id||event?.facility_id||'').toLowerCase();
  const name=String(facility?.name||event?.facility_name||event?.label||'');
  if(/^(ammo|ammunition|depot)$/.test(id)||/弹药库|弹药仓|ammunition depot|ammo depot/i.test(name))return 'depot';
@@ -708,6 +708,8 @@ function resolveFacilityScene(facility,event){
  if(/^(airbase|air_base)$/.test(id)||/机场|空军基地|airbase|air base/i.test(name))return 'airbase';
  if(/^(power|power_station|nuclear_power)$/.test(id)||/核电站|电站|power station|nuclear/i.test(name))return 'power';
  if(/^(shipyard|naval_yard)$/.test(id)||/造船厂|船坞|shipyard|naval yard/i.test(name))return 'shipyard';
+ if(includeGeneric&&(/^(enemy_hq|enemy-hq|enemy_command)$/.test(id)||/敌军指挥部|敌军远征指挥部|enemy headquarters/i.test(name)))return 'enemy-hq';
+ if(includeGeneric&&id)return 'generic';
  return null;
 }
 function buildEventSequencePlan(campaign){
@@ -834,7 +836,7 @@ function facilityCutawayAt(time,includeGrouped=false){
    (e.facility_id!=null&&String(f.id)===String(e.facility_id))||
    (e.facility_name&&String(f.name)===String(e.facility_name)));
   if(!facility)continue;
-  const scene=resolveFacilityScene(facility,e);
+  const scene=resolveFacilityScene(facility,e,true);
   if(!scene)continue;
   const age=time-Number(e.time),breached=facilityBreachEvidence(e);
   return {facility,event:e,scene,age,time:Number(time),breach:breached,phase:age<.38?'exterior':breached&&age<.94?'interior':'status'};
@@ -862,7 +864,7 @@ function drawFacilityCutaway(time,w,h){
  const polygon=(points,color,width=3,dash=[])=>{ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();const g=ctx.createLinearGradient(0,0,0,800);g.addColorStop(0,'rgba(177,205,215,.12)');g.addColorStop(.52,'rgba(78,111,128,.075)');g.addColorStop(1,'rgba(8,22,31,.18)');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])};
  const room=(x,y,rw,rh,labelText)=>{const g=ctx.createLinearGradient(x,y,x,y+rh);g.addColorStop(0,'#293e49');g.addColorStop(.12,'#20343f');g.addColorStop(1,'#142630');ctx.fillStyle=g;ctx.fillRect(x,y,rw,rh);ctx.fillStyle='rgba(177,207,218,.09)';ctx.fillRect(x+5,y+5,rw-10,3);ctx.strokeStyle='#a2b8c1';ctx.lineWidth=5;ctx.strokeRect(x,y,rw,rh);ctx.strokeStyle='rgba(225,239,242,.22)';ctx.lineWidth=1;ctx.strokeRect(x+7,y+7,rw-14,rh-14);ctx.fillStyle='rgba(7,17,24,.45)';ctx.fillRect(x+8,y+12,rw-16,40);ctx.fillStyle='#e0eaed';ctx.font='bold 23px Arial,"Microsoft YaHei"';ctx.textAlign='center';ctx.fillText(labelText,x+rw/2,y+39);ctx.fillStyle='#9cb5bf';for(const p of [[x+10,y+10],[x+rw-10,y+10],[x+10,y+rh-10],[x+rw-10,y+rh-10]]){ctx.beginPath();ctx.arc(p[0],p[1],3,0,Math.PI*2);ctx.fill()}};
  const localPhase = phase==='interior'||(phase==='status'&&cut.breach) ? 'interior' : 'exterior';
- if(localSceneImage && localSceneKey===scene+':'+localPhase){
+ if(localSceneImage && localSceneKey===scene+':'+String(facility.id)+':'+localPhase){
   ctx.drawImage(localSceneImage,0,0,1200,800);
  }else if(scene==='depot'){
   if(phase==='exterior'){
@@ -908,13 +910,13 @@ function drawFacilityCutaway(time,w,h){
   ctx.strokeStyle='#9db4c0';ctx.lineWidth=3;ctx.setLineDash([24,18]);ctx.beginPath();ctx.moveTo(120,360);ctx.lineTo(1080,360);ctx.stroke();ctx.setLineDash([]);
  }
  ctx.restore();
- const title=scene==='depot'?'中央弹药库':scene==='factory'?'重型制造工厂':scene==='power'?'中央核电站':scene==='shipyard'?'南部造船厂':'北部机场';
+ const title=scene==='depot'?'中央弹药库':scene==='factory'?'重型制造工厂':scene==='power'?'中央核电站':scene==='shipyard'?'南部造船厂':scene==='airbase'?'北部机场':String(facility.name||'战略设施');
  const sceneLabel=phase==='exterior'?'外围防御结构':phase==='interior'?(scene==='airbase'?'机场核心区结构示意':'内部空间结构示意'):'设施状态回顾';
  ctx.fillStyle='#e2ebee';ctx.font='bold 19px Arial,"Microsoft YaHei"';ctx.textAlign='left';ctx.fillText(title+' / '+sceneLabel,28,42);
  ctx.fillStyle='#91a8b4';ctx.font='12px Arial,"Microsoft YaHei"';ctx.fillText('AMOS 确定性设施事件 · D+'+String(Math.floor(time)).padStart(3,'0'),28,62);
  ctx.fillStyle='rgba(126,164,181,.72)';ctx.fillRect(28,72,Math.min(340,ctx.measureText(title+' / '+sceneLabel).width),2);
  ctx.fillStyle='rgba(166,196,207,.42)';ctx.font='10px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText('TACTICAL SITE STUDY  /  AMOS ARCHIVE',w-28,h-76);
- ctx.fillStyle='#e8c77b';ctx.font='bold 12px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText(localSceneImage&&localSceneKey===scene+':'+localPhase?'原 AMOS 局部战术演示画面 · 非独立战损记录':'结构示意，不代表室内兵力位置或局部交战过程',w-28,42);
+ ctx.fillStyle='#e8c77b';ctx.font='bold 12px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText(localSceneImage&&localSceneKey===scene+':'+String(facility.id)+':'+localPhase?'原 AMOS 局部战术演示画面 · 非独立战损记录':'结构示意，不代表室内兵力位置或局部交战过程',w-28,42);
  const states=facility.states||[];let state=null;for(const st of states)if(Number(st.time)<=time)state=st;
  const status=cut.sequence?(event.status||event.label||state?.status||'设施状态记录'):(state?.status||event.status||event.label||'设施状态记录');
  const owner=cut.sequence?(event.owner||event.control?.owner||state?.control?.owner||'未记录'):(state?.control?.owner||event.owner||'未记录');
@@ -1197,13 +1199,13 @@ function advanceDocumentaryAudio(time){
  (data?.visual_cues||[]).forEach(c=>{if(c.start>audioLastTime&&c.start<=time)playDocumentaryImpact(c)});
  audioLastTime=time;
 }
-window.__amosSetLocalTacticalSvg=async ({svg,scene,phase}={})=>{
+window.__amosSetLocalTacticalSvg=async ({svg,scene,phase,facilityId}={})=>{
  if(typeof svg!=='string'||!svg)return false;
  const token=++localSceneToken,blob=new Blob([svg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),img=new Image();
  try{
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Original AMOS tactical SVG failed to decode'));img.src=url});
   if(token!==localSceneToken)return false;
-  localSceneImage=img;localSceneKey=String(scene)+':'+String(phase);draw();return true;
+  localSceneImage=img;localSceneKey=String(scene)+':'+String(facilityId)+':'+String(phase);draw();return true;
  }finally{URL.revokeObjectURL(url)}
 };
 window.__amosClearLocalTacticalSvg=()=>{localSceneToken++;localSceneImage=null;localSceneKey='';draw();};
