@@ -190,7 +190,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     const frameAudit = { schema_version: 'amos.frame-audit.v1', fps: 30, frames_total: frameCount,
       sample_facility: sampleFacility || null,
       frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0,
-      operational_asset_frames: 0, operational_assets: {}, facilities: {}, samples: [] };
+      operational_asset_frames: 0, operational_assets: {},
+      aftermath_frames: 0, aftermath_states: {}, damage_events: {}, facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
       const presentationTime = filmProgress * presentationDuration;
@@ -200,7 +201,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       const frameState = await page.evaluate(() => ({
         activeScene: window.__amosGetActiveFacilityScene(),
         campaignTime: window.__amosCurrentTime(),
-        operationalAssets: window.__amosOperationalAssetProbe(window.__amosCurrentTime())
+        operationalAssets: window.__amosOperationalAssetProbe(window.__amosCurrentTime()),
+        aftermath: window.__amosAftermathProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
       let originalSvgUsed = false;
@@ -238,7 +240,11 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
       if (!frameStream.write(jpeg)) await waitForDrain();
       const activeAssets = activeScene ? [] : (Array.isArray(frameState.operationalAssets) ? frameState.operationalAssets : []);
+      const activeAftermath = activeScene ? { states: [], damage: [] } : (frameState.aftermath || { states: [], damage: [] });
       if (activeAssets.length) frameAudit.operational_asset_frames++;
+      if (activeAftermath.states.length || activeAftermath.damage.length) frameAudit.aftermath_frames++;
+      activeAftermath.states.forEach(id => { frameAudit.aftermath_states[id] = (frameAudit.aftermath_states[id] || 0) + 1; });
+      activeAftermath.damage.forEach(id => { frameAudit.damage_events[id] = (frameAudit.damage_events[id] || 0) + 1; });
       activeAssets.forEach(asset => {
         const entry = frameAudit.operational_assets[asset.id] || (frameAudit.operational_assets[asset.id] = {
           kind: asset.kind, faction: asset.faction, frames: 0, source_ref: asset.source_ref
@@ -253,6 +259,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         source_time: Number(activeScene?.time ?? frameState.campaignTime),
         source_authority: activeScene?.sourceAuthority || null, source_ref: activeScene?.sourceRef || null,
         active_operational_assets: activeAssets.map(asset => asset.id),
+        active_aftermath_states: activeAftermath.states, active_damage_events: activeAftermath.damage,
         original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
       });
       frameAudit.frames_captured = frame + 1;
