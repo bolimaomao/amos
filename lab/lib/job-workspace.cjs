@@ -24,6 +24,7 @@ function createJobWorkspace(workspaceRoot, jobId) {
   const jobDir = path.resolve(root, 'jobs', id);
   if (!isInside(root, jobDir)) throw new Error('Resolved job directory escaped the workspace root');
 
+  fs.mkdirSync(path.join(root, 'jobs'), { recursive: true });
   fs.mkdirSync(jobDir, { recursive: false });
   const manifest = {
     product: 'AMOS Lab',
