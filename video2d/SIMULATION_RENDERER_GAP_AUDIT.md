@@ -124,6 +124,14 @@ The largest missing content clusters are:
 
 The next implementation phase should be based on this audit and should not start another 15-minute render until the P0 local-scene timeline and frame-level visual acceptance checks pass.
 
+## Phase 2A implementation update — 2026-12-31
+
+- The original exporter now emits 25 source-backed operational asset trajectories covering landing transport groups/craft, aircraft, vessels, rail artillery and returning vessels.
+- The schema and Canvas renderer consume `operational_assets[]`; the renderer interpolates along source path geometry and only displays assets inside their exported source time windows.
+- Per-frame audit records active operational asset IDs and per-asset frame counts on strategic frames. Local tactical cutaways are excluded from the asset-visible count because they cover the strategic map.
+- Browser smoke coverage now checks asset kinds, time windows, source refs and renderer/probe wiring.
+- All these records are tagged `amos_source_presentation`: they reproduce source HTML animation, not authoritative independent platform telemetry or additional battle outcomes.
+
 ## Phase 1 implementation update — 2026-12-31
 
 The first corrective implementation has now been committed on the feature branch:
