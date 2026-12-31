@@ -4075,6 +4075,34 @@ function exportAMOSDocumentaryData(){
   ["amos-escort-remnant-return","AMOS护卫舰残部返航","returning_vessel","amos",86,90,[[1010,790],[920,325]],"AMOS.drawFleetReturn:escort-remnant"]
  ].forEach(a=>addOperationalAsset(...a));
  operationalAssetsOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ /* Persistent damage and aftermath are exported from the original display schedules.
+    They describe source-page visual state only; facility control and combat outcomes remain separate. */
+ const damageEventsOut=[
+  {id:"damage-ammo-explosion",kind:"explosion",time:63,facility_id:"ammo",site_id:"ammo-main-storage",x:570,y:210,label:"弹药库毁灭性爆炸",source_ref:"AMOS.drawDamage:ammo-explosion"},
+  {id:"damage-factory-production",kind:"facility_damage",time:47,facility_id:"factory",site_id:"factory-production-line",x:840,y:530,label:"关键机床与生产线已破坏",source_ref:"AMOS.drawDamage:factory-production-line"},
+  {id:"damage-coastal-artillery",kind:"defensive_position_lost",time:82,facility_id:null,site_id:"coastal-artillery",x:1015,y:315,label:"岸防炮群失守 / 敌军从地堡后方迂回占领",source_ref:"AMOS.drawDamage:coastal-artillery-loss"},
+  {id:"damage-harbor-wreckage",kind:"harbor_wreckage",time:82,facility_id:"shipyard",site_id:"harbor",x:980,y:360,label:"舰船残骸 / 港区失守",source_ref:"AMOS.drawDamage:harbor-wreckage"}
+ ].map(e=>({...e,time:Number(campaignDayFromLegacy(e.time).toFixed(3)),authority:"amos_source_presentation",persistent:true}));
+ const aftermathStatesOut=[];
+ const addAftermath=(siteId,facilityId,name,state,legacyStart,legacyEnd,level,x,y,sourceRef)=>{
+  const start=Number(campaignDayFromLegacy(legacyStart).toFixed(3));
+  const end=Number(campaignDayFromLegacy(legacyEnd).toFixed(3));
+  if(!(end>start)||!["burning","smoldering"].includes(state)||!Number.isFinite(x)||!Number.isFinite(y))
+   throw new Error("环境后效时间窗无效："+siteId);
+  aftermathStatesOut.push({id:siteId+"-"+state+"-"+legacyStart,site_id:siteId,facility_id:facilityId,
+   site_name:name,state,start,end,level,x,y,authority:"amos_source_presentation",source_ref:sourceRef});
+ };
+ [[31,34,3],[34,43,2],[43,58,1]].forEach(v=>addAftermath("fuel-reserve","fuel","东部燃料储备基地","burning",v[0],v[1],v[2],1065,470,"AMOS.drawEnvironmentalAftermath:fuel-reserve"));
+ addAftermath("fuel-reserve","fuel","东部燃料储备基地","smoldering",58,94,0,1065,470,"AMOS.drawEnvironmentalAftermath:fuel-reserve");
+ [[47,53,2],[53,61,1]].forEach(v=>addAftermath("factory-complex","factory","AMOS重型制造工厂","burning",v[0],v[1],v[2],840,530,"AMOS.drawEnvironmentalAftermath:factory-complex"));
+ addAftermath("factory-complex","factory","AMOS重型制造工厂","smoldering",61,82,0,840,530,"AMOS.drawEnvironmentalAftermath:factory-complex");
+ ["shipyard-drydock","shipyard-engineering"].forEach((site,i)=>{
+  const x=i===0?955:985,y=i===0?235:250,name=i===0?"造船厂干船坞":"造船厂工程区";
+  [[76,82,2],[82,88,1]].forEach(v=>addAftermath(site,"shipyard",name,"burning",v[0],v[1],v[2],x,y,"AMOS.drawEnvironmentalAftermath:"+site));
+  addAftermath(site,"shipyard",name,"smoldering",88,108,0,x,y,"AMOS.drawEnvironmentalAftermath:"+site);
+ });
+ aftermathStatesOut.sort((a,b)=>a.start-b.start||a.site_id.localeCompare(b.site_id));
+
 
  const battleEventsOut=[];
  unitData.forEach(u=>{
@@ -4128,7 +4156,7 @@ function exportAMOSDocumentaryData(){
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
     background_asset:null}},
   timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
-  operational_assets:operationalAssetsOut,
+  operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
   facilities:facilityData,defenses:defenseData,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
   operations:operationsOut
@@ -4142,6 +4170,14 @@ function exportAMOSDocumentaryData(){
   !a.id||!a.name||!a.kind||!a.faction||!(a.end>a.start)||a.path.length<2||
   a.authority!=="amos_source_presentation"||!a.source_ref))
   throw new Error("战略资产轨迹导出校验失败");
+ if(result.damage_events.length<4||result.damage_events.some(e=>
+  !e.id||!Number.isFinite(e.time)||!Number.isFinite(e.x)||!Number.isFinite(e.y)||
+  e.authority!=="amos_source_presentation"||!e.source_ref))
+  throw new Error("损毁事件导出校验失败");
+ if(result.aftermath_states.length<10||result.aftermath_states.some(s=>
+  !s.id||!(s.end>s.start)||!["burning","smoldering"].includes(s.state)||
+  !Number.isFinite(s.x)||!Number.isFinite(s.y)||s.authority!=="amos_source_presentation"||!s.source_ref))
+  throw new Error("持续环境后效导出校验失败");
  return result;
 }
 function downloadAMOSDocumentaryData(){
