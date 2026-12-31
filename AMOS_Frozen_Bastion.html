@@ -3983,9 +3983,11 @@ function exportAMOSDocumentaryData(){
    const s=unitState(u,legacy);
    return {
     time:day,x:Number(s.x.toFixed(3)),y:Number(s.y.toFixed(3)),
-    status:s.state,visible:!s.hidden,dead:!!s.dead,
+    status:s.state,visible:!s.hidden,hidden:!!s.hidden,dead:!!s.dead,
     surrendered:!!s.surrendered,escaped:!!s.escaped,
-    suppressed:!!s.suppressed,combat:!!s.combat,moving:!!s.moving,
+    suppressed:!!s.suppressed,combat:!!s.combat,moving:!!s.moving,landing:!!s.landing,
+    movement_phase:s.movementPhase||null,formation_id:s.formationId||u.formationId,
+    planned_arrival:Number(campaignDayFromLegacy(s.plannedArrival??movement.end).toFixed(3)),
     strength:Number((unitCombatPower(u,legacy)/100).toFixed(4)),
     personnel_loss:Number(unitPersonnelLoss(u,legacy))
    };
@@ -4001,6 +4003,51 @@ function exportAMOSDocumentaryData(){
    states,source_ref:"AMOS.units."+u.id
   };
  });
+
+ const unitMilestonesOut=[];
+ const addUnitMilestone=(u,type,legacyTime,label,sourceSuffix)=>{
+  if(!Number.isFinite(legacyTime)||legacyTime<0||legacyTime>120)return;
+  const time=Number(campaignDayFromLegacy(legacyTime).toFixed(3)),state=unitState(u,legacyTime);
+  unitMilestonesOut.push({id:"milestone-"+u.id+"-"+type,time,unit_id:u.id,unit_name:u.name,
+   faction:u.faction,type,x:Number(state.x.toFixed(3)),y:Number(state.y.toFixed(3)),
+   status:state.state,label,authority:"amos_simulation_state",
+   source_ref:"AMOS.units."+u.id+"."+sourceSuffix});
+ };
+ units.forEach(u=>{
+  const movement=unitMovementTiming(u),suppression=unitSuppressionWindow(u);
+  addUnitMilestone(u,"movement-started",movement.start,u.name+"开始机动","movement.start");
+  addUnitMilestone(u,"movement-completed",movement.end,u.name+"完成计划机动","movement.end");
+  addUnitMilestone(u,"combat-started",u.combatStart,u.name+"进入交战状态","combatStart");
+  addUnitMilestone(u,"combat-ended",u.combatEnd,u.name+"结束计划交战阶段","combatEnd");
+  addUnitMilestone(u,"suppressed",suppression[0],u.name+"受到火力压制","unitSuppressionWindow.start");
+  addUnitMilestone(u,"suppression-ended",suppression[1],u.name+"压制窗口结束","unitSuppressionWindow.end");
+  if(u.retreatAt!==null&&u.retreatAt!==undefined)addUnitMilestone(u,"retreat-started",u.retreatAt,u.name+"开始撤退","retreatAt");
+  if(u.isolatedAt!==null&&u.isolatedAt!==undefined)addUnitMilestone(u,"isolated",u.isolatedAt,u.name+"陷入孤立","isolatedAt");
+  const id=Number(String(u.id).replace("U-",""))||1;
+  let terminalTime=u.deadAt,terminalType=terminalTime===null?null:"unit_destroyed",terminalLabel=terminalType?u.name+"被记录为阵亡":null;
+  const chooseTerminal=(time,type,label)=>{
+   if(terminalTime===null||time<terminalTime){terminalTime=time;terminalType=type;terminalLabel=label;}
+  };
+  if(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))
+   chooseTerminal(63,"unit_destroyed","弹药库爆炸中失能");
+  if(u.name.startsWith("港区防卫群"))chooseTerminal(82,"unit_destroyed","造船厂失守");
+  if(u.faction==="mil"&&u.branch==="hq")chooseTerminal(120,"unit_destroyed","敌军指挥中枢被摧毁");
+  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
+  const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&!u.insertion&&u.branch!=="log"&&
+   (u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
+  if(wolfEnemy){
+   const start=baseUnitPosition(u,88),route=wolfRetreatRoute(u,start),arrival=88+(id%5)*.32+pathLength(route)/(22+(id%6)*2.2);
+   const outcome=id%5;
+   if(outcome===0)chooseTerminal(arrival+.7,"unit_surrendered","被包围 / 放下武器投降");
+   else if(outcome===1||outcome===2){
+    const escape=wolfEscapeRoute(u,route[route.length-1]),duration=pathLength(escape)/(outcome===1?24:28);
+    if(outcome===1)chooseTerminal(arrival+.7+duration*.78,"unit_destroyed","突围途中被追兵截住 / 歼灭");
+    else chooseTerminal(arrival+.7+duration,"unit_escaped","突围成功 / 抵达冰盖边缘");
+   }else chooseTerminal(arrival+1.6+(id%4)*.55,"unit_destroyed","拒绝投降 / 被围歼");
+  }
+  if(terminalTime!==null)addUnitMilestone(u,terminalType,terminalTime,terminalLabel,"unitState.terminal_outcome");
+ });
+ unitMilestonesOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
  const facilityData=facilities.map(f=>{
   const plan=facilityCampaign[f.id]||null;
   return {
@@ -4260,6 +4307,7 @@ function exportAMOSDocumentaryData(){
   timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
   operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
   support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
+  unit_milestones:unitMilestonesOut,
   facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
   obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
   phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
@@ -4292,6 +4340,10 @@ function exportAMOSDocumentaryData(){
   !s.id||!s.name||!s.kind||!s.faction||!(s.end>s.start)||s.path.length<2||
   s.authority!=="amos_source_presentation"||!s.source_ref))
   throw new Error("联合火力支援活动导出校验失败");
+ if(result.unit_milestones.length<result.units.length*4||result.unit_milestones.some(m=>
+  !m.id||!m.unit_id||!Number.isFinite(m.time)||!Number.isFinite(m.x)||!Number.isFinite(m.y)||
+  m.authority!=="amos_simulation_state"||!m.source_ref))
+  throw new Error("单位战斗精确里程碑导出校验失败");
  if(result.combat_zones.length<7||result.encirclement_lines.length<6||result.combat_phase_labels.length<5)
   throw new Error("战略交战区域/合围时间线导出校验失败");
  return result;
