@@ -3522,7 +3522,7 @@ function drawLocalFireEffects(){
   if(t<at)return;
   const age=t-at,rx=13+(i%3)*3,ry=6+(i%2)*2;
   /* 命中记录是确定性的战场状态：回看时间轴会重建现场，后续章节也不会抹掉弹坑。 */
-  svg("ellipse",{"data-damage-id":scene+"-"+i,cx:x,cy:y+7,rx:rx+Math.min(age,8)*.55,ry:ry+Math.min(age,8)*.18,fill:"#090d10",stroke:"#927b68","stroke-width":1,opacity:.9},g);
+  svg("ellipse",{"data-damage-id":scene+"-"+i,"data-doc-fire-event":"1","data-doc-fire-x":x,"data-doc-fire-y":y,"data-doc-fire-time":at,"data-doc-fire-label":caption,cx:x,cy:y+7,rx:rx+Math.min(age,8)*.55,ry:ry+Math.min(age,8)*.18,fill:"#090d10",stroke:"#927b68","stroke-width":1,opacity:.9},g);
   svg("path",{d:`M${x-rx*.7} ${y+4} l-7 -13 M${x+rx*.5} ${y+4} l9 -16 M${x} ${y+2} l1 -20`,stroke:"#9ba2a1","stroke-width":2,opacity:.55},g);
   /* 碎片与烧蚀痕迹持续存在，不随爆炸闪光结束而消失。 */
   for(let j=0;j<3;j++){
@@ -4510,6 +4510,19 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
     authority: "amos_source_presentation",
     source_ref: "AMOS.local_tactical_scene." + sceneKey + ".routes[" + index + "]"
    })).filter(route => route.points.length >= 2),
+   effects: [...mapSvg.querySelectorAll('[data-doc-fire-event="1"]')].map((node, index) => {
+    const legacyTime = Number(node.getAttribute("data-doc-fire-time"));
+    return {
+     id: node.getAttribute("data-damage-id") || sceneKey + "-fire-" + (index + 1),
+     x: Number(node.getAttribute("data-doc-fire-x")), y: Number(node.getAttribute("data-doc-fire-y")),
+     label: node.getAttribute("data-doc-fire-label") || "局部战场视觉效果",
+     source_legacy_time: legacyTime,
+     campaign_time: Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
+     age_source_time: Number(t) - legacyTime,
+     authority: "amos_source_presentation",
+     source_ref: "AMOS.local_tactical_scene." + sceneKey + ".fire_events[" + index + "]"
+    };
+   }).filter(effect => Number.isFinite(effect.x) && Number.isFinite(effect.y) && Number.isFinite(effect.source_legacy_time)),
    structures: structureNodes.map((node, index) => ({
     id: sceneKey + "-structure-" + (index + 1), kind: node.getAttribute("data-counter-icon") || "site",
     name: node.getAttribute("data-defense-site") || node.getAttribute("data-map-label") || "",
