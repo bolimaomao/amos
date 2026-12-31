@@ -143,7 +143,7 @@ const os = require('os');
     const owners = new Set((campaign.facilities || []).flatMap(f => (f.states || []).map(s => s.control?.owner).filter(Boolean)));
     if (!['amos', 'mil', 'contested', 'destroyed'].some(x => owners.has(x)))
       failures.push('facility control ownership timeline missing');
-    const localSceneProbe = await source.evaluate(() => {
+    const localSceneData = await source.evaluate(() => {
       const samples = [
         { scene: 'depot', phase: 'interior', time: 62, breach: true, marker: '北侧入口突击群' },
         { scene: 'factory', phase: 'exterior', time: 50, breach: false, marker: '工厂' },
@@ -151,16 +151,21 @@ const os = require('os');
         { scene: 'shipyard', phase: 'exterior', time: 92, breach: false, marker: '造船厂' },
         { scene: 'airbase', phase: 'interior', time: 30, breach: true, marker: '机场内部防御' }
       ];
-      return samples.map(sample => {
+      const scenes = samples.map(sample => {
         const rendered = window.__amosRenderLocalTacticalScene(sample);
         return { scene: sample.scene, ok: !!rendered?.svg,
           hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay') || sample.scene === 'airbase',
           hasFortification: !!rendered?.svg?.includes('data-defense-site'),
           hasSceneContent: (rendered?.svg?.length || 0) > 10000 };
       });
+      const fixture = window.__amosRenderLocalTacticalScene({ scene: 'depot', phase: 'exterior', time: 61, breach: false })?.svg || '';
+      return { scenes, fixture };
     });
+    const localSceneProbe = localSceneData.scenes;
+    const localSceneSvgFixture = localSceneData.fixture;
     if (localSceneProbe.length !== 5 || localSceneProbe.some(item =>
-        !item.ok || !item.hasDefenseOverlay || !item.hasFortification || !item.hasSceneContent))
+        !item.ok || !item.hasDefenseOverlay || !item.hasFortification || !item.hasSceneContent) ||
+        localSceneSvgFixture.length < 10000)
       failures.push('original AMOS local tactical scene export is incomplete: ' + JSON.stringify(localSceneProbe));
     await source.close();
 
@@ -186,6 +191,12 @@ const os = require('os');
       }));
       if (!localSceneBridge.set || !localSceneBridge.clear || !localSceneBridge.active)
         failures.push(vp.name + ' original AMOS local tactical scene bridge is not connected: ' + JSON.stringify(localSceneBridge));
+      const localSceneAccepted = await page.evaluate(svg =>
+        window.__amosSetLocalTacticalSvg({ svg, scene: 'depot', phase: 'exterior' }),
+        localSceneSvgFixture);
+      if (!localSceneAccepted)
+        failures.push(vp.name + ' documentary Canvas rejected the original AMOS tactical SVG fixture');
+      await page.evaluate(() => window.__amosClearLocalTacticalSvg());
       const effectsProbe = await page.evaluate(() => {
         const api = window.AMOSDocumentaryEffects;
         if (!api) return { missing: true };
