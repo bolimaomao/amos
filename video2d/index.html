@@ -697,6 +697,9 @@ function buildEventSequencePlan(campaign){
  const campaignStart=Number(campaign.campaign?.start_time||1),campaignEnd=Number(campaign.campaign?.end_time||210);
  const candidates=(campaign.world_events||[]).filter(e=>{
   if(e.authority!=='amos_facility_state'||!Number.isFinite(Number(e.time))||Number(e.time)<campaignStart||Number(e.time)>=campaignEnd-.0001)return false;
+  const status=String(e.status||e.label||e.description||''),owner=String(e.owner||e.control?.owner||'').toLowerCase();
+  const important=e.type==='facility_control_changed'||/交战|争夺|失守|占领|摧毁|毁灭|爆炸|严重受损|部分受损|损毁|瘫痪|中断|被攻破|突破|空袭|炮击/.test(status)||['mil','destroyed','contested'].includes(owner);
+  if(!important)return false;
   const f=facilities.find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));
   return !!f&&!!resolveFacilityScene(f,e);
  }).map(e=>{
@@ -883,7 +886,7 @@ function drawFacilityCutaway(time,w,h){
  }
  ctx.restore();
  const title=scene==='depot'?'中央弹药库':scene==='factory'?'重型制造工厂':'北部机场';
- const sceneLabel=phase==='exterior'?'外围防御结构':phase==='interior'?'内部空间结构示意':'设施状态回顾';
+ const sceneLabel=phase==='exterior'?'外围防御结构':phase==='interior'?(scene==='airbase'?'机场核心区结构示意':'内部空间结构示意'):'设施状态回顾';
  ctx.fillStyle='#e2ebee';ctx.font='bold 19px Arial,"Microsoft YaHei"';ctx.textAlign='left';ctx.fillText(title+' / '+sceneLabel,28,42);
  ctx.fillStyle='#91a8b4';ctx.font='12px Arial,"Microsoft YaHei"';ctx.fillText('AMOS 确定性设施事件 · D+'+String(Math.floor(time)).padStart(3,'0'),28,62);
  ctx.fillStyle='rgba(126,164,181,.72)';ctx.fillRect(28,72,Math.min(340,ctx.measureText(title+' / '+sceneLabel).width),2);
