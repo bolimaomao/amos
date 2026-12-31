@@ -284,6 +284,8 @@ const os = require('os');
       Number.isFinite(ch.camera.x) && Number.isFinite(ch.camera.y) && ch.camera.zoom > 0);
     if (cameraChapters.length < 20 || cameraChapters.some(ch => ch.source_ref?.indexOf('AMOS.chapters[') !== 0))
       failures.push('original chapter camera framing cues or source provenance are missing');
+     if ((campaign.events || []).some(event => Object.prototype.hasOwnProperty.call(event, 'camera')))
+       failures.push('chapter camera cues must remain in chapters[] and must not leak into events[]');
 
     fs.writeFileSync(path.resolve('video2d/tests/.campaign-smoke.json'), JSON.stringify(campaign));
     const owners = new Set((campaign.facilities || []).flatMap(f => (f.states || []).map(s => s.control?.owner).filter(Boolean)));
