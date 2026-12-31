@@ -1294,8 +1294,7 @@
               "naval_route",
               "landing_route",
               "impact_marker",
-              "air_support_route",
-              "landing_route"
+              "air_support_route"
             ]
           },
           "faction": {
