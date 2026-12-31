@@ -4124,7 +4124,7 @@ window.__amosRenderLocalTacticalScene = ({ scene: sceneId, phase = "exterior", t
  if (!Number.isFinite(day)) return null;
  t = legacyFromCampaignDay(day);
  if(scene!==next)enterScene(next);
- render();
+ else render();
  applyTransform();
  return {
   scene: String(sceneId),
