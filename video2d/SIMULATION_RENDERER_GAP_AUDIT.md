@@ -182,6 +182,8 @@ The next implementation phases should be based on this audit. During development
 - The Canvas renderer displays milestone pulses at source positions; frame audit records active milestone IDs.
 - Playwright smoke coverage validates milestone count/types, complete state fields, source authority and exact suppression-time activation.
 
+
+The Phase 3 strategic combat chronology is now compiled into a unified, time-sorted 69-window index: 51 support activities, 7 combat zones, 6 encirclement segments and 5 phase labels. The renderer records per-event frame counts plus expected/covered/unseen totals and a coverage ratio. This is a source-presentation coverage audit, not a verified weapons-hit or combat-results record.
 ## Phase 3 implementation update — 2026-12-31
 
 - The exporter now carries 51 source-page combined-support activities, including aircraft, artillery streams, naval routes, landing-group routes and impact markers.
