@@ -738,6 +738,7 @@ function facilityWindowAt(facilityId,time){
  return (data?.facility_state_windows||[]).find(w=>w.facility_id===facilityId&&
   Number(time)>=w.start&&(Number(time)<w.end||(w.end===210&&Number(time)<=w.end)))||null;
 }
+window.__amosSourceMapLayerProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({layers:(data?.strategic_map_layers||[]).filter(l=>Number(time)>=l.start&&Number(time)<=l.end).map(l=>l.id),labels:(data?.strategic_terrain_labels||[]).filter(l=>Number(time)>=l.start&&Number(time)<=l.end).map(l=>l.id)});
 window.__amosFacilityStateWindowProbe=(facilityId,time)=>facilityWindowAt(String(facilityId),Number(time));
 function drawFacilityMilestones(tr,time){
  (data.facility_milestones||[]).forEach(event=>{
@@ -750,6 +751,21 @@ function drawFacilityMilestones(tr,time){
   if(layer.labels&&zoom>1.25&&age<.16)label(event.label,x+12/tr.scale,y-12/tr.scale,color,7.5/tr.scale);
  });
 }
+function drawSourceMapLayers(tr,time){
+ (data.strategic_map_layers||[]).forEach(layer=>{
+  if(time<layer.start||time>layer.end)return;
+  const path=new Path2D(layer.path);
+  ctx.save();ctx.globalAlpha=layer.opacity;ctx.fillStyle=layer.fill;ctx.strokeStyle=layer.stroke;
+  ctx.lineWidth=layer.stroke_width/tr.scale;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.fill(path);ctx.stroke(path);ctx.restore();
+ });
+ if(layer.labels&&zoom<=1.12){
+  (data.strategic_terrain_labels||[]).forEach(item=>{
+   if(time<item.start||time>item.end)return;
+   const [x,y]=point(item,tr);label(item.label,x,y,'#9aabb8',10/tr.scale,'center');
+  });
+ }
+}
 function drawFrame(){
  const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
  if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
@@ -759,6 +775,7 @@ function drawFrame(){
   if(terrainImage.complete&&terrainImage.naturalWidth)ctx.drawImage(terrainImage,0,0,tr.m.width,tr.m.height);
   else{ctx.fillStyle='#10202c';ctx.fillRect(0,0,tr.m.width,tr.m.height)}
  }
+ drawSourceMapLayers(tr,time);
  drawWeather(tr,time);
  if(layer.routes){
   // Layered route strokes retain the exact source geometry while improving contrast on ice and sea.
