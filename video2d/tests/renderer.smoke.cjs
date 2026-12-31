@@ -44,9 +44,9 @@ const os = require('os');
     throw new Error('15-minute production defaults, bounded-memory soundtrack streaming, or exact final runtime guard are missing');
   }
   const audioFunctionStart = renderSource.indexOf('function writeSoundtrackWav(');
-  const audioFunctionEnd = renderSource.indexOf('\\nconst mime =', audioFunctionStart);
+  const audioFunctionEnd = renderSource.indexOf('\nconst mime =', audioFunctionStart);
   if (audioFunctionStart < 0 || audioFunctionEnd < 0) throw new Error('Streamed soundtrack writer could not be isolated for its unit check');
-  const writeSoundtrackWav = new Function('fs', renderSource.slice(audioFunctionStart, audioFunctionEnd) + '\\nreturn writeSoundtrackWav;')(fs);
+  const writeSoundtrackWav = new Function('fs', renderSource.slice(audioFunctionStart, audioFunctionEnd) + '\nreturn writeSoundtrackWav;')(fs);
   const audioSmokePath = path.join(os.tmpdir(), 'amos-audio-smoke-' + process.pid + '.wav');
   try {
     writeSoundtrackWav({ campaign: { start_time: 1, end_time: 210 },
