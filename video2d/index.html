@@ -797,7 +797,7 @@ function drawFrame(){
   const facilityLabelBoxes=[];
   (data.facilities||[]).forEach(f=>{
    const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);
-   const exactWindow=(data.facility_state_windows||[]).find(w=>w.facility_id===f.id&&time>=w.start&&time<=w.end);
+   const exactWindow=(data.facility_state_windows||[]).find(w=>w.facility_id===f.id&&time>=w.start&&(time<w.end||(w.end===210&&time<=w.end)));
    const owner=exactWindow?.owner??st?.control?.owner,status=String(exactWindow?.status??st?.status??'');
    const ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'};
    const col=ownerColors[owner]||(status.includes('失守')||status.includes('损毁')?'#ef7777':status.includes('交战')?'#e9c56c':'#72c5ee');
