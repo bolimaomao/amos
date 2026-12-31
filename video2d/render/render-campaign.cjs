@@ -207,6 +207,9 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       support_activities: {}, combat_zones: {}, encirclement_lines: {}, combat_phases: {}, strategic_combat_timeline: {},
       unit_milestone_frames: 0, unit_milestones: {},
       facility_milestone_frames: 0, facility_milestones: {},
+      simulation_event_frames: 0,
+      simulation_event_expected: (campaignData.simulation_event_timeline || []).length,
+      simulation_event_unseen: [], simulation_events: {},
       source_map_layer_frames: 0, source_map_layers: {}, terrain_labels: {},
       facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
@@ -224,6 +227,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         combatSupport: window.__amosCombatSupportProbe(window.__amosCurrentTime()),
         unitMilestones: window.__amosUnitMilestoneProbe(window.__amosCurrentTime()),
         facilityMilestones: window.__amosFacilityMilestoneProbe(window.__amosCurrentTime()),
+        simulationEvents: window.__amosSimulationEventProbe(window.__amosCurrentTime()),
         sourceMapLayers: window.__amosSourceMapLayerProbe(window.__amosCurrentTime())
       }));
       const activeScene = frameState.activeScene;
@@ -312,6 +316,10 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       const activeFacilityMilestones = activeScene ? [] : (frameState.facilityMilestones?.active || []);
       if (activeFacilityMilestones.length) frameAudit.facility_milestone_frames++;
       activeFacilityMilestones.forEach(m => { frameAudit.facility_milestones[m.id] = (frameAudit.facility_milestones[m.id] || 0) + 1; });
+      const visibleSimulationEvents = (frameState.simulationEvents?.active || []).filter(e =>
+        !activeScene || (e.kind === 'facility_state_transition' && activeScene.facilityId === e.actor_id));
+      if (visibleSimulationEvents.length) frameAudit.simulation_event_frames++;
+      visibleSimulationEvents.forEach(e => { frameAudit.simulation_events[e.id] = (frameAudit.simulation_events[e.id] || 0) + 1; });
       const sourceMapLayers = frameState.sourceMapLayers || { layers: [], labels: [] };
       if (!activeScene && sourceMapLayers.layers.length) frameAudit.source_map_layer_frames++;
       sourceMapLayers.layers.forEach(id => { frameAudit.source_map_layers[id] = (frameAudit.source_map_layers[id] || 0) + 1; });
@@ -364,6 +372,13 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     frameAudit.strategic_combat_timeline_covered = frameAudit.strategic_combat_timeline_expected - frameAudit.strategic_combat_timeline_unseen.length;
     frameAudit.strategic_combat_timeline_coverage_ratio = frameAudit.strategic_combat_timeline_expected
       ? Number((frameAudit.strategic_combat_timeline_covered / frameAudit.strategic_combat_timeline_expected).toFixed(4)) : 1;
+    frameAudit.simulation_event_unseen = (campaignData.simulation_event_timeline || [])
+      .filter(event => !frameAudit.simulation_events[event.id])
+      .map(event => ({ id:event.id, kind:event.kind, time:event.time, actor_id:event.actor_id,
+        event_type:event.event_type, authority:event.authority, source_ref:event.source_ref }));
+    frameAudit.simulation_event_covered = frameAudit.simulation_event_expected - frameAudit.simulation_event_unseen.length;
+    frameAudit.simulation_event_coverage_ratio = frameAudit.simulation_event_expected
+      ? Number((frameAudit.simulation_event_covered / frameAudit.simulation_event_expected).toFixed(4)) : 1;
     frameAudit.local_scene_facility_count = Object.keys(frameAudit.facilities).length;
     const frameAuditPath = outputPath + '.frame-audit.json';
     fs.writeFileSync(frameAuditPath, JSON.stringify(frameAudit, null, 2));
