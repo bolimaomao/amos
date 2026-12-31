@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 
 const campaignPath = path.resolve(process.argv[2] || '');
 const outputPath = path.resolve(process.argv[3] || 'amos-documentary.mp4');
-const duration = Math.max(5, Number(process.argv[4] || 660));
+const duration = Math.max(5, Number(process.argv[4] || 900));
 if (!process.argv[2] || !fs.existsSync(campaignPath)) {
   console.error('Usage: node video2d/render/render-campaign.cjs campaign.json output.mp4 [duration-seconds]');
   process.exit(2);
@@ -20,77 +20,102 @@ const root = path.resolve(__dirname, '../..');
 const tempFrames = outputPath.replace(/\.mp4$/i, '') + '.source.mjpeg';
 const tempWav = outputPath.replace(/\.mp4$/i, '') + '.soundtrack.wav';
 function writeSoundtrackWav(campaign, seconds, filePath, presentationSchedule = null) {
-  const sampleRate = 48000, channels = 2, frames = Math.ceil(seconds * sampleRate);
-  const pcmBytes = frames * channels * 2, wav = Buffer.alloc(44 + pcmBytes);
-  wav.write('RIFF', 0); wav.writeUInt32LE(36 + pcmBytes, 4); wav.write('WAVE', 8);
-  wav.write('fmt ', 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(channels, 22); wav.writeUInt32LE(sampleRate, 24);
-  wav.writeUInt32LE(sampleRate * channels * 2, 28); wav.writeUInt16LE(channels * 2, 32);
-  wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(pcmBytes, 40);
-  const left = new Float32Array(frames), right = new Float32Array(frames);
-  let windState = 0, seed = 0x6d2b79f5;
-  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 * 2 - 1; };
-  const alpha = 1 - Math.exp(-2 * Math.PI * 260 / sampleRate);
-  for (let i = 0; i < frames; i++) {
-    const t = i / sampleRate, white = random();
-    windState += alpha * (white - windState);
-    const gust = .72 + .18 * Math.sin(2 * Math.PI * .055 * t) + .1 * Math.sin(2 * Math.PI * .021 * t + 1.7);
-    const wind = windState * .12 * gust;
-    left[i] = wind;
-    right[i] = wind * .94 + random() * .002;
-  }
+  // Stream PCM in one-second chunks. A 15-minute stereo 48 kHz WAV is ~173 MB;
+  // never allocate the entire soundtrack or its Float32 working buffers at once.
+  const sampleRate = 48000, channels = 2, chunkFrames = sampleRate;
+  const totalFrames = Math.ceil(seconds * sampleRate);
+  const pcmBytes = totalFrames * channels * 2;
+  if (pcmBytes + 36 > 0xffffffff) throw new Error('Soundtrack exceeds the WAV RIFF size limit.');
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0); header.writeUInt32LE(36 + pcmBytes, 4); header.write('WAVE', 8);
+  header.write('fmt ', 12); header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(channels, 22); header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * channels * 2, 28); header.writeUInt16LE(channels * 2, 32);
+  header.writeUInt16LE(16, 34); header.write('data', 36); header.writeUInt32LE(pcmBytes, 40);
+
   const start = Number(campaign.campaign.start_time || 1), end = Number(campaign.campaign.end_time || 210);
   const audioCues = Array.isArray(campaign.audio_cues) && campaign.audio_cues.length
     ? campaign.audio_cues
     : (campaign.visual_cues || []).map((cue, index) => ({ id: cue.id, time: cue.start, cue: 'impact', authority: cue.authority, index }));
-  audioCues.forEach((cue, cueIndex) => {
+  const cues = audioCues.map((cue, cueIndex) => {
     const cueTime = Number(cue.time ?? cue.start);
     const activeStoryDuration = Math.max(.001, Number(presentationSchedule?.activeStoryDuration) || seconds);
     const extraBeforeCue = (presentationSchedule?.groups || []).filter(group => Number(group.time) < cueTime)
       .reduce((sum, group) => sum + Number(group.duration || 0), 0);
     const cueStart = Math.max(0, (cueTime - start) / Math.max(1, end - start) * activeStoryDuration + extraBeforeCue);
-    const offset = Math.floor(cueStart * sampleRate);
     const type = cue.cue || 'impact';
-    const duration = type === 'air' ? 2.1 : type === 'naval' ? 2.6 : type === 'artillery' ? 2.4 : 1.45;
-    const count = Math.min(Math.floor(duration * sampleRate), frames - offset);
-    if (count <= 0) return;
-    let low = 0, high = 0;
-    const lowAlpha = 1 - Math.exp(-2 * Math.PI * (type === 'naval' ? 190 : 115) / sampleRate);
-    const highAlpha = 1 - Math.exp(-2 * Math.PI * (type === 'air' ? 2400 : 1250) / sampleRate);
-    const pan = (cueIndex % 5 - 2) * .11;
-    for (let j = 0; j < count; j++) {
-      const t = j / sampleRate;
-      const noise = random();
-      low += lowAlpha * (noise - low);
-      high += highAlpha * (noise - high);
-      let sound = 0;
-      if (type === 'air') {
-        const swell = Math.sin(Math.PI * Math.min(1, t / duration));
-        sound = .075 * high * swell + .018 * Math.sin(2 * Math.PI * (520 + 210 * t) * t) * Math.exp(-t * 1.4);
-      } else if (type === 'artillery') {
-        const env = Math.exp(-t * 1.8);
-        const thump = .22 * Math.sin(2 * Math.PI * (54 * t - 3.2 * t * t)) * env;
-        const crack = .09 * high * Math.exp(-t * 5.5);
-        const tail = .055 * Math.sin(2 * Math.PI * 39 * Math.max(0, t - .42)) * Math.exp(-Math.max(0, t - .42) * 1.7);
-        sound = thump + crack + tail;
-      } else if (type === 'naval') {
-        const env = Math.exp(-t * 1.35);
-        sound = .17 * Math.sin(2 * Math.PI * 43 * t) * env + .065 * Math.sin(2 * Math.PI * 137 * t) * Math.exp(-t * 2.2) + .035 * low * env;
-      } else {
-        const env = Math.exp(-t * 3.1);
-        const phase = 2 * Math.PI * (78 * t - 17 * t * t);
-        sound = .19 * Math.sin(phase) * Math.exp(-t * 2.6) + .12 * high * env;
+    return {
+      offset: Math.floor(cueStart * sampleRate),
+      duration: type === 'air' ? 2.1 : type === 'naval' ? 2.6 : type === 'artillery' ? 2.4 : 1.45,
+      type, cueIndex,
+      low: 0, high: 0,
+      lowAlpha: 1 - Math.exp(-2 * Math.PI * (type === 'naval' ? 190 : 115) / sampleRate),
+      highAlpha: 1 - Math.exp(-2 * Math.PI * (type === 'air' ? 2400 : 1250) / sampleRate),
+      pan: (cueIndex % 5 - 2) * .11
+    };
+  }).filter(cue => cue.offset < totalFrames);
+
+  let windState = 0, seed = 0x6d2b79f5;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 * 2 - 1; };
+  const alpha = 1 - Math.exp(-2 * Math.PI * 260 / sampleRate);
+  const fd = fs.openSync(filePath, 'w');
+  try {
+    fs.writeSync(fd, header);
+    for (let base = 0; base < totalFrames; base += chunkFrames) {
+      const count = Math.min(chunkFrames, totalFrames - base);
+      const left = new Float32Array(count), right = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const absolute = base + i, t = absolute / sampleRate, white = random();
+        windState += alpha * (white - windState);
+        const gust = .72 + .18 * Math.sin(2 * Math.PI * .055 * t) + .1 * Math.sin(2 * Math.PI * .021 * t + 1.7);
+        const wind = windState * .12 * gust;
+        left[i] = wind; right[i] = wind * .94 + random() * .002;
       }
-      const at = offset + j;
-      left[at] += sound * (1 - pan);
-      right[at] += sound * (1 + pan);
+      const chunkEnd = base + count;
+      for (const cue of cues) {
+        const cueEnd = cue.offset + Math.floor(cue.duration * sampleRate);
+        const overlapStart = Math.max(base, cue.offset), overlapEnd = Math.min(chunkEnd, cueEnd);
+        if (overlapStart >= overlapEnd) continue;
+        for (let absolute = overlapStart; absolute < overlapEnd; absolute++) {
+          const i = absolute - base, t = (absolute - cue.offset) / sampleRate;
+          // Deterministic per-sample noise avoids retaining long noise buffers between chunks.
+          let hash = (Math.imul(absolute + 1, 0x45d9f3b) ^ Math.imul(cue.cueIndex + 17, 0x27d4eb2d)) >>> 0;
+          hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0;
+          const noise = ((hash ^ (hash >>> 16)) >>> 0) / 2147483648 - 1;
+          cue.low += cue.lowAlpha * (noise - cue.low);
+          cue.high += cue.highAlpha * (noise - cue.high);
+          let sound = 0;
+          if (cue.type === 'air') {
+            const swell = Math.sin(Math.PI * Math.min(1, t / cue.duration));
+            sound = .075 * cue.high * swell + .018 * Math.sin(2 * Math.PI * (520 + 210 * t) * t) * Math.exp(-t * 1.4);
+          } else if (cue.type === 'artillery') {
+            const env = Math.exp(-t * 1.8);
+            const thump = .22 * Math.sin(2 * Math.PI * (54 * t - 3.2 * t * t)) * env;
+            const crack = .09 * cue.high * Math.exp(-t * 5.5);
+            const tail = .055 * Math.sin(2 * Math.PI * 39 * Math.max(0, t - .42)) * Math.exp(-Math.max(0, t - .42) * 1.7);
+            sound = thump + crack + tail;
+          } else if (cue.type === 'naval') {
+            const env = Math.exp(-t * 1.35);
+            sound = .17 * Math.sin(2 * Math.PI * 43 * t) * env + .065 * Math.sin(2 * Math.PI * 137 * t) * Math.exp(-t * 2.2) + .035 * cue.low * env;
+          } else {
+            const env = Math.exp(-t * 3.1);
+            const phase = 2 * Math.PI * (78 * t - 17 * t * t);
+            sound = .19 * Math.sin(phase) * Math.exp(-t * 2.6) + .12 * cue.high * env;
+          }
+          left[i] += sound * (1 - cue.pan);
+          right[i] += sound * (1 + cue.pan);
+        }
+      }
+      const pcm = Buffer.allocUnsafe(count * 4);
+      for (let i = 0, p = 0; i < count; i++, p += 4) {
+        const l = Math.max(-1, Math.min(1, left[i])), r = Math.max(-1, Math.min(1, right[i]));
+        pcm.writeInt16LE(Math.round(l * 32767), p); pcm.writeInt16LE(Math.round(r * 32767), p + 2);
+      }
+      fs.writeSync(fd, pcm);
     }
-  });
-  for (let i = 0, p = 44; i < frames; i++, p += 4) {
-    const l = Math.max(-1, Math.min(1, left[i])), r = Math.max(-1, Math.min(1, right[i]));
-    wav.writeInt16LE(Math.round(l * 32767), p); wav.writeInt16LE(Math.round(r * 32767), p + 2);
+  } finally {
+    fs.closeSync(fd);
   }
-  fs.writeFileSync(filePath, wav);
 }
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
 let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[];
