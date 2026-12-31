@@ -232,6 +232,8 @@ Unit keyframes now preserve hidden/landing flags, movement phase, formation ID a
 
 Unit milestones are tagged `amos_simulation_state`. They do not claim shot-by-shot weapon hit telemetry.
 
+The authoritative unit milestones (`amos_simulation_state`) and facility control milestones (`amos_facility_state`) are also compiled into `simulation_event_timeline[]`. Each entry retains its actor, event type, map coordinate, source reference and display window. This timeline deliberately excludes presentation-only bombardment/support cues. The renderer audits per-event frame visibility and emits expected/covered/unseen counts plus a coverage ratio; facility cutaways count only when the event belongs to the facility being shown.
+
 ### Phase 5: exact facility state and control timelines
 
 All 18 source facility plans now export contact, assault (when applicable), finish and campaign-end milestones, plus piecewise-constant status/control windows across the full campaign. Milestones preserve before/after owner and exact status text. The renderer uses these windows for facility marker status/ownership and records active milestone IDs in the frame audit.
