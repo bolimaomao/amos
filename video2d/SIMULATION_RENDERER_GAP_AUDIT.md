@@ -124,6 +124,14 @@ The largest missing content clusters are:
 
 The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
+## Phase 3 implementation update — 2026-12-31
+
+- The exporter now carries 36 source-page combined-support activities, including aircraft, artillery streams, naval routes, landing-group routes and impact markers.
+- Cyclic activity period/phase offsets are preserved for repeated source-page artillery and naval-impact animations.
+- Seven combat zones, six staged Wolf Fang encirclement lines and five combat-phase labels are exported and rendered.
+- Frame-audit records active support activities, combat zones, encirclement segments and phase labels.
+- All records are tagged `amos_source_presentation`; they do not create authoritative weapon launches, hits, damage or casualties.
+
 ## Phase 2C implementation update — 2026-12-31
 
 - All source defensive sites are now exported with kind, tier, region, coordinates and sampled control owner.
