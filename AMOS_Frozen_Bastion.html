@@ -4403,7 +4403,7 @@ function exportAMOSDocumentaryData(){
   throw new Error("战略设施精确状态与控制权时间线导出校验失败");
  if(result.strategic_map_layers.length!==5||result.strategic_map_layers.some(l=>
   !l.path||!l.source_ref||!(l.end>l.start)||l.authority!=="amos_source_presentation")||
-  result.strategic_terrain_labels.length!==8)
+  result.strategic_terrain_labels.length!==12)
   throw new Error("战略地图原始领土图层导出校验失败");
  if(result.combat_zones.length<7||result.encirclement_lines.length<6||result.combat_phase_labels.length<5)
   throw new Error("战略交战区域/合围时间线导出校验失败");
