@@ -4342,6 +4342,13 @@ function exportAMOSDocumentaryData(){
   id:"audio-cue-"+String(i+1).padStart(2,"0"),time:Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
   cue,authority:"amos_presentation_only",source_ref:"AMOS.updateBattleAudio["+legacyTime+","+cue+"]"
  }));
+ const audioProfilesOut=[
+  {cue:"air",start_frequency:240,end_frequency:95,duration:.28,peak_gain:.018,waveform:"triangle",filter_frequency:850,noise:false},
+  {cue:"naval",start_frequency:150,end_frequency:65,duration:.34,peak_gain:.025,waveform:"sawtooth",filter_frequency:420,noise:true},
+  {cue:"impact",start_frequency:105,end_frequency:42,duration:.42,peak_gain:.055,waveform:"sine",filter_frequency:420,noise:true},
+  {cue:"artillery",start_frequency:78,end_frequency:31,duration:.62,peak_gain:.07,waveform:"sawtooth",filter_frequency:420,noise:true}
+ ].map(p=>({...p,authority:"amos_presentation_only",source_ref:"AMOS.playBattleCue:"+p.cue}));
+
  const visualCuesOut=[
   {id:"visual-impact-radar",kind:"impact",start:Number(campaignDayFromLegacy(16).toFixed(3)),end:Number(campaignDayFromLegacy(18).toFixed(3)),x:505,y:92,label:"雷达压制演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(505,92)"},
   {id:"visual-impact-airfield",kind:"impact",start:Number(campaignDayFromLegacy(22).toFixed(3)),end:Number(campaignDayFromLegacy(25).toFixed(3)),x:315,y:465,label:"机场空袭演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(315,465)"},
@@ -4356,7 +4363,7 @@ function exportAMOSDocumentaryData(){
    time_unit:"day",start_time:1,end_time:210,
    map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
     background_asset:null}},
-  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,visual_cues:visualCuesOut,
+  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,audio_profiles:audioProfilesOut,visual_cues:visualCuesOut,
   operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
   support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
   unit_milestones:unitMilestonesOut,facility_milestones:facilityMilestonesOut,facility_state_windows:facilityStateWindowsOut,
@@ -4405,6 +4412,9 @@ function exportAMOSDocumentaryData(){
   !l.path||!l.source_ref||!(l.end>l.start)||l.authority!=="amos_source_presentation")||
   result.strategic_terrain_labels.length!==12)
   throw new Error("战略地图原始领土图层导出校验失败");
+ if(result.audio_cues.length!==16||result.audio_profiles.length!==4||
+  result.audio_profiles.some(p=>!(p.duration>0)||!(p.peak_gain>0)||!p.source_ref))
+  throw new Error("原始战场音效参数导出校验失败");
  if(result.combat_zones.length<7||result.encirclement_lines.length<6||result.combat_phase_labels.length<5)
   throw new Error("战略交战区域/合围时间线导出校验失败");
  return result;
