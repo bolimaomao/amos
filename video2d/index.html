@@ -1766,7 +1766,7 @@ window.__amosSetLocalTacticalModel = model => {
 window.__amosClearLocalTacticalModel=()=>{localTacticalModel=null;draw();};
 window.__amosGetActiveFacilityScene=()=>{
  const time=Number(renderTimeOverride??data?.timeline?.[position]?.time??data?.campaign?.start_time??1),cut=facilityCutawayAt(time);
- return cut?{scene:cut.scene,phase:cut.phase,time:Number(cut.time??time),breach:!!cut.breach,facilityId:cut.facility?.id||null,
+ return cut?{scene:cut.scene,phase:cut.phase,sequenceStage:cut.sequenceStage||null,time:Number(cut.time??time),breach:!!cut.breach,facilityId:cut.facility?.id||null,
   sourceAuthority:cut.sourceAuthority||cut.event?.authority||null,sourceRef:cut.sourceRef||cut.event?.source_ref||null}:null;
 };
 window.__amosLoadCampaign=load;
