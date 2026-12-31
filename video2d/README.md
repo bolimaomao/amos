@@ -279,3 +279,10 @@ Use the matching `.campaign.json` saved next to your completed MP4 (adjust the e
 ### Chapter-to-authoritative-event coverage index
 
 The source export now includes `chapter_event_links[]`, `chapter_event_coverage[]` and `chapter_event_unassigned_ids[]`. Each authoritative unit/facility state event is associated with the nearest source chapter timestamp only when the gap is at most seven campaign days. The mapping method is explicitly `nearest_chapter_by_source_time`; it is a temporal indexing aid, **not** a claim that the chapter semantically explains the event or that narration has been written. Per-chapter rows retain event IDs and separate unit/facility authority counts. Events outside the seven-day threshold remain explicitly unassigned rather than being forced into a chapter. The Playwright workflow validates one-to-one accounting, source refs, authority preservation, time deltas and per-chapter count consistency.
+
+
+### Authoritative event-driven camera director
+
+The documentary shot planner now builds event inserts from `simulation_event_timeline[]`, rather than reconstructing a second candidate list from presentation-oriented battle/world event arrays. Each selected insert retains its event ID, authority, source reference, actor focus coordinates and (when available) the Phase 1 temporal chapter link. Chapter links provide editorial context only; they do not assert semantic causality. Chapter camera hints remain framing-only and the documentary visual treatment remains independent.
+
+The camera-plan audit reports the complete authoritative event population, selected event IDs, events not selected by the curated spacing policy, per-chapter linked-event/selected-shot counts, and source consistency checks. During rendering, the frame audit records the active camera shot on every frame and reports whether every selected event insert actually appeared in at least one captured frame. This distinguishes events deliberately omitted by editorial spacing from selected shots that the renderer failed to show.
