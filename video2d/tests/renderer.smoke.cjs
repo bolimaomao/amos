@@ -80,6 +80,9 @@ const os = require('os');
       !renderSource.includes('strategic_combat_timeline: {}') ||
       !renderSource.includes('combatSupport.timeline.forEach') ||
       !renderSource.includes('strategic_combat_timeline_frames') ||
+      !renderSource.includes('strategic_combat_timeline_expected') ||
+      !renderSource.includes('strategic_combat_timeline_unseen') ||
+      !renderSource.includes('strategic_combat_timeline_coverage_ratio') ||
       !renderSource.includes('unitMilestones: window.__amosUnitMilestoneProbe') ||
       !renderSource.includes('active_unit_milestones:') ||
       !renderSource.includes('facilityMilestones: window.__amosFacilityMilestoneProbe') ||
