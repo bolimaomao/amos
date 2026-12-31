@@ -233,6 +233,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         scene: activeScene?.scene || null, facility_id: activeScene?.facilityId || null,
         phase: activeScene?.phase || 'strategic',
         source_time: Number(activeScene?.time ?? frameState.campaignTime),
+        source_authority: activeScene?.sourceAuthority || null, source_ref: activeScene?.sourceRef || null,
         original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
       });
       frameAudit.frames_captured = frame + 1;
