@@ -213,13 +213,15 @@ const os = require('os');
         clear: typeof window.__amosClearLocalTacticalSvg === 'function',
         active: typeof window.__amosGetActiveFacilityScene === 'function'
       }));
-      const assetProbe = await page.evaluate(() => ({
+      const assetProbeTarget = campaign.operational_assets.find(a => a.id === 'amos-interceptor');
+      const assetProbe = await page.evaluate(time => ({
         available: typeof window.__amosOperationalAssetProbe === 'function',
         activeAtCampaignStart: window.__amosOperationalAssetProbe(1e9).length,
-        probeCount: window.__amosOperationalAssetProbe().length
-      }));
-      if (!assetProbe.available || assetProbe.activeAtCampaignStart !== 0)
-        failures.push(vp.name + ' operational asset probe is missing or returns assets outside their source time windows');
+        activeAtSourceTime: window.__amosOperationalAssetProbe(time).map(a => a.id)
+      }), assetProbeTarget ? assetProbeTarget.start + .1 : 1e9);
+      if (!assetProbe.available || assetProbe.activeAtCampaignStart !== 0 ||
+          !assetProbeTarget || !assetProbe.activeAtSourceTime.includes('amos-interceptor'))
+        failures.push(vp.name + ' operational asset probe is missing or does not respect source-backed activity windows');
       if (!localSceneBridge.set || !localSceneBridge.clear || !localSceneBridge.active)
         failures.push(vp.name + ' original AMOS local tactical scene bridge is not connected: ' + JSON.stringify(localSceneBridge));
       const localSceneAccepted = await page.evaluate(svg =>
