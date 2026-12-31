@@ -124,6 +124,14 @@ The largest missing content clusters are:
 
 The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
+## Phase 7 implementation update — 2026-12-31
+
+- All 16 original source battle-audio cue timestamps are exported.
+- Four source `playBattleCue` profiles are exported with frequency sweep, duration, gain, waveform, filter and noise settings.
+- WAV synthesis now follows these source profiles and replaces nondeterministic `Math.random()` noise with reproducible per-sample noise.
+- The generated wind/ambience bed remains a separate documentary sound layer; no recorded music or field-audio assets are claimed.
+- Playwright smoke checks cue/profile coverage and profile-driven synthesis wiring.
+
 ## Phase 6 implementation update — 2026-12-31
 
 - Five exact original `drawBase` SVG paths are now exported with their source styles and activation windows.
