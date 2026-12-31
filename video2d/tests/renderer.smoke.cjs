@@ -295,6 +295,43 @@ const os = require('os');
           !['amos_simulation_state','amos_facility_state'].includes(e.authority) ||
           (i > 0 && e.time < simulationEvents[i-1].time)))
       failures.push('unified simulation event chronology is incomplete, unordered or mixes invalid source authority');
+    const chapterLinks = campaign.chapter_event_links || [];
+    const chapterCoverage = campaign.chapter_event_coverage || [];
+    const unassignedChapterEvents = campaign.chapter_event_unassigned_ids || [];
+    const chapterIds = new Set((campaign.chapters || []).map(chapter => chapter.id));
+    const chapterEventIds = new Set(chapterLinks.map(link => link.event_id));
+    const simulationEventById = new Map(simulationEvents.map(event => [event.id, event]));
+    const chapterCoverageById = new Map(chapterCoverage.map(row => [row.chapter_id, row]));
+    const linkedCoverageIds = chapterCoverage.flatMap(row => row.event_ids || []);
+    const badChapterLink = chapterLinks.find(link => {
+      const event = simulationEventById.get(link.event_id);
+      const chapter = (campaign.chapters || []).find(item => item.id === link.chapter_id);
+      return !event || !chapter || link.mapping_method !== 'nearest_chapter_by_source_time' ||
+        link.authority !== event.authority || link.source_ref !== event.source_ref ||
+        !Number.isFinite(link.time_delta_days) || link.time_delta_days < 0 || link.time_delta_days > 7 ||
+        Math.abs(link.time_delta_days - Math.abs(event.time - chapter.time)) > .001;
+    });
+    const invalidCoverage = chapterCoverage.length !== (campaign.chapters || []).length ||
+      chapterCoverage.some(row => !chapterIds.has(row.chapter_id) ||
+        row.event_count !== row.event_ids.length ||
+        row.unit_event_count + row.facility_event_count !== row.event_count ||
+        row.unit_event_count !== row.event_ids.filter(id => simulationEventById.get(id)?.authority === 'amos_simulation_state').length ||
+        row.facility_event_count !== row.event_ids.filter(id => simulationEventById.get(id)?.authority === 'amos_facility_state').length);
+    const unassignedTooClose = unassignedChapterEvents.some(id => {
+      const event = simulationEventById.get(id);
+      return !event || (campaign.chapters || []).some(chapter => Math.abs(event.time - chapter.time) <= 7);
+    });
+    if (chapterCoverage.length !== (campaign.chapters || []).length ||
+        new Set(chapterCoverage.map(row => row.chapter_id)).size !== chapterCoverage.length ||
+        chapterEventIds.size !== chapterLinks.length ||
+        chapterLinks.length + unassignedChapterEvents.length !== simulationEvents.length ||
+        chapterLinks.some(link => !simulationEventById.has(link.event_id)) ||
+        new Set(unassignedChapterEvents).size !== unassignedChapterEvents.length ||
+        linkedCoverageIds.length !== chapterLinks.length ||
+        new Set(linkedCoverageIds).size !== linkedCoverageIds.length ||
+        linkedCoverageIds.some(id => !chapterEventIds.has(id)) ||
+        badChapterLink || invalidCoverage || unassignedTooClose)
+      failures.push('chapter-to-authoritative-event coverage index is incomplete, duplicated, misattributed or not purely time-derived');
     if (!Array.isArray(campaign.strategic_map_layers) || campaign.strategic_map_layers.length !== 5 ||
         campaign.strategic_map_layers.some(l => !l.path || !l.source_ref || !(l.end > l.start)) ||
         !Array.isArray(campaign.strategic_terrain_labels) || campaign.strategic_terrain_labels.length !== 12 ||
