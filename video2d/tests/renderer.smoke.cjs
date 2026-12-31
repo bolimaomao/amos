@@ -35,6 +35,21 @@ const http = require('http');
       !renderSource.includes('__amosGetPresentationSchedule') ||
       !renderSource.includes('presentationDuration * 30'))
     throw new Error('Final documentary renderer is not connected to synchronized event-sequence presentation timing');
+  if (!renderSource.includes('process.argv[4] || 900') ||
+      !renderSource.includes('chunkFrames = sampleRate') ||
+      !renderSource.includes("fs.openSync(filePath, 'w')") ||
+      renderSource.includes('Buffer.alloc(44 + pcmBytes)') ||
+      !renderSource.includes('Facility event inserts do not fit the requested final runtime')) {
+    throw new Error('15-minute production defaults, bounded-memory soundtrack streaming, or exact final runtime guard are missing');
+  }
+  const productionSource = fs.readFileSync(path.resolve('video2d/render/produce-documentary.cjs'), 'utf8');
+  const windowsLauncher = fs.readFileSync(path.resolve('video2d/produce-documentary-windows.bat'), 'utf8');
+  const storyOutline = fs.readFileSync(path.resolve('video2d/story-outline.md'), 'utf8');
+  if (!productionSource.includes('process.argv[3] || 900') ||
+      !windowsLauncher.includes('DURATION=900') ||
+      !storyOutline.includes('Target runtime: 900 seconds (15 minutes)')) {
+    throw new Error('The one-command Windows production entry or editorial outline does not use the 15-minute target');
+  }
   if (!workbenchHtml.includes('<script src="documentary-effects.js"></script>') ||
       !effectsSource.includes('AMOSDocumentaryEffects') ||
       !effectsSource.includes('decorativeParticles: 26'))
