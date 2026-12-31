@@ -36,7 +36,7 @@ jobs:
           node --check video2d/render/produce-documentary.cjs
           node --check video2d/render/render-campaign.cjs
       - name: Render complete 4K campaign documentary
-        run: node video2d/render/produce-documentary.cjs /tmp/AMOS_Frozen_Bastion_4K.mp4 660
+        run: node video2d/render/produce-documentary.cjs /tmp/AMOS_Frozen_Bastion_4K.mp4 900
       - name: Upload complete documentary and source campaign
         uses: actions/upload-artifact@v4
         with:
