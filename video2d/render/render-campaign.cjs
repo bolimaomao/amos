@@ -2,6 +2,7 @@
 'use strict';
 
 // Usage: node video2d/render/render-campaign.cjs campaign.json output.mp4 [duration-seconds]
+// Optional: AMOS_RENDER_FACILITY_SAMPLE=ammo schedules only that facility's source-backed interval.
 // Requires: npm install playwright, and FFmpeg available on PATH.
 const fs = require('fs');
 const path = require('path');
