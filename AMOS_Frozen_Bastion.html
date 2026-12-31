@@ -4492,7 +4492,7 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
   // Export the active source scene's geometry as data. The documentary renderer rebuilds
   // it with its own Canvas language; it never embeds or rasterizes the source SVG artwork.
   const sourceRoot = mapSvg.querySelector('[data-layer-group="' + next + '"]') ||
-   [...mapSvg.querySelectorAll('[data-layer-group]')].slice(-1)[0] || mapSvg;
+   mapSvg.querySelector('[data-layer-group="facility-tactical"]') || mapSvg;
   const primitiveNodes = [...sourceRoot.querySelectorAll('path,rect,polyline,line,circle,ellipse,text')]
    .filter(node => !node.closest('[data-doc-route="1"],[data-doc-fire-event="1"]'))
    .filter(node => {
