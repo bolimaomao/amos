@@ -218,6 +218,12 @@ These records are sampled from the original AMOS `defenseSiteControl`, `regionOw
 
 **Current acceptance policy:** run the automated GitHub Actions checks after each implementation batch. Do not perform intermediate PC renders or short MP4 reviews unless specifically requested; consolidate visual review into the final integrated release after all systems are implemented.
 
+### Phase 3: combined fire support and strategic combat chronology
+
+The exporter now includes 36 source-page support activities (aircraft routes, repeated artillery streams, naval routes, landing-group routes and impact markers), seven combat zones, six staged Wolf Fang encirclement segments and five phase labels. The renderer animates the source paths and timing; frame-audit records active support and combat chronology IDs.
+
+Repeated source animations retain their period/phase offsets. All these records are tagged `amos_source_presentation`; they are not authoritative weapon launches, hit confirmations, damage or casualty telemetry.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
