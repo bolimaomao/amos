@@ -675,12 +675,14 @@ window.__amosFacilityPlanContractProbe=()=>{
  const groups=buildEventSequencePlan(synthetic),group=groups[0];
  if(!group)return {groups:0};
  const state={group,index:0,elapsed:0},start=eventSequenceStage(state).sourceTime;
- state.elapsed=(eventSequenceTotal({events:group.events})-.85)/2;
+ state.elapsed=1.05;
+ const assault=eventSequenceStage(state).sourceTime;
+ state.elapsed=1.05+(eventSequenceTotal({events:group.events})-.85-1.05)/2;
  const middle=eventSequenceStage(state).sourceTime;
  state.elapsed=eventSequenceTotal({events:group.events});
  const end=eventSequenceStage(state).sourceTime;
  return {groups:groups.length,count:group.events.length,source:group.events[0].source,
-  start,middle,end,breach:facilityBreachEvidence(group.events[0].event),sourceRef:group.events[0].event.source_ref};
+  start,assault,middle,end,breach:facilityBreachEvidence(group.events[0].event),sourceRef:group.events[0].event.source_ref};
 };
 window.__amosEventSequenceContractProbe=()=>{
  const synthetic={facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100},{id:'airbase',name:'北部机场',x:300,y:200}],
@@ -744,7 +746,7 @@ function buildEventSequencePlan(campaign){
   const p=f.campaign;
   if(!p||![p.contact,p.assault,p.finish].every(v=>Number.isFinite(Number(v))))return null;
   const contact=Number(p.contact),assault=Number(p.assault),finish=Number(p.finish);
-  if(assault<=0||finish<=contact||contact<campaignStart||contact>=campaignEnd||finish>campaignEnd)return null;
+  if(assault<=0||assault<contact||assault>finish||finish<=contact||contact<campaignStart||contact>=campaignEnd||finish>campaignEnd)return null;
   const event={id:'facility-campaign-'+String(f.id),type:'facility_campaign_window',time:contact,
    facility_id:f.id,facility_name:f.name,status:String(p.approach||''),label:String(p.attacker||''),
    authority:'amos_facility_campaign_plan',source_ref:String(f.source_ref||('AMOS.facilities.'+f.id))+'.campaign'};
@@ -794,12 +796,19 @@ function eventSequenceStage(state){
  const item=state.group.events[state.index];if(!item)return {stage:'done',item:null};
  const interior=facilityBreachEvidence(item.event);
  const durations={approach:1.05,exterior:2.25,interior:interior?2.65:0,status:1.55,exit:.85};
- const total=durations.approach+durations.exterior+durations.interior+durations.status+durations.exit;
- const sourceDuration=Math.max(.001,total-durations.exit);
  const sourceStart=Number(item.sourceStart??item.time??state.group.anchorTime);
+ const sourceAssault=Number(item.sourceAssault??sourceStart);
  const sourceEnd=Number(item.sourceEnd??sourceStart);
- const progress=sourceDuration>0?Math.max(0,Math.min(1,Number(state.elapsed||0)/sourceDuration)):0;
- const sourceTime=sourceStart+(sourceEnd-sourceStart)*progress;
+ const approachElapsed=Math.max(0,Number(state.elapsed||0));
+ const engagementDuration=Math.max(.001,durations.exterior+durations.interior+durations.status);
+ let sourceTime,progress;
+ if(approachElapsed<=durations.approach){
+  progress=durations.approach>0?Math.max(0,Math.min(1,approachElapsed/durations.approach)):1;
+  sourceTime=sourceStart+(sourceAssault-sourceStart)*progress;
+ }else{
+  progress=Math.max(0,Math.min(1,(approachElapsed-durations.approach)/engagementDuration));
+  sourceTime=sourceAssault+(sourceEnd-sourceAssault)*progress;
+ }
  let elapsed=state.elapsed;
  for(const stage of ['approach','exterior','interior','status','exit']){
   const duration=durations[stage];if(duration<=0)continue;
