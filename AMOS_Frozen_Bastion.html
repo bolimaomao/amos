@@ -3328,7 +3328,7 @@ function drawNewFacilityTactical(f){
   else label(g,600,590,"四条跑道 / 滑行道 / 机库 / 空管塔台",12,"#d2e1e7");
   [["机坪与停机区",875,165,190,125],["一号大型机库",260,520,180,90],["二号运输机库",470,520,180,90],["航空维修区",690,520,170,90],["航空燃料区",900,390,130,75]].forEach(b=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],fill:"#263b45",stroke:"#9eb3bc","stroke-width":2},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],10,"#d7e3e8");});
  }else{
-  (layouts[f.id]||[[f.name,400,320,300,150]]).forEach((b,i)=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],rx:3,fill:"#263b45",stroke:"#9eb3bc","stroke-width":2},g);svg("rect",{x:b[1]+8,y:b[2]+8,width:b[3]-16,height:b[4]-16,fill:"#1b2b34",stroke:"#526c78","stroke-width":1},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],11,"#d7e3e8");});
+  (layouts[f.id]||[[f.name,400,320,300,150]]).forEach((b,i)=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],rx:3,fill:"#263b45",stroke:"#9eb3bc","stroke-width":2,"data-doc-facility-structure":"1","data-doc-structure-name":b[0],"data-doc-structure-x":b[1],"data-doc-structure-y":b[2],"data-doc-structure-width":b[3],"data-doc-structure-height":b[4],"data-doc-structure-layer":"outer"},g);svg("rect",{x:b[1]+8,y:b[2]+8,width:b[3]-16,height:b[4]-16,fill:"#1b2b34",stroke:"#526c78","stroke-width":1,"data-doc-facility-structure":"1","data-doc-structure-name":b[0],"data-doc-structure-x":b[1]+8,"data-doc-structure-y":b[2]+8,"data-doc-structure-width":b[3]-16,"data-doc-structure-height":b[4]-16,"data-doc-structure-layer":"inner"},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],11,"#d7e3e8");});
  }
  ["M150 250 L300 250 L390 285 L470 285","M190 560 L350 560 L440 510 L520 510","M720 230 L700 285 L780 330 L920 330","M900 560 L790 540 L710 575 L610 575"].forEach(d=>{svg("path",{d,fill:"none",stroke:"#a4b5ad","stroke-width":8,opacity:.18},g);svg("path",{d,fill:"none",stroke:"#9aafa5","stroke-width":2,"stroke-dasharray":"6 4",opacity:.8},g);});
  [[180,300],[420,210],[700,210],[970,300],[1010,510],[800,620],[500,610],[250,520],[600,430],[900,420]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","防御支撑点-"+(i+1),1));
@@ -4487,6 +4487,7 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
   const unitNodes = [...mapSvg.querySelectorAll('[data-doc-tactical-unit="1"]')];
   const routeNodes = [...mapSvg.querySelectorAll('[data-doc-route="1"]')];
   const structureNodes = [...mapSvg.querySelectorAll('[data-counter-icon][data-counter-x][data-counter-y]')];
+  const facilityStructureNodes = [...mapSvg.querySelectorAll('[data-doc-facility-structure="1"]')];
   const parsePoints = value => String(value || "").trim().split(/\s+/).map(pair => pair.split(",").map(Number))
    .filter(pair => pair.length === 2 && pair.every(Number.isFinite)).map(pair => ({ x: pair[0], y: pair[1] }));
   const model = {
@@ -4523,6 +4524,15 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
      source_ref: "AMOS.local_tactical_scene." + sceneKey + ".fire_events[" + index + "]"
     };
    }).filter(effect => Number.isFinite(effect.x) && Number.isFinite(effect.y) && Number.isFinite(effect.source_legacy_time)),
+   facility_structures: facilityStructureNodes.map((node, index) => ({
+    id: sceneKey + "-facility-structure-" + (index + 1),
+    name: node.getAttribute("data-doc-structure-name") || "",
+    x: Number(node.getAttribute("data-doc-structure-x")), y: Number(node.getAttribute("data-doc-structure-y")),
+    width: Number(node.getAttribute("data-doc-structure-width")), height: Number(node.getAttribute("data-doc-structure-height")),
+    layer: node.getAttribute("data-doc-structure-layer") || "outer",
+    authority: "amos_source_presentation",
+    source_ref: "AMOS.local_tactical_scene." + sceneKey + ".facility_structures[" + index + "]"
+   })).filter(item => [item.x,item.y,item.width,item.height].every(Number.isFinite)),
    structures: structureNodes.map((node, index) => ({
     id: sceneKey + "-structure-" + (index + 1), kind: node.getAttribute("data-counter-icon") || "site",
     name: node.getAttribute("data-defense-site") || node.getAttribute("data-map-label") || "",
