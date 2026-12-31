@@ -4493,7 +4493,7 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
   // it with its own Canvas language; it never embeds or rasterizes the source SVG artwork.
   const sourceRoot = mapSvg.querySelector('[data-layer-group="' + next + '"]') ||
    [...mapSvg.querySelectorAll('[data-layer-group]')].slice(-1)[0] || mapSvg;
-  const primitiveNodes = [...sourceRoot.querySelectorAll('path,rect,polyline,line,circle,ellipse')]
+  const primitiveNodes = [...sourceRoot.querySelectorAll('path,rect,polyline,line,circle,ellipse,text')]
    .filter(node => !node.closest('[data-doc-route="1"],[data-doc-fire-event="1"]'))
    .filter(node => {
     const tag = node.tagName.toLowerCase(), fill = String(node.getAttribute('fill') || '');
@@ -4522,10 +4522,28 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
    if(kind==="line") ["x1","y1","x2","y2"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
    if(kind==="circle") ["cx","cy","r"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
    if(kind==="ellipse") ["cx","cy","rx","ry"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="text"){
+    item.text=String(node.textContent||"").trim();
+    ["x","y"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+    const size=primitiveNumber(node,"font-size");if(size!==null)item.font_size=size;
+    item.text_anchor=node.getAttribute("text-anchor")||"middle";
+   }
+   const strokeWidth=primitiveNumber(node,"stroke-width");if(strokeWidth!==null)item.stroke_width=strokeWidth;
+   item.dash=node.getAttribute("stroke-dasharray")||"";
    item.filled=String(node.getAttribute("fill")||"").toLowerCase()!=="none" && !!node.getAttribute("fill");
+   if(kind==="text")item.role="label";
+   else if(kind==="rect"&&sceneKey==="airbase"&&(item.width||0)>=500&&(item.height||0)<=70)item.role="runway";
+   else if(kind==="rect"&&sceneKey==="shipyard"&&(item.width||0)>=220&&(item.y||0)<260)item.role="dock";
+   else if(kind==="rect"&&item.filled)item.role="building_footprint";
+   else if(kind==="path"&&!item.filled&&(item.stroke_width||0)>=7)item.role="trench";
+   else if(kind==="path"&&!item.filled&&item.dash)item.role="defensive_ring";
+   else if(kind==="path"&&!item.filled)item.role="linear_feature";
+   else if(kind==="path"&&item.filled)item.role="filled_area";
+   else if(kind==="circle"||kind==="ellipse")item.role="point_feature";
+   else item.role="detail";
    item.source_ref=sourcePrefix+".primitives["+index+"]";
    return item;
-  });
+  }).filter(item=>item.kind!=="text"||item.text);
   const parsePoints = value => String(value || "").trim().split(/\s+/).map(pair => pair.split(",").map(Number))
    .filter(pair => pair.length === 2 && pair.every(Number.isFinite)).map(pair => ({ x: pair[0], y: pair[1] }));
   const model = {
