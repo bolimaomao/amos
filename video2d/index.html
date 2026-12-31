@@ -868,6 +868,13 @@ function drawFacilityCutaway(time,w,h){
    room(75,545,310,155,'G 区 · 维修与备件库');room(397,545,413,155,'H 区 · 地下设备通道');room(822,545,303,155,'I 区 · 动力与压缩空气站');
    for(let y of [160,220,390,455,590,645])for(let x of [120,200,280,445,525,605,685,865,945,1025]){ctx.fillStyle='#536b76';ctx.fillRect(x,y,42,22);ctx.strokeStyle='#a6b7bd';ctx.lineWidth=2;ctx.strokeRect(x,y,42,22)}
   }
+ }else if(scene==='airbase'&&phase==='exterior'){
+  polygon([[70,120],[280,70],[520,90],[760,65],[1050,115],[1140,250],[1110,590],[960,720],[700,745],[390,720],[125,650],[50,390]],'#687f8b',4);
+  polygon([[145,185],[330,145],[555,155],[795,135],[1005,190],[1050,335],[1000,555],[835,645],[600,665],[355,635],[165,545],[115,350]],'#91a9b5',4,[12,9]);
+  ctx.strokeStyle='#d0dce0';ctx.lineWidth=5;ctx.setLineDash([18,12]);ctx.strokeRect(205,230,790,370);ctx.setLineDash([]);
+  ctx.fillStyle='#263b46';ctx.fillRect(455,315,290,180);ctx.strokeStyle='#aabcc4';ctx.lineWidth=5;ctx.strokeRect(455,315,290,180);
+  ctx.fillStyle='#e0e8e9';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('机场外围警戒区',600,410);
+  ctx.fillStyle='#9fb4bf';ctx.font='24px Arial';ctx.fillText('外围阵地 · 警戒通道 · 机场防护圈',600,700);
  }else{
   ctx.fillStyle='#1c2b34';ctx.fillRect(80,170,1040,450);ctx.strokeStyle='#a5b7bf';ctx.lineWidth=6;ctx.strokeRect(80,170,1040,450);
   ctx.fillStyle='#263d49';ctx.fillRect(100,195,1000,90);ctx.fillRect(100,315,1000,80);ctx.fillRect(100,425,1000,165);
