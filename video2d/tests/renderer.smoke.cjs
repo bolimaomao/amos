@@ -709,6 +709,8 @@ const os = require('os');
           facilityPlanContract.approachPhase !== 'exterior' ||
           facilityPlanContract.exteriorPhase !== 'exterior' ||
           facilityPlanContract.interiorPhase !== 'interior' ||
+          facilityPlanContract.approachAdapterStage !== 'approach' ||
+          facilityPlanContract.interiorAdapterStage !== 'interior' ||
           facilityPlanContract.sourceRef !== 'AMOS.facilities.ammo.campaign')
         failures.push(vp.name + ' single-facility source campaign interval was not continuously sampled: ' + JSON.stringify(facilityPlanContract));
       const perfProbe = await page.evaluate(() => {
