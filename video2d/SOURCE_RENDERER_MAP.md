@@ -87,6 +87,14 @@ This map separates source-page systems from documentary presentation. A source f
 
 **Authority boundary:** these milestones use `amos_simulation_state` and source unit references. They represent the deterministic state machine, not independent shot-by-shot hit telemetry.
 
+## Phase 5 implementation completed in code
+
+1. All 18 source facility plans now emit exact contact, assault (when non-zero), finish and campaign-end milestones.
+2. Each milestone records the exact source time, facility position, state text, owner before/after and whether control changed.
+3. Each facility also emits piecewise-constant state/control windows from campaign start through the final state, including explicit no-direct-assault support facilities.
+4. The Canvas renderer uses exact facility state windows for marker ownership/status instead of relying only on half-day keyframes; it displays exact facility milestone pulses and records them in the frame audit.
+5. Playwright smoke coverage validates all facility windows and checks the ammunition depot's contact/assault/finish times against its source plan.
+
 ## Important interpretation rules
 
 - `facility.campaign` is an explicit source-page campaign plan. It is not a newly simulated result and must not be re-labelled as a casualty or weapon-impact event.
