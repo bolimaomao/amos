@@ -41,7 +41,9 @@ const os = require('os');
       !renderSource.includes('source_time:') ||
       !renderSource.includes('source_authority:') ||
       !renderSource.includes('source_ref:') ||
-      !renderSource.includes('fallback: !!activeScene'))
+      !renderSource.includes('fallback: !!activeScene') ||
+      !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
+      !renderSource.includes('__amosSetFacilitySample'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -305,6 +307,10 @@ const os = require('os');
       if (!facilityEventMerge.some(e => e.facilityId === 'ammo' && e.source === 'facility_campaign') ||
           !facilityEventMerge.some(e => e.facilityId === 'medical' && e.source === 'facility_state_event'))
         failures.push(vp.name + ' facility campaign intervals and out-of-window state events were not both retained: ' + JSON.stringify(facilityEventMerge));
+      const facilitySampleProbe = await page.evaluate(() => window.__amosFacilitySampleProbe('ammo'));
+      if (!facilitySampleProbe.ok || facilitySampleProbe.groups.length !== 1 ||
+          facilitySampleProbe.groups.some(group => group.facilities.length !== 1 || group.facilities[0] !== 'ammo'))
+        failures.push(vp.name + ' targeted ammunition-depot sample did not isolate its own source timeline: ' + JSON.stringify(facilitySampleProbe));
       const facilityPlanContract = await page.evaluate(() => window.__amosFacilityPlanContractProbe());
       if (facilityPlanContract.groups !== 1 || facilityPlanContract.count !== 1 ||
           facilityPlanContract.source !== 'facility_campaign' || facilityPlanContract.start !== 53 ||
