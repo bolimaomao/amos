@@ -4488,7 +4488,44 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
   const routeNodes = [...mapSvg.querySelectorAll('[data-doc-route="1"]')];
   const structureNodes = [...mapSvg.querySelectorAll('[data-counter-icon][data-counter-x][data-counter-y]')];
   const facilityStructureNodes = [...mapSvg.querySelectorAll('[data-doc-facility-structure="1"]')];
-  const parsePoints = value => String(value || "").trim().split(/\s+/).map(pair => pair.split(",").map(Number))
+  // Export the active source scene's geometry as data. The documentary renderer rebuilds
+  // it with its own Canvas language; it never embeds or rasterizes the source SVG artwork.
+  const sourceRoot = mapSvg.querySelector('[data-layer-group="' + next + '"]') ||
+   [...mapSvg.querySelectorAll('[data-layer-group]')].slice(-1)[0] || mapSvg;
+  const primitiveNodes = [...sourceRoot.querySelectorAll('path,rect,polyline,line,circle,ellipse')]
+   .filter(node => !node.closest('[data-doc-route="1"],[data-doc-fire-event="1"]'))
+   .filter(node => {
+    const tag = node.tagName.toLowerCase(), fill = String(node.getAttribute('fill') || '');
+    const opacity = Number(node.getAttribute('opacity') || 1);
+    if (fill.includes('url(') || opacity < .035) return false;
+    if (tag === 'rect') {
+     const x=Number(node.getAttribute('x')||0), y=Number(node.getAttribute('y')||0);
+     const w=Number(node.getAttribute('width')||0), h=Number(node.getAttribute('height')||0);
+     if (x<=0 && y<=0 && w>=1200 && h>=800) return false;
+    }
+    return true;
+   });
+  const primitiveNumber = (node, key) => {
+   const value = Number(node.getAttribute(key));
+   return Number.isFinite(value) ? value : null;
+  };
+  const sourceTransform = String(sourceRoot.getAttribute('transform') || '');
+  const scaleMatch = sourceTransform.match(/scale\\(\\s*([0-9.]+)/);
+  const geometryScale = scaleMatch ? Number(scaleMatch[1]) : 1;
+  const sourceGeometry = primitiveNodes.map((node,index) => {
+   const kind=node.tagName.toLowerCase(), item={kind,authority:"amos_source_presentation",
+    source_ref:sourcePrefix+'.primitives['+index+']'};
+   if(kind==="path") item.d=node.getAttribute("d")||"";
+   if(kind==="polyline") item.points=node.getAttribute("points")||"";
+   if(kind==="rect") ["x","y","width","height","rx","ry"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="line") ["x1","y1","x2","y2"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="circle") ["cx","cy","r"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="ellipse") ["cx","cy","rx","ry"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   item.filled=String(node.getAttribute("fill")||"").toLowerCase()!=="none" && !!node.getAttribute("fill");
+   item.source_ref=sourcePrefix+".primitives["+index+"]";
+   return item;
+  });
+  const parsePoints = value => String(value || "").trim().split(/\\s+/).map(pair => pair.split(",").map(Number))
    .filter(pair => pair.length === 2 && pair.every(Number.isFinite)).map(pair => ({ x: pair[0], y: pair[1] }));
   const sourcePrefix = sceneKey === "generic" ? "AMOS.local_tactical_scene.facilities." + String(facilityId) : "AMOS.local_tactical_scene." + sceneKey;
   const model = {
@@ -4497,6 +4534,8 @@ $("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
    campaign_time: day, source_legacy_time: Number(t),
    authority: "amos_source_presentation",
    source_ref: sourcePrefix,
+   geometry_scale: Number.isFinite(geometryScale) && geometryScale > 0 ? geometryScale : 1,
+   primitives: sourceGeometry,
    units: unitNodes.map((node, index) => ({
     id: sceneKey + "-unit-" + (index + 1), name: node.getAttribute("data-doc-unit-name") || "未命名战术分队",
     faction: node.getAttribute("data-doc-faction") || "neutral",
