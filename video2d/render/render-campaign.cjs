@@ -211,6 +211,27 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       presentation_start: Number(sourceToPresentation(segment.source_start).toFixed(6)),
       presentation_end: Number(sourceToPresentation(segment.source_end).toFixed(6))
     })).filter(segment => segment.presentation_end > segment.presentation_start);
+    const closingStory = await page.evaluate(time => window.__amosNarrationAt(time), sourceEnd);
+    const closingStart = sourceToPresentation(sourceEnd);
+    if (closingStory?.text && closingStory?.source_ref && duration > closingStart) {
+      narrationSegments.push({
+        id: String(closingStory.id || 'campaign-epilogue'),
+        kind: 'final',
+        title: String(closingStory.title || campaignData.campaign.title),
+        label: String(closingStory.label || '战役总结'),
+        text: String(closingStory.text),
+        source_start: sourceEnd,
+        source_end: sourceEnd,
+        presentation_start: Number(closingStart.toFixed(6)),
+        presentation_end: Number(duration.toFixed(6)),
+        chapter_id: closingStory.chapterId || null,
+        operation_id: closingStory.operationId || null,
+        field: closingStory.field || null,
+        authority: closingStory.authority || 'amos_chapter_record',
+        source_ref: closingStory.source_ref,
+        source_refs: [closingStory.source_ref]
+      });
+    }
     const narrationManifestPath = outputPath.replace(/\\.mp4$/i, '') + '.narration.json';
     const subtitlePath = outputPath.replace(/\\.mp4$/i, '') + '.srt';
     const narrationManifest = {
