@@ -176,3 +176,11 @@ The automated source/export/schema/browser/diagnostics checks are the developmen
 - When Phase 1 provides a temporal chapter link, the shot retains the chapter ID and mapping method as context; no semantic or causal relationship is inferred.
 - A camera-plan audit lists selected and unselected authoritative events and reconciles per-chapter source links against selected event shots.
 - The renderer captures active shot metadata per frame and audits whether each selected event shot was actually present in the rendered frame sequence.
+## Phase 3 — cinematic defensive-depth rendering foundation
+
+- The documentary Canvas now styles each exported defensive line by its explicit source-page class: warning line, main defensive line, depth line, support line, facility perimeter and final defensive line.
+- Each line retains the original exported vertices and activation window. The renderer adds only restrained layered stroke treatment (shadow, structural core and edge highlight); it does not add or relocate defensive geometry.
+- Source trench rectangles are rendered as recessed, layered cutaways inside their exact exported bounds. Their source visibility windows are unchanged.
+- The defensive-work probe now reports active line IDs/classes, trench and obstacle coverage, site/region totals and source-reference validity. The MP4 frame audit records which defensive lines and classes actually appear in strategic frames.
+- Authority boundary: these line/trench/site layouts are source-page presentation geometry (amos_source_presentation), not surveyed terrain or new simulation telemetry. No connections, extra bunkers, firing arcs, defensive outcomes or tactical events are inferred.
+- This is the first visual foundation slice of Phase 3, not final 4K visual acceptance. The next slice can build on this without changing the authoritative source data.
