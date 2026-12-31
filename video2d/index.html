@@ -657,7 +657,20 @@ window.__amosDocumentaryEffectsProbe=()=>window.AMOSDocumentaryEffects?.probe()|
 window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
 window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
 window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time),true);return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
-window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event)})),count:g.events.length}));
+window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,source:g.events[0]?.source||'unknown',facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event),sourceStart:e.sourceStart,sourceAssault:e.sourceAssault,sourceEnd:e.sourceEnd,sourceRef:e.event?.source_ref||null})),count:g.events.length}));
+window.__amosFacilityPlanContractProbe=()=>{
+ const synthetic={campaign:{start_time:1,end_time:210},facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100,source_ref:'AMOS.facilities.ammo',
+  campaign:{contact:53,assault:56,finish:63,attacker:'军方中央进攻方面军',approach:'攻击群突破外围防线并进入仓储区'}}]};
+ const groups=buildEventSequencePlan(synthetic),group=groups[0];
+ if(!group)return {groups:0};
+ const state={group,index:0,elapsed:0},start=eventSequenceStage(state).sourceTime;
+ state.elapsed=eventSequenceTotal({events:group.events})/2;
+ const middle=eventSequenceStage(state).sourceTime;
+ state.elapsed=eventSequenceTotal({events:group.events});
+ const end=eventSequenceStage(state).sourceTime;
+ return {groups:groups.length,count:group.events.length,source:group.events[0].source,
+  start,middle,end,breach:facilityBreachEvidence(group.events[0].event),sourceRef:group.events[0].event.source_ref};
+};
 window.__amosEventSequenceContractProbe=()=>{
  const synthetic={facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100},{id:'airbase',name:'北部机场',x:300,y:200}],
   world_events:[
@@ -715,17 +728,30 @@ function resolveFacilityScene(facility,event,includeGeneric=false){
 function buildEventSequencePlan(campaign){
  const facilities=campaign.facilities||[];
  const campaignStart=Number(campaign.campaign?.start_time||1),campaignEnd=Number(campaign.campaign?.end_time||210);
- const candidates=(campaign.world_events||[]).filter(e=>{
+ // Prefer explicit source-page facility campaign windows, not sampled ownership/status changes.
+ const planned=facilities.map(f=>{
+  const p=f.campaign;
+  if(!p||![p.contact,p.assault,p.finish].every(v=>Number.isFinite(Number(v))))return null;
+  const contact=Number(p.contact),assault=Number(p.assault),finish=Number(p.finish);
+  if(assault<=0||finish<=contact||contact<campaignStart||contact>=campaignEnd||finish>campaignEnd)return null;
+  const event={id:'facility-campaign-'+String(f.id),type:'facility_campaign_window',time:contact,
+   facility_id:f.id,facility_name:f.name,status:String(p.approach||''),label:String(p.attacker||''),
+   authority:'amos_facility_campaign_plan',source_ref:String(f.source_ref||('AMOS.facilities.'+f.id))+'.campaign'};
+  const scene=resolveFacilityScene(f,event,true);
+  return scene?{event,facility:f,time:contact,sourceStart:contact,sourceAssault:assault,sourceEnd:finish,scene,source:'facility_campaign'}:null;
+ }).filter(Boolean);
+ // Compatibility path for older exports that lack facility.campaign timing.
+ const candidates=(planned.length?planned:(campaign.world_events||[]).filter(e=>{
   if(e.authority!=='amos_facility_state'||!Number.isFinite(Number(e.time))||Number(e.time)<campaignStart||Number(e.time)>=campaignEnd-.0001)return false;
   const status=String(e.status||e.label||e.description||''),owner=String(e.owner||e.control?.owner||'').toLowerCase();
   const important=e.type==='facility_control_changed'||/交战|争夺|失守|占领|摧毁|毁灭|爆炸|严重受损|部分受损|损毁|瘫痪|中断|被攻破|突破|空袭|炮击/.test(status)||['mil','destroyed','contested'].includes(owner);
   if(!important)return false;
   const f=facilities.find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));
-  return !!f&&!!resolveFacilityScene(f,e);
+  return !!f&&!!resolveFacilityScene(f,e,true);
  }).map(e=>{
   const f=facilities.find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));
-  return {event:e,facility:f,time:Number(e.time),scene:resolveFacilityScene(f,e)};
- }).sort((a,b)=>a.time-b.time);
+  return {event:e,facility:f,time:Number(e.time),sourceStart:Number(e.time),sourceAssault:Number(e.time),sourceEnd:Number(e.time),scene:resolveFacilityScene(f,e,true),source:'facility_state_event'};
+ })).sort((a,b)=>a.time-b.time);
  const groups=[];
  for(const item of candidates){
   let group=groups[groups.length-1];
@@ -737,7 +763,8 @@ function buildEventSequencePlan(campaign){
    if(rank(item.event)>rank(existing.event))Object.assign(existing,item);
   }
  }
- return groups.filter(g=>g.events.length>=2).map((g,index)=>{const events=g.events.slice().sort((a,b)=>a.time-b.time||String(a.facility.id).localeCompare(String(b.facility.id)));return {...g,id:'facility-event-group-'+index,windowStart:g.anchorTime,anchorTime:Math.max(...events.map(e=>e.time)),events}});
+ // Single-facility engagements are valid inserts; simultaneous facility changes are not required.
+ return groups.map((g,index)=>{const events=g.events.slice().sort((a,b)=>a.time-b.time||String(a.facility.id).localeCompare(String(b.facility.id)));return {...g,id:'facility-event-group-'+index,windowStart:Math.min(...events.map(e=>e.sourceStart??e.time)),anchorTime:Math.max(...events.map(e=>e.time)),events}});
 }
 function facilityBreachEvidence(event){
  const text=[event?.status,event?.label,event?.description].filter(Boolean).join(' ');
@@ -749,13 +776,18 @@ function eventSequenceStage(state){
  const item=state.group.events[state.index];if(!item)return {stage:'done',item:null};
  const interior=facilityBreachEvidence(item.event);
  const durations={approach:1.05,exterior:2.25,interior:interior?2.65:0,status:1.55,exit:.85};
+ const total=durations.approach+durations.exterior+durations.interior+durations.status+durations.exit;
+ const sourceStart=Number(item.sourceStart??item.time??state.group.anchorTime);
+ const sourceEnd=Number(item.sourceEnd??sourceStart);
+ const progress=total>0?Math.max(0,Math.min(1,Number(state.elapsed||0)/total)):0;
+ const sourceTime=sourceStart+(sourceEnd-sourceStart)*progress;
  let elapsed=state.elapsed;
  for(const stage of ['approach','exterior','interior','status','exit']){
   const duration=durations[stage];if(duration<=0)continue;
-  if(elapsed<duration)return {stage,item,interior,durations,stageElapsed:elapsed,stageDuration:duration};
+  if(elapsed<duration)return {stage,item,interior,durations,stageElapsed:elapsed,stageDuration:duration,sourceTime,sourceProgress:progress};
   elapsed-=duration;
  }
- return {stage:'done',item,interior,durations};
+ return {stage:'done',item,interior,durations,sourceTime:sourceEnd,sourceProgress:1};
 }
 function eventSequenceTotal(group){
  return group.events.reduce((sum,item)=>sum+1.05+2.25+(facilityBreachEvidence(item.event)?2.65:0)+1.55+.85,0);
@@ -817,8 +849,9 @@ function facilityCutawayAt(time,includeGrouped=false){
   const active=eventSequenceStage(eventSequenceState);
   if(active.item&&['exterior','interior','status'].includes(active.stage)){
    return {facility:active.item.facility,event:active.item.event,scene:active.item.scene,
-    age:active.stageElapsed,time:eventSequenceState.group.anchorTime,breach:active.interior,
-    phase:active.stage==='exterior'?'exterior':active.stage==='interior'?'interior':'status',sequence:true};
+    age:active.stageElapsed,time:Number(active.sourceTime??eventSequenceState.group.anchorTime),breach:active.interior,
+    phase:active.stage==='exterior'?'exterior':active.stage==='interior'?'interior':'status',sequence:true,
+    sourceAuthority:active.item.event?.authority||'amos_facility_state',sourceRef:active.item.event?.source_ref||null};
   }
   return null;
  }
