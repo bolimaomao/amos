@@ -1467,33 +1467,31 @@ function buildShotPlan(campaign){
    focusX:sourceCamera?Number(sourceCamera.x):null,focusY:sourceCamera?Number(sourceCamera.y):null,
    title:chapter.title,source:'amos_chapter',cameraSource:sourceCamera?'amos_chapter_cam':'documentary_fallback'});
  });
- // Select a curated set of authoritative event inserts. Critical outcomes and
- // facility-control changes take precedence over routine state churn. Lower-priority
- // movement/suppression cues only fill gaps, and event inserts never overlap.
- const candidates=[
-  ...(campaign.battle_events||[])
-   .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y))&&
-    ['unit_combat_started','unit_movement_started','unit_suppressed','unit_destroyed','unit_surrendered','unit_escaped'].includes(e.type))
-   .map(e=>({...e,focus_kind:'unit'})),
-  ...(campaign.world_events||[])
-   .filter(e=>Number.isFinite(Number(e.time))&&Number.isFinite(Number(e.x))&&Number.isFinite(Number(e.y)))
-   .map(e=>({...e,focus_kind:'facility'}))
- ];
+ // Build event inserts from the unified authoritative simulation timeline. The
+ // chapter link is editorial context only; event coordinates and authority remain
+ // sourced from the simulation record and never from presentation-only cues.
+ const chapterById=new Map(chapters.map(chapter=>[chapter.id,chapter]));
+ const chapterLinkByEvent=new Map((campaign.chapter_event_links||[]).map(link=>[link.event_id,link]));
+ const authoritativeEvents=(campaign.simulation_event_timeline||[])
+  .filter(event=>Number.isFinite(Number(event.time))&&Number.isFinite(Number(event.x))&&Number.isFinite(Number(event.y))&&
+   ['amos_simulation_state','amos_facility_state'].includes(event.authority))
+  .map(event=>({...event,focus_kind:event.authority==='amos_facility_state'?'facility':'unit',
+   chapterLink:chapterLinkByEvent.get(event.id)||null}));
  const eventPriority=cue=>{
-  const terminal=cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped';
-  if(terminal||cue.type==='facility_control_changed')return 0;
-  const status=String(cue.status||'');
-  const facilityOutcome=/失守|占领|摧毁|毁灭|瘫痪|失效|爆炸|严重受损|部分受损|损毁|丧失|中断/.test(status)||
-   ['mil','destroyed','contested'].includes(cue.owner);
-  if(cue.focus_kind==='facility'&&(facilityOutcome||['ammo','factory','airbase'].includes(cue.facility_id)))return 1;
-  if(cue.type==='unit_combat_started')return 2;
-  if(cue.type==='unit_movement_started')return 3;
-  if(cue.type==='unit_suppressed')return 4;
+  const type=String(cue.event_type||'');
+  const terminal=/destroy|dead|surrender|escape|投降|阵亡|摧毁|突围|撤退/.test(type+' '+String(cue.status||''));
+  if(terminal||cue.control_changed)return 0;
+  if(cue.focus_kind==='facility')return 1;
+  if(/combat|engage|attack|fire|交战|战斗/.test(type))return 2;
+  if(/suppress|pin|压制/.test(type))return 3;
+  if(/move|retreat|advance|移动|撤退|推进/.test(type))return 4;
   return 5;
  };
  const minimumEventSpacing=2.6;
  const selected=[];
- for(const cue of candidates.sort((a,b)=>eventPriority(a)-eventPriority(b)||Number(a.time)-Number(b.time))){
+ const orderedEvents=authoritativeEvents.slice().sort((a,b)=>
+  eventPriority(a)-eventPriority(b)||Number(a.time)-Number(b.time)||String(a.id).localeCompare(String(b.id)));
+ for(const cue of orderedEvents){
   const time=Number(cue.time);
   if(time<campaignStart||time>=campaignEnd-.05)continue;
   if(selected.some(item=>Math.abs(item.time-time)<minimumEventSpacing))continue;
@@ -1502,17 +1500,19 @@ function buildShotPlan(campaign){
  selected.sort((a,b)=>a.time-b.time);
  for(const {cue,time} of selected){
   const focusKind=cue.focus_kind;
-  const terminal=cue.type==='unit_destroyed'||cue.type==='unit_surrendered'||cue.type==='unit_escaped'||
-   cue.owner==='destroyed'||/destroy|摧毁|摧毀|失守|毁坏|损毁|严重受损/i.test(String(cue.status||''));
+  const terminal=eventPriority(cue)===0;
   const cueKind=focusKind==='facility'?(terminal?'aftermath':'facility'):
-   (terminal?'aftermath':cue.type==='unit_movement_started'?'maneuver':'combat');
-  const title=cue.label||cue.unit_name||cue.facility_name||'战场状态变化';
+   (terminal?'aftermath':eventPriority(cue)===4?'maneuver':'combat');
+  const chapter=cue.chapterLink?chapterById.get(cue.chapterLink.chapter_id):null;
   shots.push({
    time,end:Math.min(campaignEnd,time+1.8),kind:cueKind,
    zoom:focusKind==='facility'?(terminal?1.62:1.46):(terminal?1.68:cueKind==='maneuver'?1.34:1.55),
-   title,source:focusKind==='facility'?'amos_facility_state':'amos_simulation_state',
-   focusUnitId:focusKind==='unit'?cue.unit_id:undefined,
-   focusFacilityId:focusKind==='facility'?cue.facility_id:undefined,
+   title:cue.label||cue.actor_name||'战场状态变化',
+   source:cue.authority,sourceEventId:cue.id,sourceChapterId:chapter?.id||null,
+   eventAuthority:cue.authority,sourceRef:cue.source_ref,
+   chapterLinkMethod:cue.chapterLink?.mapping_method||'unassigned',
+   focusUnitId:focusKind==='unit'?cue.actor_id:undefined,
+   focusFacilityId:focusKind==='facility'?cue.actor_id:undefined,
    focusX:Number(cue.x),focusY:Number(cue.y)
   });
  }
@@ -1754,6 +1754,34 @@ window.__amosShotAtProbe=time=>({...shotAt(Number(time))});
 window.__amosShotPlanAudit=()=>{
  const chapters=shotPlan.filter(s=>s.source==='amos_chapter');
  const events=shotPlan.filter(s=>s.source==='amos_simulation_state'||s.source==='amos_facility_state');
+ const expectedEvents=data?.simulation_event_timeline||[];
+ const selectedEventIds=new Set(events.map(s=>s.sourceEventId).filter(Boolean));
+ const selectedByChapter={};
+ events.forEach(shot=>{const key=shot.sourceChapterId||'unassigned';selectedByChapter[key]=(selectedByChapter[key]||0)+1});
+ const unseenEvents=expectedEvents.filter(event=>!selectedEventIds.has(event.id)).map(event=>event.id);
+ const linkedEvents=expectedEvents.filter(event=>(data?.chapter_event_links||[]).some(link=>link.event_id===event.id));
+ const linkedSelected=events.filter(shot=>shot.sourceChapterId);
+ const chapterCoverage=(data?.chapters||[]).map(chapter=>{
+  const sourceLinks=(data?.chapter_event_links||[]).filter(link=>link.chapter_id===chapter.id);
+  const shotIds=events.filter(shot=>shot.sourceChapterId===chapter.id).map(shot=>shot.sourceEventId);
+  return {chapterId:chapter.id,sourceEventCount:sourceLinks.length,selectedShotCount:shotIds.length,
+   selectedEventIds:shotIds,unshotEventIds:sourceLinks.map(link=>link.event_id).filter(id=>!selectedEventIds.has(id))};
+ });
+ const invalidShots=events.filter(shot=>{
+  const event=expectedEvents.find(item=>item.id===shot.sourceEventId);
+  return !event||event.authority!==shot.eventAuthority||event.source_ref!==shot.sourceRef||
+   event.x!==shot.focusX||event.y!==shot.focusY||
+   (shot.sourceChapterId&&!((data?.chapter_event_links||[]).some(link=>link.event_id===event.id&&link.chapter_id===shot.sourceChapterId)));
+ });
+ return {chapterCount:chapters.length,eventCount:events.length,
+  eventGaps:events.slice().sort((a,b)=>a.time-b.time).slice(1).map((s,i)=>s.time-events.slice().sort((a,b)=>a.time-b.time)[i].time),
+  chapterKinds:Object.fromEntries(chapters.map(s=>[s.title,s.kind])),
+  facilityFocuses:[...new Set(events.filter(s=>s.focusFacilityId).map(s=>s.focusFacilityId))],
+  expectedEventCount:expectedEvents.length,selectedEventIds:[...selectedEventIds],
+  unseenEventIds:unseenEvents,linkedEventCount:linkedEvents.length,
+  linkedSelectedCount:linkedSelected.length,chapterCoverage,
+  invalidShotEventIds:invalidShots.map(shot=>shot.sourceEventId)};
+};
  const sorted=events.slice().sort((a,b)=>a.time-b.time);
  return {chapterCount:chapters.length,eventCount:events.length,
   eventGaps:sorted.slice(1).map((s,i)=>s.time-sorted[i].time),
