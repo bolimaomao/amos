@@ -1220,7 +1220,7 @@ function facilityCutawayAt(time,includeGrouped=false){
   if(active.item&&['approach','exterior','interior','status'].includes(active.stage)){
    return {facility:active.item.facility,event:active.item.event,scene:active.item.scene,
     age:active.stageElapsed,time:Number(active.sourceTime??eventSequenceState.group.anchorTime),breach:active.interior,
-    phase:active.stage==='approach'||active.stage==='exterior'?'exterior':active.stage==='interior'?'interior':'status',sequence:true,
+    phase:active.stage==='approach'||active.stage==='exterior'?'exterior':active.stage==='interior'?'interior':'status',sequence:true,sequenceStage:active.stage,
     sourceAuthority:active.item.event?.authority||'amos_facility_state',sourceRef:active.item.event?.source_ref||null};
   }
   return null;
