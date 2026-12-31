@@ -4402,6 +4402,30 @@ function exportAMOSDocumentaryData(){
   simulationEventTimelineOut.some(e=>!e.id||!e.label||!Number.isFinite(e.time)||!(e.window>0)||!e.source_ref||
    !["amos_simulation_state","amos_facility_state"].includes(e.authority)))
   throw new Error("模拟状态事件时间线导出校验失败");
+ const chapterEventLinksOut=[],chapterEventCoverageOut=[];
+ const unassignedChapterEventIds=[];
+ const chapterCandidates=chaptersOut.map((chapter,index)=>({chapter,index,time:chapter.time}));
+ simulationEventTimelineOut.forEach(event=>{
+  const nearest=chapterCandidates.map(candidate=>({...candidate,delta:Math.abs(event.time-candidate.time)}))
+   .sort((a,b)=>a.delta-b.delta||a.time-b.time||a.index-b.index)[0];
+  if(!nearest||nearest.delta>7){unassignedChapterEventIds.push(event.id);return;}
+  chapterEventLinksOut.push({event_id:event.id,chapter_id:nearest.chapter.id,
+   time_delta_days:Number(nearest.delta.toFixed(3)),mapping_method:"nearest_chapter_by_source_time",
+   authority:event.authority,source_ref:event.source_ref});
+ });
+ chaptersOut.forEach(chapter=>{
+  const links=chapterEventLinksOut.filter(link=>link.chapter_id===chapter.id);
+  chapterEventCoverageOut.push({chapter_id:chapter.id,event_ids:links.map(link=>link.event_id),
+   event_count:links.length,
+   unit_event_count:links.filter(link=>link.authority==="amos_simulation_state").length,
+   facility_event_count:links.filter(link=>link.authority==="amos_facility_state").length,
+   nearest_event_gap_days:links.length?Math.max(...links.map(link=>link.time_delta_days)):null});
+ });
+ if(chapterEventLinksOut.length+unassignedChapterEventIds.length!==simulationEventTimelineOut.length||
+  new Set(chapterEventLinksOut.map(link=>link.event_id)).size!==chapterEventLinksOut.length||
+  chapterEventCoverageOut.length!==chaptersOut.length||
+  chapterEventCoverageOut.reduce((sum,row)=>sum+row.event_count,0)!==chapterEventLinksOut.length)
+  throw new Error("章节与模拟事件覆盖索引校验失败");
  const result={
   schema_version:"amos.campaign.v1",
   source:{system:"AMOS · Operation Frozen Bastion",exporter:"AMOS Documentary Export Adapter v1",
@@ -4417,6 +4441,9 @@ function exportAMOSDocumentaryData(){
   strategic_combat_timeline:strategicCombatTimelineOut,
   unit_milestones:unitMilestonesOut,facility_milestones:facilityMilestonesOut,facility_state_windows:facilityStateWindowsOut,
   simulation_event_timeline:simulationEventTimelineOut,
+  chapter_event_links:chapterEventLinksOut,
+  chapter_event_coverage:chapterEventCoverageOut,
+  chapter_event_unassigned_ids:unassignedChapterEventIds,
   strategic_map_layers:strategicMapLayersOut,strategic_terrain_labels:strategicTerrainLabelsOut,
   facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
   obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
@@ -4458,6 +4485,11 @@ function exportAMOSDocumentaryData(){
   result.facility_milestones.some(m=>!m.facility_id||!Number.isFinite(m.time)||!m.source_ref)||
   result.facility_state_windows.some(w=>!(w.end>w.start)||!w.facility_id||!w.source_ref))
   throw new Error("战略设施精确状态与控制权时间线导出校验失败");
+ if(result.chapter_event_links.length+result.chapter_event_unassigned_ids.length!==result.simulation_event_timeline.length||
+  result.chapter_event_coverage.length!==result.chapters.length||
+  result.chapter_event_links.some(link=>!result.simulation_event_timeline.some(event=>event.id===link.event_id)||
+   !result.chapters.some(chapter=>chapter.id===link.chapter_id)||link.mapping_method!=="nearest_chapter_by_source_time"))
+  throw new Error("章节与权威模拟事件关联索引导出校验失败");
  if(result.strategic_map_layers.length!==5||result.strategic_map_layers.some(l=>
   !l.path||!l.source_ref||!(l.end>l.start)||l.authority!=="amos_source_presentation")||
   result.strategic_terrain_labels.length!==12)
