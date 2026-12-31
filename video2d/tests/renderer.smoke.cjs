@@ -243,8 +243,8 @@ const os = require('os');
       failures.push('exact facility state/control milestone windows missing or malformed');
     if (!Array.isArray(campaign.strategic_map_layers) || campaign.strategic_map_layers.length !== 5 ||
         campaign.strategic_map_layers.some(l => !l.path || !l.source_ref || !(l.end > l.start)) ||
-        !Array.isArray(campaign.strategic_terrain_labels) || campaign.strategic_terrain_labels.length !== 8 ||
-        campaign.strategic_terrain_labels.some(l => !l.label || !Number.isFinite(l.x) || !Number.isFinite(l.y)))
+        !Array.isArray(campaign.strategic_terrain_labels) || campaign.strategic_terrain_labels.length !== 12 ||
+        campaign.strategic_terrain_labels.some(l => !l.label || !Number.isFinite(l.x) || !Number.isFinite(l.y) || !Number.isFinite(l.font_size) || !l.color))
       failures.push('original strategic landmass/territory/terrain label layers missing or malformed');
     const ammoPlan = campaign.facilities.find(f => f.id === 'ammo')?.campaign;
     const ammoMilestones = campaign.facility_milestones.filter(m => m.facility_id === 'ammo');
@@ -383,7 +383,7 @@ const os = require('os');
         failures.push(vp.name + ' exact facility control windows do not switch owner at source boundary times: ' + JSON.stringify(facilityStateBoundaries));
       if (!mapLayerProbe.available || !militaryMapLayer || !counterattackMapLayer ||
           !mapLayerProbe.military.includes('mil-expedition-area') ||
-          !mapLayerProbe.counterattack.includes('amos-counterattack-area') || mapLayerProbe.labels !== 8)
+          !mapLayerProbe.counterattack.includes('amos-counterattack-area') || mapLayerProbe.labels !== 12)
         failures.push(vp.name + ' original strategic map layer time windows/labels are missing: ' + JSON.stringify(mapLayerProbe));
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
