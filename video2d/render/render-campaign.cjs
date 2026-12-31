@@ -188,7 +188,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         { time: presentationTime, activeDuration: activeStoryDuration });
       const activeScene = await page.evaluate(() => window.__amosGetActiveFacilityScene());
       if (activeScene) {
-        const localPhase = activeScene.phase === 'interior' || (activeScene.phase === 'status' && activeScene.breach) ? 'interior' : 'exterior';
+        const localPhase = activeScene.scene === 'generic' ? 'exterior' : activeScene.phase === 'interior' || (activeScene.phase === 'status' && activeScene.breach) ? 'interior' : 'exterior';
         const sourceScene = await tacticalPage.evaluate(args =>
           window.__amosRenderLocalTacticalScene({ ...args, phase: args.localPhase }),
           { scene: activeScene.scene, facilityId: activeScene.facilityId, localPhase,
