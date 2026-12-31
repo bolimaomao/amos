@@ -728,6 +728,7 @@ function eventSequenceTotal(group){
  return group.events.reduce((sum,item)=>sum+1.05+2.25+(facilityBreachEvidence(item.event)?2.65:0)+1.55+.85,0);
 }
 function facilityCutawayAt(time){
+ if(!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
  if(eventSequenceState){
   const active=eventSequenceStage(eventSequenceState);
   if(active.item&&['exterior','interior','status'].includes(active.stage)){
@@ -913,6 +914,13 @@ function buildShotPlan(campaign){
   (Number(!!(a.focusUnitId||a.focusFacilityId))-Number(!!(b.focusUnitId||b.focusFacilityId))));
 }
 function shotAt(time){
+ if(!eventSequenceState){
+  const grouped=eventSequencePlan.find(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8);
+  if(grouped){
+   let chapter=null;for(const item of shotPlan){if(item.time>time)break;if(item.source==='amos_chapter')chapter=item}
+   if(chapter)return chapter;
+  }
+ }
  if(eventSequenceState){
   const active=eventSequenceStage(eventSequenceState),item=active.item;
   if(item&&active.stage!=='exit'&&active.stage!=='done')return {time:eventSequenceState.group.anchorTime,end:eventSequenceState.group.anchorTime+1,kind:'facility',zoom:1.52,title:item.facility.name,source:'amos_event_sequence',focusFacilityId:item.facility.id,focusX:Number(item.facility.x),focusY:Number(item.facility.y)};
