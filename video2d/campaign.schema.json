@@ -194,19 +194,60 @@
       "description": "Authoritative unit-state transitions derived from AMOS sampled simulation states, with exact source times and map coordinates.",
       "items": {
         "type": "object",
-        "required": ["id", "type", "time", "unit_id", "unit_name", "faction", "x", "y", "label", "authority", "source_ref"],
+        "required": [
+          "id",
+          "type",
+          "time",
+          "unit_id",
+          "unit_name",
+          "faction",
+          "x",
+          "y",
+          "label",
+          "authority",
+          "source_ref"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "type": {"enum": ["unit_combat_started", "unit_movement_started", "unit_suppressed", "unit_destroyed", "unit_surrendered", "unit_escaped"]},
-          "time": {"type": "number"},
-          "unit_id": {"type": "string"},
-          "unit_name": {"type": "string"},
-          "faction": {"type": "string"},
-          "x": {"type": "number"},
-          "y": {"type": "number"},
-          "label": {"type": "string"},
-          "authority": {"const": "amos_simulation_state"},
-          "source_ref": {"type": "string"}
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "unit_combat_started",
+              "unit_movement_started",
+              "unit_suppressed",
+              "unit_destroyed",
+              "unit_surrendered",
+              "unit_escaped"
+            ]
+          },
+          "time": {
+            "type": "number"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_name": {
+            "type": "string"
+          },
+          "faction": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_simulation_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -216,20 +257,66 @@
       "description": "Authoritative facility status and control transitions sampled from AMOS facility state functions; these are not weapon impact records.",
       "items": {
         "type": "object",
-        "required": ["id", "type", "time", "facility_id", "facility_name", "x", "y", "status", "owner", "label", "authority", "source_ref"],
+        "required": [
+          "id",
+          "type",
+          "time",
+          "facility_id",
+          "facility_name",
+          "x",
+          "y",
+          "status",
+          "owner",
+          "label",
+          "authority",
+          "source_ref"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "type": {"enum": ["facility_state_changed", "facility_control_changed"]},
-          "time": {"type": "number"},
-          "facility_id": {"type": "string"},
-          "facility_name": {"type": "string"},
-          "x": {"type": "number"},
-          "y": {"type": "number"},
-          "status": {"type": "string"},
-          "owner": {"enum": ["amos", "mil", "contested", "destroyed", "unknown"]},
-          "label": {"type": "string"},
-          "authority": {"const": "amos_facility_state"},
-          "source_ref": {"type": "string"}
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "facility_state_changed",
+              "facility_control_changed"
+            ]
+          },
+          "time": {
+            "type": "number"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "facility_name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "amos",
+              "mil",
+              "contested",
+              "destroyed",
+              "unknown"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_facility_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -239,13 +326,34 @@
       "description": "Source-backed presentation sound cues from AMOS playback logic; not physical weapon or impact telemetry.",
       "items": {
         "type": "object",
-        "required": ["id", "time", "cue", "authority", "source_ref"],
+        "required": [
+          "id",
+          "time",
+          "cue",
+          "authority",
+          "source_ref"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "time": {"type": "number"},
-          "cue": {"enum": ["air", "impact", "artillery", "naval"]},
-          "authority": {"const": "amos_presentation_only"},
-          "source_ref": {"type": "string"}
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "cue": {
+            "enum": [
+              "air",
+              "impact",
+              "artillery",
+              "naval"
+            ]
+          },
+          "authority": {
+            "const": "amos_presentation_only"
+          },
+          "source_ref": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -255,17 +363,45 @@
       "description": "Source-backed visual-only cues from AMOS presentation code; these are not authoritative damage or casualty events.",
       "items": {
         "type": "object",
-        "required": ["id", "kind", "start", "end", "x", "y", "label", "authority", "source_ref"],
+        "required": [
+          "id",
+          "kind",
+          "start",
+          "end",
+          "x",
+          "y",
+          "label",
+          "authority",
+          "source_ref"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "kind": {"const": "impact"},
-          "start": {"type": "number"},
-          "end": {"type": "number"},
-          "x": {"type": "number"},
-          "y": {"type": "number"},
-          "label": {"type": "string"},
-          "authority": {"const": "amos_presentation_only"},
-          "source_ref": {"type": "string"}
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "const": "impact"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_presentation_only"
+          },
+          "source_ref": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -656,6 +792,78 @@
       "type": "array",
       "items": {
         "$ref": "#/properties/events/items"
+      }
+    },
+    "operational_assets": {
+      "type": "array",
+      "description": "Source-page animated landing fleet, aircraft, vessels, returning fleet and rail-artillery trajectories. These are source-presentation paths, not additional authoritative simulation states.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "faction",
+          "start",
+          "end",
+          "path",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "transport_vessel",
+              "landing_craft",
+              "bomber",
+              "fighter",
+              "transport_aircraft",
+              "destroyer",
+              "patrol_vessel",
+              "landing_ship",
+              "support_vessel",
+              "rail_artillery",
+              "returning_vessel"
+            ]
+          },
+          "faction": {
+            "enum": [
+              "amos",
+              "mil",
+              "origin"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "path": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
       }
     }
   },
