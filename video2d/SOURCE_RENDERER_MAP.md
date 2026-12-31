@@ -47,6 +47,16 @@ This map separates source-page systems from documentary presentation. A source f
 
 **Authority boundary:** these trajectories reproduce the original HTML's displayed asset animation. They are not upgraded into authoritative combat outcomes, actual platform telemetry, weapon launches or damage records.
 
+## Phase 2B implementation completed in code
+
+1. The source exporter now emits four persistent damage markers from `drawDamage`: ammunition-depot explosion, factory production-line destruction, coastal-artillery loss and harbor wreckage.
+2. The exporter emits 13 time-window aftermath states from `drawEnvironmentalAftermath`: fuel-reserve fire/smoldering, factory fire/smoldering, shipyard drydock fire/smoldering and shipyard engineering-area fire/smoldering.
+3. `damage_events[]` and `aftermath_states[]` are schema-validated optional collections; they retain exact canonical time windows, coordinates, source authority and `source_ref`.
+4. The Canvas renderer draws persistent damage markers and deterministic fire/smoke/smoldering effects. The frame audit records active aftermath and damage IDs on strategic frames, excluding local SVG cutaways.
+5. Playwright smoke coverage verifies the exported event/state counts and probes a burning interval plus the persistent ammunition-depot explosion at their source times.
+
+**Authority boundary:** these are faithful exports of the source HTML's damage/aftermath presentation schedules. They do not create new damage calculations, casualties, fire spread or facility-control changes.
+
 ## Important interpretation rules
 
 - `facility.campaign` is an explicit source-page campaign plan. It is not a newly simulated result and must not be re-labelled as a casualty or weapon-impact event.
