@@ -370,7 +370,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         frame: frame + 1, presentation_time: Number(presentationTime.toFixed(6)),
         campaign_time: Number(frameState.campaignTime),
         scene: activeScene?.scene || null, facility_id: activeScene?.facilityId || null,
-        phase: activeScene?.phase || 'strategic',
+        phase: activeScene?.phase || 'strategic', sequence_stage: activeScene?.sequenceStage || null,
         camera_shot_source: cameraShot.source || null,
         camera_shot_title: cameraShot.title || null,
         camera_shot_event_id: cameraShot.sourceEventId || null,
