@@ -177,24 +177,25 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 900
 这份 ZIP 是开发分支的完整仓库快照，不是只有几个入口脚本的精简包。PR #10 仍保持 Draft，未合并到 main。
 
 
-### Original AMOS local tactical scenes
+### Local tactical scenes — independent documentary rendering
 
-Facility inserts are triggered by exported AMOS facility-state events, but the local tactical artwork is now rendered by the original AMOS page itself and transferred as SVG into the independent documentary Canvas renderer. The renderer does not record the HTML interface.
+Facility inserts are scheduled from the exported AMOS facility campaign intervals and state events. At each captured source time, the original page is queried for a structured local tactical presentation model: tactical-unit positions and visible/dead states, tagged route points, and local defensive-structure markers. The documentary renderer redraws those records in its own Canvas visual language. **The original HTML SVG artwork is not inserted into the captured documentary frames.**
 
-Supported major scenes:
-- Ammunition depot: layered outer warning line, main and depth defense rings, trenches, bunkers, obstacles, defenders and staged attack groups; the original interior scene is used only after the explicit perimeter-breach gate.
-- Heavy factory: layered outer defense, trenches, support positions, command groups and original interior.
-- Power station and shipyard: their original exterior defensive layouts and interior scenes.
-- Airbase: original perimeter defenses, airfield/hangar tactical layout, defending groups and interior.
-- Other support facilities: the original per-facility local tactical maps for fuel, logistics, radar, medical, water, maintenance, research, residential, food, heating, rescue, icebreaker and materials sites, including their source-defined defensive support points and defenders.
+Supported scene data includes:
+- Ammunition depot: outer and interior scene variants, staged attack groups, defender/attacker positions, and source route geometry. Interior data is requested only after the source breach gate.
+- Heavy factory: exterior and interior variants, source defender/attacker positions and movement routes.
+- Power station, shipyard, airbase and enemy-HQ scene variants.
+- Thirteen support-facility variants: fuel, logistics, radar, medical, water, maintenance, research, residential, food, heating, rescue, icebreaker and materials. Their exported structure markers are distinct from the five major scene layouts.
 
-The scene bridge converts canonical D+001..D+210 time back through the AMOS campaign-time anchors before asking the source page to draw each local frame. The original local squad routes, local casualty timings and local fire effects remain visibly labeled as source-page presentation content; they are not promoted to authoritative simulation events or casualty records. Strategic unit positions and facility outcomes continue to come from the deterministic campaign export. Multi-facility groups remain sequential, the campaign clock is frozen during each group, and the stable JPEG/MJPEG + FFmpeg + AMD AMF render pipeline is unchanged.
+**Authority boundary:** local tactical squads, route timings and fire cues are hand-authored source-page presentation scripts. They are exported as `amos_source_presentation`, not promoted to authoritative simulation units, confirmed casualties, weapon hits or independently measured damage. Strategic unit positions and facility outcomes continue to come from the deterministic campaign export. Multi-facility groups remain sequential, the campaign clock is frozen during each group, and the stable JPEG/MJPEG + FFmpeg + AMD AMF render pipeline is unchanged.
+
+The local model contract is `local-tactical-presentation.schema.json`. Each model retains the scene, facility ID, canonical campaign time, legacy source time, authority, source reference, units, routes and structures. The frame-audit sidecar records whether a native local scene was rendered and how many tactical units were present.
 
 ## Phase 1 — source-to-renderer mapping and local battle timeline
 
 The implementation baseline and system-by-system mapping are documented in [SOURCE_RENDERER_MAP.md](SOURCE_RENDERER_MAP.md). The scheduler now prefers the original source-page `facility.campaign.contact / assault / finish` windows instead of relying only on sampled facility status/control changes. Single-facility engagements are retained, and each cutaway frame advances the original AMOS local scene through the source contact → assault → finish milestones. Facility state/control events outside a planned engagement window are retained as separate source-backed inserts; they do not overwrite the planned interval.
 
-The renderer also writes a sidecar file named `<output>.frame-audit.json`. It records every captured frame's presentation/campaign time, active scene, facility ID, phase, source time, original-SVG usage and fallback flag, plus per-facility summary counts. This audit is required to distinguish a real original-page scene in the final video from a fallback or static schematic.
+The renderer also writes a sidecar file named `<output>.frame-audit.json`. It records every captured frame's presentation/campaign time, active scene, facility ID, phase, source time, native local-scene usage, tactical-unit count and fallback flag, plus per-facility summary counts. This audit is required to distinguish a real original-page scene in the final video from a fallback or static schematic.
 
 **This is an implementation step, not a completed visual acceptance claim.** Run the smoke workflow and inspect short ammunition-depot and second-facility samples before starting another full-length render.
 
