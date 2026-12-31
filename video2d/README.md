@@ -80,7 +80,7 @@
 
 - 工作台播放不再按关键帧逐格跳转；现在按连续战役时钟推进，并在任意小数时刻对单位坐标、人员损耗和镜头进行插值。
 - MP4 输出采用固定 30 FPS 帧时钟，逐帧推进 D+001 至 D+210，再编码为恒定帧率视频；不是把 419 个关键帧直接拼成幻灯片。
-- 默认完整纪录片目标 660 秒，约 11 分钟；210 天战役按连续时间演绎，并为每项行动记录分配叙事段落。结尾额外保留 15 秒，在 D+210 最终态势上完成总结。
+- 默认完整纪录片目标 900 秒，约 15 分钟；210 天战役按连续时间演绎，并为每项行动记录分配叙事段落。结尾额外保留 15 秒，在 D+210 最终态势上完成总结。
 - CI 的 5 秒样片只用于快速验证 4K 编码、音轨和帧率，完整战役被极度压缩，不能作为最终播放节奏/流畅度的观感样片。
 
 ## 本地一键性能诊断
@@ -107,7 +107,7 @@
 - 对 FFmpeg 的 `h264_amf` 执行 60 帧 720p 短编码，验证 AMD AMF 是否真正能启动，而不只是检查编码器名称是否存在。
 - 浏览器 JS 堆内存、系统内存，以及 `libx264`、`h264_amf`、`hevc_amf` 编码器可用性。
 
-**本流程只导出真实 AMOS 数据并执行诊断，不会启动 11 分钟完整纪录片渲染，也不会修改 AMOS 推演数据。** 完整导出的战役 JSON 会保存在 `video2d/output/`，方便之后正式制作时追溯数据来源。
+**本流程只导出真实 AMOS 数据并执行诊断，不会启动 15 分钟完整纪录片渲染，也不会修改 AMOS 推演数据。** 完整导出的战役 JSON 会保存在 `video2d/output/`，方便之后正式制作时追溯数据来源。
 
 ## Windows 快捷启动
 
@@ -135,10 +135,10 @@ npx playwright install chromium
 导出 AMOS 战役 JSON 后运行：
 
 ```bash
-node video2d/render/render-campaign.cjs campaign.json output.mp4 660
+node video2d/render/render-campaign.cjs campaign.json output.mp4 900
 ```
 
-最后一个参数是成片时长（秒），默认 660 秒（11 分钟）。脚本会启用自动镜头并将战役时间从 D+001 连续演绎到 D+210。首次运行需要 Chromium 和 FFmpeg。4K 渲染对显存/内存、磁盘空间和处理器负载有较高要求；建议先用 5–10 秒做短样片验证。
+最后一个参数是成片时长（秒），默认 900 秒（15 分钟）。脚本会启用自动镜头并将战役时间从 D+001 连续演绎到 D+210。首次运行需要 Chromium 和 FFmpeg。4K 渲染对显存/内存、磁盘空间和处理器负载有较高要求；建议先用 5–10 秒做短样片验证。
 
 ## 数据接口
 
@@ -150,10 +150,10 @@ node video2d/render/render-campaign.cjs campaign.json output.mp4 660
 1. 先运行 `setup-windows.bat`，安装 Playwright Chromium；电脑还需要 Node.js 22+ 和 FFmpeg。
 2. 双击 `produce-documentary-windows.bat`。
 3. 程序会自动打开正式 AMOS 战役页面、导出完整战役数据，再调用 4K 渲染器制作完整纪录片。
-4. 默认时长为 660 秒（11 分钟），输出在 `video2d/output/AMOS_Frozen_Bastion_4K.mp4`；旁边会保留对应的 `.campaign.json`，便于追溯本片使用的战役数据。
-5. 也可从命令行指定输出路径和时长：`produce-documentary-windows.bat "D:\\AMOS\\FrozenBastion.mp4" 660`。
+4. 默认时长为 900 秒（15 分钟），输出在 `video2d/output/AMOS_Frozen_Bastion_4K.mp4`；旁边会保留对应的 `.campaign.json`，便于追溯本片使用的战役数据。
+5. 也可从命令行指定输出路径和时长：`produce-documentary-windows.bat "D:\\AMOS\\FrozenBastion.mp4" 900`。
 
-完整渲染采用真实 30 FPS 逐帧捕获，耗时至少接近影片时长，4K 编码还会额外占用时间和磁盘空间。CI 的短样片成功不等于完整 11 分钟成片已经在用户电脑生成；完整制作需在 Windows 本机运行。
+完整渲染采用真实 30 FPS 逐帧捕获，耗时至少接近影片时长，4K 编码还会额外占用时间和磁盘空间。CI 的短样片成功不等于完整 15 分钟成片已经在用户电脑生成；完整制作需在 Windows 本机运行。
 
 
 ## 从 GitHub Actions 下载完整诊断包
