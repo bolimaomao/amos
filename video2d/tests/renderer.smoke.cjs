@@ -30,6 +30,13 @@ const os = require('os');
   new Function(inlineScript[1]);
   const effectsSource = fs.readFileSync(path.resolve('video2d/documentary-effects.js'), 'utf8');
   new Function(effectsSource);
+  const cameraSource = workbenchHtml;
+  if (!cameraSource.includes('chapter.camera') ||
+      !cameraSource.includes("cameraSource?'amos_chapter_cam':'documentary_fallback'") ||
+      !cameraSource.includes('focusX:sourceCamera?Number(sourceCamera.x):null') ||
+      !cameraSource.includes('focusY:sourceCamera?Number(sourceCamera.y):null') ||
+      !cameraSource.includes('Chapter camera cues guide framing only'))
+    throw new Error('Documentary camera director is not consuming source chapter framing independently from visual styling');
   const renderSource = fs.readFileSync(path.resolve('video2d/render/render-campaign.cjs'), 'utf8');
   new Function(renderSource.split('\n').slice(1).join('\n'));
   if (!renderSource.includes('__amosSetPresentationTime') ||
@@ -273,6 +280,10 @@ const os = require('os');
     const firstOperationTime = Number(operations[0]?.time);
     if (operationCount < 15 || !campaign.events.some(e => e.type === 'chapter'))
       failures.push('campaign narrative source material is incomplete');
+    const cameraChapters = (campaign.chapters || []).filter(ch => ch.camera &&
+      Number.isFinite(ch.camera.x) && Number.isFinite(ch.camera.y) && ch.camera.zoom > 0);
+    if (cameraChapters.length < 20 || cameraChapters.some(ch => ch.source_ref?.indexOf('AMOS.chapters[') !== 0))
+      failures.push('original chapter camera framing cues or source provenance are missing');
 
     fs.writeFileSync(path.resolve('video2d/tests/.campaign-smoke.json'), JSON.stringify(campaign));
     const owners = new Set((campaign.facilities || []).flatMap(f => (f.states || []).map(s => s.control?.owner).filter(Boolean)));
