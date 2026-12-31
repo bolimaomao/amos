@@ -181,14 +181,19 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
     let localSceneActive = false;
     const frameAudit = { schema_version: 'amos.frame-audit.v1', fps: 30, frames_total: frameCount,
-      frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0, facilities: {} };
+      frames_captured: 0, local_scene_frames: 0, original_svg_frames: 0, facilities: {}, samples: [] };
     for (let frame = 0; frame < frameCount; frame++) {
       const filmProgress = frame / (frameCount - 1);
       const presentationTime = filmProgress * presentationDuration;
       await page.evaluate(({ time, activeDuration }) =>
         window.__amosSetPresentationTime(time, activeDuration),
         { time: presentationTime, activeDuration: activeStoryDuration });
-      const activeScene = await page.evaluate(() => window.__amosGetActiveFacilityScene());
+      const frameState = await page.evaluate(() => ({
+        activeScene: window.__amosGetActiveFacilityScene(),
+        campaignTime: window.__amosCurrentTime()
+      }));
+      const activeScene = frameState.activeScene;
+      let originalSvgUsed = false;
       if (activeScene) {
         const localPhase = activeScene.scene === 'generic' ? 'exterior' : activeScene.phase === 'interior' || (activeScene.phase === 'status' && activeScene.breach) ? 'interior' : 'exterior';
         const sourceScene = await tacticalPage.evaluate(args =>
@@ -213,6 +218,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         facilityAudit.last_source_time = Math.max(facilityAudit.last_source_time, Number(activeScene.time));
         frameAudit.local_scene_frames++;
         frameAudit.original_svg_frames++;
+        originalSvgUsed = true;
         localSceneActive = true;
       } else if (localSceneActive) {
         await page.evaluate(() => window.__amosClearLocalTacticalSvg());
@@ -221,6 +227,14 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       await waitForPaint();
       const jpeg = await page.locator('#canvas').screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
       if (!frameStream.write(jpeg)) await waitForDrain();
+      frameAudit.samples.push({
+        frame: frame + 1, presentation_time: Number(presentationTime.toFixed(6)),
+        campaign_time: Number(frameState.campaignTime),
+        scene: activeScene?.scene || null, facility_id: activeScene?.facilityId || null,
+        phase: activeScene?.phase || 'strategic',
+        source_time: Number(activeScene?.time ?? frameState.campaignTime),
+        original_svg: originalSvgUsed, fallback: !!activeScene && !originalSvgUsed
+      });
       frameAudit.frames_captured = frame + 1;
       if ((frame + 1) % 60 === 0 || frame === frameCount - 1)
         console.log('Captured image frames:', frame + 1, '/', frameCount);
