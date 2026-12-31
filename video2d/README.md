@@ -236,6 +236,12 @@ All 18 source facility plans now export contact, assault (when applicable), fini
 
 Medical and rescue remain explicitly marked as no-direct-assault support facilities; the export does not invent attacks on them.
 
+### Phase 6: original strategic landmass, territory and terrain labels
+
+The exporter now includes all five original `drawBase` landmass/territory SVG paths and all 12 `drawBase`/`drawTerrain` labels, preserving geometry, source time windows, color and font size. The Canvas renderer draws the paths with `Path2D` over the terrain background. The frame audit records active source map layers and labels.
+
+This transfers original landmass/territory geometry and labels. The separate terrain relief sample remains a distinct asset; complete source topographic relief is not yet claimed.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
