@@ -230,6 +230,12 @@ Unit keyframes now preserve hidden/landing flags, movement phase, formation ID a
 
 Unit milestones are tagged `amos_simulation_state`. They do not claim shot-by-shot weapon hit telemetry.
 
+### Phase 5: exact facility state and control timelines
+
+All 18 source facility plans now export contact, assault (when applicable), finish and campaign-end milestones, plus piecewise-constant status/control windows across the full campaign. Milestones preserve before/after owner and exact status text. The renderer uses these windows for facility marker status/ownership and records active milestone IDs in the frame audit.
+
+Medical and rescue remain explicitly marked as no-direct-assault support facilities; the export does not invent attacks on them.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
