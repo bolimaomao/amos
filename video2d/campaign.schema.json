@@ -17,7 +17,10 @@
     "defenses",
     "routes",
     "strategic_combat_timeline",
-    "simulation_event_timeline"
+    "simulation_event_timeline",
+    "chapter_event_links",
+    "chapter_event_coverage",
+    "chapter_event_unassigned_ids"
   ],
   "properties": {
     "schema_version": {
@@ -2062,6 +2065,45 @@
         },
         "additionalProperties": false
       }
+    },
+    "chapter_event_links": {
+      "type": "array",
+      "description": "Derived temporal associations only; nearest chapter timestamp is not a claim of semantic causality or editorial narration.",
+      "items": {
+        "type": "object",
+        "required": ["event_id", "chapter_id", "time_delta_days", "mapping_method", "authority", "source_ref"],
+        "properties": {
+          "event_id": {"type":"string","minLength":1},
+          "chapter_id": {"type":"string","minLength":1},
+          "time_delta_days": {"type":"number","minimum":0,"maximum":7},
+          "mapping_method": {"const":"nearest_chapter_by_source_time"},
+          "authority": {"enum":["amos_simulation_state","amos_facility_state"]},
+          "source_ref": {"type":"string","minLength":1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "chapter_event_coverage": {
+      "type": "array",
+      "description": "Per-source-chapter counts of linked authoritative unit and facility events.",
+      "items": {
+        "type": "object",
+        "required": ["chapter_id","event_ids","event_count","unit_event_count","facility_event_count","nearest_event_gap_days"],
+        "properties": {
+          "chapter_id":{"type":"string","minLength":1},
+          "event_ids":{"type":"array","items":{"type":"string"}},
+          "event_count":{"type":"integer","minimum":0},
+          "unit_event_count":{"type":"integer","minimum":0},
+          "facility_event_count":{"type":"integer","minimum":0},
+          "nearest_event_gap_days":{"type":["number","null"],"minimum":0}
+        },
+        "additionalProperties": false
+      }
+    },
+    "chapter_event_unassigned_ids": {
+      "type":"array",
+      "description":"Authoritative events more than seven campaign days from every source chapter timestamp; intentionally not assigned.",
+      "items":{"type":"string","minLength":1}
     }
   },
   "$defs": {
