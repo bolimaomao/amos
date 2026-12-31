@@ -303,6 +303,7 @@
         "type": "object",
         "required": [
           "kind",
+          "role",
           "filled",
           "authority",
           "source_ref"
@@ -315,7 +316,8 @@
               "polyline",
               "line",
               "circle",
-              "ellipse"
+              "ellipse",
+              "text"
             ]
           },
           "d": {
@@ -377,6 +379,41 @@
           "source_ref": {
             "type": "string",
             "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "label",
+              "runway",
+              "dock",
+              "building_footprint",
+              "trench",
+              "defensive_ring",
+              "linear_feature",
+              "filled_area",
+              "point_feature",
+              "detail"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "font_size": {
+            "type": "number",
+            "minimum": 0
+          },
+          "text_anchor": {
+            "enum": [
+              "start",
+              "middle",
+              "end"
+            ]
+          },
+          "stroke_width": {
+            "type": "number",
+            "minimum": 0
+          },
+          "dash": {
+            "type": "string"
           }
         },
         "additionalProperties": false
