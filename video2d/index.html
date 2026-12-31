@@ -296,7 +296,6 @@ function drawCombatAtmosphere(tr,time){
    }
   });
  }
- if(layer.sites)drawDefensiveWorks(tr,time);
  if(layer.sites){
   (data.facilities||[]).forEach(f=>{
    const states=f.states||[];let st=null;
@@ -673,6 +672,7 @@ function drawFrame(){
   });
   drawMovementTraces(tr,time);
  }
+ if(layer.sites)drawDefensiveWorks(tr,time);
  if(layer.sites){
   const defenseLabelIds=new Set(layer.labels&&zoom>=1.35?(data.defenses||[]).filter(d=>time>=d.start&&time<=d.end).map(d=>({d,p:d.points[Math.floor(d.points.length/2)]})).filter(v=>v.p&&Math.hypot(v.p.x-cameraX,v.p.y-cameraY)<250).sort((a,b)=>Math.hypot(a.p.x-cameraX,a.p.y-cameraY)-Math.hypot(b.p.x-cameraX,b.p.y-cameraY)).slice(0,4).map(v=>v.d.id):[]);
   (data.defenses||[]).forEach(d=>{
