@@ -32,7 +32,7 @@ const os = require('os');
   new Function(effectsSource);
   const cameraSource = workbenchHtml;
   if (!cameraSource.includes('chapter.camera') ||
-      !cameraSource.includes("cameraSource?'amos_chapter_cam':'documentary_fallback'") ||
+      !cameraSource.includes("cameraSource:sourceCamera?'amos_chapter_cam':'documentary_fallback'") ||
       !cameraSource.includes('focusX:sourceCamera?Number(sourceCamera.x):null') ||
       !cameraSource.includes('focusY:sourceCamera?Number(sourceCamera.y):null') ||
       !cameraSource.includes('Chapter camera cues guide framing only'))
