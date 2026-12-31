@@ -3,7 +3,7 @@
 Status: editorial structure for the 2D documentary renderer  
 Authority: AMOS campaign export only  
 Time range: D+001–D+210  
-Target runtime: 660 seconds (11 minutes), with a 15-second final-state hold
+Target runtime: 900 seconds (15 minutes), with a 15-second final-state hold
 
 ## Editorial rules
 
