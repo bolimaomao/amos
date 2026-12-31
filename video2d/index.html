@@ -1480,8 +1480,8 @@ function buildShotPlan(campaign){
  const eventPriority=cue=>{
   const type=String(cue.event_type||'');
   const terminal=/destroy|dead|surrender|escape|投降|阵亡|摧毁|突围|撤退/.test(type+' '+String(cue.status||''));
+  if(cue.focus_kind==='facility')return -1;
   if(terminal||cue.control_changed)return 0;
-  if(cue.focus_kind==='facility')return 1;
   if(/combat|engage|attack|fire|交战|战斗/.test(type))return 2;
   if(/suppress|pin|压制/.test(type))return 3;
   if(/move|retreat|advance|移动|撤退|推进/.test(type))return 4;
