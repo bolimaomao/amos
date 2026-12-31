@@ -1236,6 +1236,7 @@ function drawLocalTacticalPrimitives(model){
 }
 function drawLocalTacticalModel(model){
  if(!model)return;
+ ctx.save();const geometryScale=Math.max(.1,Math.min(10,Number(model.geometry_scale)||1));if(geometryScale!==1)ctx.scale(geometryScale,geometryScale);
  const colors={amos:'#72c8ef',mil:'#f07878',origin:'#c49aff',neutral:'#a9bac4'};
  (model.routes||[]).forEach(route=>{
   if(!Array.isArray(route.points)||route.points.length<2)return;
@@ -1314,6 +1315,7 @@ function drawLocalTacticalModel(model){
   }
   ctx.restore();
  });
+ ctx.restore();
 }
 function drawFacilityCutaway(time,w,h){
  const cut=facilityCutawayAt(time);if(!cut)return;
