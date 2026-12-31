@@ -884,7 +884,7 @@ function facilityCutawayAt(time,includeGrouped=false){
  if(!includeGrouped&&!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
  if(eventSequenceState){
   const active=eventSequenceStage(eventSequenceState);
-  if(active.item&&['exterior','interior','status'].includes(active.stage)){
+  if(active.item&&['approach','exterior','interior','status'].includes(active.stage)){
    return {facility:active.item.facility,event:active.item.event,scene:active.item.scene,
     age:active.stageElapsed,time:Number(active.sourceTime??eventSequenceState.group.anchorTime),breach:active.interior,
     phase:active.stage==='approach'||active.stage==='exterior'?'exterior':active.stage==='interior'?'interior':'status',sequence:true,
