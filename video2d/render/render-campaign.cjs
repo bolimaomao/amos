@@ -166,7 +166,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     await new Promise(resolve => server.close(resolve));
   }
 
-  writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), presentationDuration, tempWav, { activeStoryDuration, groups: sequenceGroups });
+  writeSoundtrackWav(JSON.parse(fs.readFileSync(campaignPath, 'utf8')), Math.ceil(presentationDuration * 30) / 30, tempWav, { activeStoryDuration, groups: sequenceGroups });
   // Prefer AMD AMF on Windows only after a real short encode succeeds; otherwise fall back safely.
   const amfArgs = ['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=30','-frames:v','30','-an','-c:v','h264_amf','-quality','quality','-rc','cqp','-qp_i','18','-qp_p','20','-f','null', process.platform === 'win32' ? 'NUL' : '/dev/null'];
   const amfProbe = process.platform === 'win32'
