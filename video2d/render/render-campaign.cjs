@@ -202,8 +202,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       aftermath_frames: 0, aftermath_states: {}, damage_events: {},
       defense_site_count: 0, front_region_count: 0, obstacle_frames: 0, trench_frames: 0,
       active_obstacles: {}, active_trenches: {},
-      support_frames: 0, combat_zone_frames: 0, encirclement_frames: 0,
-      support_activities: {}, combat_zones: {}, encirclement_lines: {}, combat_phases: {},
+      support_frames: 0, combat_zone_frames: 0, encirclement_frames: 0, strategic_combat_timeline_frames: 0,
+      support_activities: {}, combat_zones: {}, encirclement_lines: {}, combat_phases: {}, strategic_combat_timeline: {},
       unit_milestone_frames: 0, unit_milestones: {},
       facility_milestone_frames: 0, facility_milestones: {},
       source_map_layer_frames: 0, source_map_layers: {}, terrain_labels: {},
@@ -293,7 +293,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       frameAudit.front_region_count = defensiveWorks.regions?.length || frameAudit.front_region_count;
       const activeObstacles = activeScene ? [] : (defensiveWorks.activeObstacles || []);
       const activeTrenches = activeScene ? [] : (defensiveWorks.activeTrenches || []);
-      const combatSupport = activeScene ? { support: [], zones: [], encirclement: [], phases: [] } : (frameState.combatSupport || { support: [], zones: [], encirclement: [], phases: [] });
+      const combatSupport = activeScene ? { support: [], zones: [], encirclement: [], phases: [], timeline: [] } : (frameState.combatSupport || { support: [], zones: [], encirclement: [], phases: [], timeline: [] });
       if (combatSupport.support.length) frameAudit.support_frames++;
       if (combatSupport.zones.length) frameAudit.combat_zone_frames++;
       if (combatSupport.encirclement.length) frameAudit.encirclement_frames++;
@@ -301,6 +301,10 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       combatSupport.zones.forEach(id => { frameAudit.combat_zones[id] = (frameAudit.combat_zones[id] || 0) + 1; });
       combatSupport.encirclement.forEach(id => { frameAudit.encirclement_lines[id] = (frameAudit.encirclement_lines[id] || 0) + 1; });
       combatSupport.phases.forEach(id => { frameAudit.combat_phases[id] = (frameAudit.combat_phases[id] || 0) + 1; });
+      if (combatSupport.timeline.length) frameAudit.strategic_combat_timeline_frames++;
+      combatSupport.timeline.forEach(id => {
+        frameAudit.strategic_combat_timeline[id] = (frameAudit.strategic_combat_timeline[id] || 0) + 1;
+      });
       const activeUnitMilestones = activeScene ? [] : (frameState.unitMilestones?.active || []);
       if (activeUnitMilestones.length) frameAudit.unit_milestone_frames++;
       activeUnitMilestones.forEach(m => { frameAudit.unit_milestones[m.id] = (frameAudit.unit_milestones[m.id] || 0) + 1; });
