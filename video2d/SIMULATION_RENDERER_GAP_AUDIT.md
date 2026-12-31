@@ -124,6 +124,13 @@ The largest missing content clusters are:
 
 The next implementation phases should be based on this audit. During development, GitHub Actions source/export/schema/browser/diagnostics checks are the acceptance gate. The user has explicitly deferred all PC-side MP4 visual review and the next full 15-minute render until the consolidated final release, when the implemented systems can be checked together.
 
+## Phase 8 implementation update — 2026-12-31
+
+- The source landing fleet now exports three transport-group routes and nine landing-craft routes.
+- The source fleet-return sequence now exports all three surviving AMOS vessels with the original 86–91 visibility window and 86–90 movement window.
+- Support activity count increases from 36 to 51; the schema includes separate movement-end and visibility-end values.
+- Playwright checks source-time activation for a transport group, a landing craft and the returning flagship.
+
 ## Phase 7 implementation update — 2026-12-31
 
 - All 16 original source battle-audio cue timestamps are exported.
