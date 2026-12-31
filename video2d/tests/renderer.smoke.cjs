@@ -777,7 +777,7 @@ const os = require('os');
       if (shotSourceAudit.some(shot => !shot.id || !shot.authority || !shot.sourceRef ||
           (shot.chapterId && shot.linkMethod !== 'nearest_chapter_by_source_time')))
         failures.push(vp.name + ' camera inserts lost source authority/reference or chapter-link metadata: ' + JSON.stringify(shotSourceAudit));
-      if (shotAudit.chapterCoverage.length !== campaign.chapters.length ||
+      if (shotAudit.chapterCoverage.length !== shotAudit.sourceChapterCount ||
           shotAudit.chapterCoverage.some(row => row.sourceEventCount < row.selectedShotCount))
         failures.push(vp.name + ' chapter camera coverage does not reconcile to source chapter links: ' + JSON.stringify(shotAudit.chapterCoverage));
       if (shotAudit.eventGaps.some(gap => gap < 2.59))
