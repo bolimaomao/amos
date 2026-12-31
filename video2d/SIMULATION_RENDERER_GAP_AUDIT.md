@@ -245,3 +245,12 @@ The first corrective implementation has now been committed on the feature branch
 - The renderer now reconstructs source geometry primitives (paths, rectangles, polylines, lines, circles, ellipses and text labels) using its own documentary Canvas styling. The original source SVG is not embedded or rasterized into the film. Six major scene families (depot, factory, power station, shipyard, airbase and enemy HQ) and 13 distinct support-facility layouts are covered by the bridge tests. Semantic presentation roles distinguish runway, dock, building footprint, trench, defensive ring, linear feature, filled area and point feature.
 - The dedicated JSON Schema now validates geometry scale and primitive records. Playwright coverage checks 20 local-scene variants, including separate airbase exterior/interior cases and required geometry-role assertions. The frame audit records geometry-bearing frames and per-facility primitive totals/maxima.
 - Remaining: geometry is still an extraction of the source page's designed presentation map, not real-world surveyed terrain. Semantic classification (perimeter vs trench vs dock/runway/building), complete label fidelity and full timed local-fire coverage need further work. Prove every scheduled scene has useful source-backed content and inspect captured MP4 frames. CI acceptance is not visual acceptance.
+
+
+## Phase 1 implementation update — chapter/event coverage
+
+- Added a temporal chapter association index for the unified authoritative simulation event timeline.
+- Each event is linked to its nearest source chapter timestamp only within a seven-day campaign-time threshold; events outside the threshold remain explicitly unassigned.
+- Per-chapter coverage rows report event IDs and separate unit-state/facility-state counts, including zero-event chapters.
+- The mapping is explicitly temporal and does not invent semantic relationships, causes, narration or outcomes.
+- Export validation and Playwright smoke tests check complete event accounting, unique IDs, source authority/reference preservation, exact time deltas and chapter totals.
