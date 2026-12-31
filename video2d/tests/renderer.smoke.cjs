@@ -48,7 +48,10 @@ const os = require('os');
       !renderSource.includes('active_operational_assets:') ||
       !renderSource.includes('aftermath: window.__amosAftermathProbe') ||
       !renderSource.includes('active_aftermath_states:') ||
-      !renderSource.includes('active_damage_events:'))
+      !renderSource.includes('active_damage_events:') ||
+      !renderSource.includes('defensiveWorks: window.__amosDefensiveWorksProbe') ||
+      !renderSource.includes('active_obstacles:') ||
+      !renderSource.includes('active_trenches:'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -101,7 +104,9 @@ const os = require('os');
       !frameSource.includes('drawAftermathStates(tr,time)') ||
       !frameSource.includes('drawDamageEvents(tr,time)') ||
       !workbenchHtml.includes('window.__amosOperationalAssetProbe=') ||
-      !workbenchHtml.includes('window.__amosAftermathProbe='))
+      !workbenchHtml.includes('window.__amosAftermathProbe=') ||
+      !frameSource.includes('drawDefensiveWorks(tr,time)') ||
+      !workbenchHtml.includes('window.__amosDefensiveWorksProbe='))
     failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
@@ -168,6 +173,14 @@ const os = require('os');
           !Number.isFinite(s.start) || !Number.isFinite(s.end) || s.end <= s.start ||
           !['burning','smoldering'].includes(s.state) || !evidencePoint(s)))
       failures.push('source-backed damage/aftermath timelines missing or malformed');
+    if (!Array.isArray(campaign.defense_sites) || campaign.defense_sites.length < 40 ||
+        campaign.defense_sites.some(s => !s.name || !s.kind || !s.tier || !s.region ||
+          !Array.isArray(s.states) || s.states.length < 419 ||
+          s.states.some(v => !['amos','contested','mil'].includes(v.owner))) ||
+        !Array.isArray(campaign.front_regions) || campaign.front_regions.length < 5 ||
+        !Array.isArray(campaign.obstacles) || campaign.obstacles.length < 15 ||
+        !Array.isArray(campaign.trenches) || campaign.trenches.length < 10)
+      failures.push('complete defensive-site/front-control/obstacle export missing or malformed');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
     const operations = campaign.events.filter(e => e.type === 'operation').sort((a, b) => a.time - b.time);
@@ -245,6 +258,12 @@ const os = require('os');
         persistentDamage: window.__amosAftermathProbe(damageTime).damage
       }), { stateTime: aftermathTarget ? aftermathTarget.start + .1 : 1e9,
            damageTime: damageTarget ? damageTarget.time + .1 : 1e9 });
+      const obstacleTarget = campaign.obstacles[0];
+      const defensiveProbe = await page.evaluate(time => window.__amosDefensiveWorksProbe(time),
+        obstacleTarget ? obstacleTarget.start + .1 : 1e9);
+      if (!defensiveProbe || defensiveProbe.sites < 40 || defensiveProbe.regions.length < 5 ||
+          !obstacleTarget || !defensiveProbe.activeObstacles.includes(obstacleTarget.id))
+        failures.push(vp.name + ' defensive-site/front-control/obstacle probe failed source-time coverage');
       if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
           !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
           !aftermathProbe.persistentDamage.includes('damage-ammo-explosion'))
