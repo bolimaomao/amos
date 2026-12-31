@@ -274,3 +274,8 @@ video2d\render-facility-sample-windows.bat "video2d\output\AMOS_Frozen_Bastion_4
 ```
 
 Use the matching `.campaign.json` saved next to your completed MP4 (adjust the example path/name if your output file is named differently). The default sample duration is 20 seconds. Each sample schedules only the selected facility's source-backed engagement/state windows; it retains the normal deterministic frame capture and writes a matching `.frame-audit.json` sidecar. Facility IDs are the original export IDs (for example `ammo`, `factory`, `power`, `shipyard`, `airbase`). Do not start another full 15-minute render until these samples and their frame-audit records pass visual review.
+
+
+### Chapter-to-authoritative-event coverage index
+
+The source export now includes `chapter_event_links[]`, `chapter_event_coverage[]` and `chapter_event_unassigned_ids[]`. Each authoritative unit/facility state event is associated with the nearest source chapter timestamp only when the gap is at most seven campaign days. The mapping method is explicitly `nearest_chapter_by_source_time`; it is a temporal indexing aid, **not** a claim that the chapter semantically explains the event or that narration has been written. Per-chapter rows retain event IDs and separate unit/facility authority counts. Events outside the seven-day threshold remain explicitly unassigned rather than being forced into a chapter. The Playwright workflow validates one-to-one accounting, source refs, authority preservation, time deltas and per-chapter count consistency.
