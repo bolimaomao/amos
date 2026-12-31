@@ -35,9 +35,9 @@ Status meanings:
 | Strategic defensive works | Defense lines, defense-site tiers/types, control state, region/site grouping, front control and obstacles | All source defensive sites with type/tier/region and sampled ownership; eight front regions; 21 obstacle/minefield belts; 35 trench rectangles; Canvas rendering and frame coverage | **Largely covered for exported source fields** — detailed tactical geometry and visual MP4 acceptance remain open |
 | Facility status and ownership | Facility campaign plans, facility status/control, damage and dedicated facility scenes | All 18 facility plans export contact/assault/finish milestones and piecewise status/control windows; scheduler uses source intervals | **Largely covered for timing/control fields** — local tactical presentation and final cutaway visibility still require acceptance |
 | Local facility tactical battles | Dedicated depot/factory/power/shipyard/HQ/airbase and other facility layouts; local defenders, attack groups, movement phases and local fire effects | 20 tested scene variants; six major scene families plus 13 distinct support layouts; source geometry, labels, routes, units and effects redrawn in documentary Canvas | **Partial / critical gap** — source scripts remain presentation-only; timing/content coverage and captured MP4 visual acceptance remain open |
-| Firefights, bombardment and local impacts | Strategic combat drawing plus scene-specific local fire-effect schedules and tactical attack-group scripts | 36 combined-support activities, seven combat zones, six encirclement segments, five combat-phase labels and selected local timed effects | **Partial** — this preserves source presentation chronology, not a complete weapon-launch/hit/damage event stream |
+| Firefights, bombardment and local impacts | Strategic combat drawing plus scene-specific local fire-effect schedules and tactical attack-group scripts | 51 combined-support activities, seven combat zones, six encirclement segments, five combat-phase labels and selected local timed effects | **Partial** — this preserves source presentation chronology, not a complete weapon-launch/hit/damage event stream |
 | Landing fleet and fleet return | Dedicated landing-fleet and fleet-return drawing functions | Three transport-group routes, nine landing-craft routes and three returning-vessel routes with separate movement/visibility windows | **Largely covered for source presentation trajectories** — not independent vessel telemetry |
-| Combined fire support | Dedicated combined-support rendering and timed support/impact presentation | 36 source-timed combined-support activities are exported, animated and frame-audited | **Partial** — source activity display is transferred; confirmed weapon launches/hits are not claimed |
+| Combined fire support | Dedicated combined-support rendering and timed support/impact presentation | 51 source-timed combined-support activities are exported, animated and frame-audited | **Partial** — source activity display is transferred; confirmed weapon launches/hits are not claimed |
 | Aircraft, vessels and rail artillery | Dedicated operational-asset rendering for aircraft, vessels and rail artillery | 25 source-page operational-asset trajectories, including aircraft, surface vessels, landing craft and rail-artillery assets, are exported and rendered | **Partial** — scripted source trajectories, not independent platform telemetry |
 | Damage and environmental aftermath | Damage layer plus persistent burning, smoke and smoldering aftermath | Four persistent source damage markers and 13 timed burning/smoldering states are exported and rendered | **Partial** — limited source presentation markers, not a complete damage simulation/event stream |
 | Terrain and strategic map layers | Original base, terrain, region details, front control, obstacles and map LOD | Five original base landmass/territory paths and 12 source labels are exported; separate Antarctic terrain relief is drawn in Canvas | **Partial** — base geometry/labels are transferred, but full source topographic relief and surveyed geography are not present |
@@ -107,10 +107,10 @@ Thus CI success is a useful integration check, not a complete visual-parity acce
 ### P1 — restore missing strategic systems
 
 6. **Completed first pass:** export/render landing fleet and fleet-return trajectories (3 transport groups, 9 landing craft, 3 return vessels).
-7. **Completed first pass / partial authority:** export/render 36 combined-support activities and 25 operational-asset trajectories; these remain source presentation paths, not independent telemetry.
+7. **Completed first pass / partial authority:** export/render 51 combined-support activities and 25 operational-asset trajectories; these remain source presentation paths, not independent telemetry.
 8. **Partially completed:** export/render persistent damage and aftermath (4 damage markers, 13 timed burning/smoldering states); the source event stream is not exhaustive.
 9. **Completed first pass:** export/render all source defensive sites, eight front regions, 21 obstacle/minefield belts and 35 trench rectangles.
-10. **In progress / partial:** preserve strategic combat chronology with seven combat zones, six encirclement segments and five phase labels; a complete authoritative exchange/weapon-hit stream is still absent.
+10. **In progress / partial:** preserve strategic combat chronology with 51 support activities, seven combat zones, six encirclement segments and five phase labels, indexed as 69 source-presentation windows with per-event frame audit; a complete authoritative exchange/weapon-hit stream is still absent.
 
 ### P2 — parity and polish
 
@@ -184,7 +184,7 @@ The next implementation phases should be based on this audit. During development
 
 ## Phase 3 implementation update — 2026-12-31
 
-- The exporter now carries 36 source-page combined-support activities, including aircraft, artillery streams, naval routes, landing-group routes and impact markers.
+- The exporter now carries 51 source-page combined-support activities, including aircraft, artillery streams, naval routes, landing-group routes and impact markers.
 - Cyclic activity period/phase offsets are preserved for repeated source-page artillery and naval-impact animations.
 - Seven combat zones, six staged Wolf Fang encirclement lines and five combat-phase labels are exported and rendered.
 - Frame-audit records active support activities, combat zones, encirclement segments and phase labels.
