@@ -103,6 +103,59 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      # P0 facility acceptance: render the real ammunition-depot engagement through its full local-scene sequence.
+      # This is a targeted 12-second 4K sample, not a full-campaign render.
+      - name: Render twelve-second ammunition-depot local battle sample
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: |
+          AMOS_RENDER_FACILITY_SAMPLE=ammo node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-ammo-facility-12s-4k.mp4 12
+      - name: Verify continuous ammunition-depot exterior-to-interior transition
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const { execFileSync } = require('child_process');
+          const video = '/tmp/amos-ammo-facility-12s-4k.mp4';
+          const audit = JSON.parse(fs.readFileSync(video + '.frame-audit.json', 'utf8'));
+          const facility = audit.facilities?.ammo;
+          const fail = message => { throw new Error('Ammunition-depot local-scene acceptance failed: ' + message); };
+          if (audit.sample_facility !== 'ammo') fail('sample was not isolated to facility id ammo');
+          if (audit.frames_total !== 360 || audit.frames_captured !== 360) fail('expected 360 captured frames at 30fps: ' + JSON.stringify({total:audit.frames_total,captured:audit.frames_captured}));
+          if (!facility || facility.facility_id !== 'ammo') fail('per-facility audit record is missing');
+          if (!facility.phases?.exterior || !facility.phases?.interior || !facility.phases?.status) fail('exterior, interior and status phases were not all rendered: ' + JSON.stringify(facility.phases));
+          if (!(audit.local_scene_frames > 0) || audit.native_local_scene_frames !== audit.local_scene_frames) fail('frames did not consistently use the native source local-scene bridge');
+          if (!(facility.tactical_units_max > 0) || !(facility.facility_structures_total > 0) || !(facility.geometry_primitives_total > 0)) fail('local scene lacks source tactical units, facility structures or geometry primitives');
+          if (facility.source_authority !== 'amos_facility_state' || facility.source_ref !== 'AMOS.facilities.ammo.campaign') fail('facility campaign authority/source reference was not preserved: ' + JSON.stringify({authority:facility.source_authority,source_ref:facility.source_ref}));
+          const active = audit.samples.filter(s => s.facility_id === 'ammo' && s.sequence_stage);
+          const required = ['approach','exterior','interior','status'];
+          const stages = [...new Set(active.map(s => s.sequence_stage))];
+          if (required.some(stage => !stages.includes(stage))) fail('missing continuous sequence stages: ' + JSON.stringify({required,stages}));
+          let last = -1;
+          for (const stage of required) {
+            const sample = active.find(s => s.sequence_stage === stage);
+            if (!sample || !sample.native_local_scene || sample.fallback || sample.source_ref !== facility.source_ref) fail('stage did not render native source geometry: ' + stage + ' ' + JSON.stringify(sample));
+            if (sample.presentation_time <= last) fail('sequence stages are not in chronological order');
+            last = sample.presentation_time;
+            const framePath = '/tmp/amos-ammo-stage-' + stage + '.png';
+            execFileSync('ffmpeg', ['-hide_banner','-loglevel','error','-ss',String(sample.presentation_time + 0.04),'-i',video,'-frames:v','1',framePath]);
+          }
+          const sourceTimes = active.map(s => s.source_time).filter(Number.isFinite);
+          if (sourceTimes.length < 10 || Math.min(...sourceTimes) < 52.9 || Math.max(...sourceTimes) > 63.1) fail('source time did not advance through the recorded D+053 to D+063 engagement: ' + JSON.stringify({min:Math.min(...sourceTimes),max:Math.max(...sourceTimes)}));
+          execFileSync('ffprobe', ['-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate','-of','json',video], {stdio:'pipe'});
+          console.log('Ammunition-depot local-scene acceptance passed:', JSON.stringify({frames:audit.frames_captured,facilityFrames:facility.frames,phases:facility.phases,sequenceStages:stages,sourceTime:[Math.min(...sourceTimes),Math.max(...sourceTimes)],nativeLocalSceneFrames:audit.native_local_scene_frames,structures:facility.facility_structures_total,geometryPrimitives:facility.geometry_primitives_total}));
+          NODE
+      - name: Upload ammunition-depot local-scene sample and stage frames
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: amos-ammunition-depot-local-scene-12s-4k
+          path: |
+            /tmp/amos-ammo-facility-12s-4k.mp4
+            /tmp/amos-ammo-facility-12s-4k.mp4.frame-audit.json
+            /tmp/amos-ammo-stage-*.png
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Clean temporary campaign fixture
         if: always()
         run: rm -f video2d/tests/.campaign-smoke.json
