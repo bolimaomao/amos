@@ -45,7 +45,10 @@ const os = require('os');
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
       !renderSource.includes('operationalAssets: window.__amosOperationalAssetProbe') ||
-      !renderSource.includes('active_operational_assets:'))
+      !renderSource.includes('active_operational_assets:') ||
+      !renderSource.includes('aftermath: window.__amosAftermathProbe') ||
+      !renderSource.includes('active_aftermath_states:') ||
+      !renderSource.includes('active_damage_events:'))
     throw new Error('Final documentary renderer is not connected to synchronized source-time sequences and frame-level source audit');
   if (!renderSource.includes('process.argv[4] || 900') ||
       !renderSource.includes('chunkFrames = sampleRate') ||
@@ -95,7 +98,10 @@ const os = require('os');
   const battleEventLayer = frameSource.indexOf('drawBattleEventMarkers(tr,time)');
   const worldEventLayer = frameSource.indexOf('drawWorldEventMarkers(tr,time)');
   if (!frameSource.includes('drawOperationalAssets(tr,time)') ||
-      !workbenchHtml.includes('window.__amosOperationalAssetProbe='))
+      !frameSource.includes('drawAftermathStates(tr,time)') ||
+      !frameSource.includes('drawDamageEvents(tr,time)') ||
+      !workbenchHtml.includes('window.__amosOperationalAssetProbe=') ||
+      !workbenchHtml.includes('window.__amosAftermathProbe='))
     failures.push('source-backed operational asset renderer/probe is missing');
   if (frameStart < 0 || frameEnd < 0 || !(atmosphereLayer >= 0 && atmosphereLayer < visualCueLayer &&
       visualCueLayer < battleEventLayer && battleEventLayer < worldEventLayer))
@@ -145,6 +151,7 @@ const os = require('os');
     if (!Array.isArray(campaign.visual_cues) || campaign.visual_cues.length < 5 ||
         campaign.visual_cues.some(c => c.authority !== 'amos_presentation_only' || !Number.isFinite(c.x) || !Number.isFinite(c.y)))
       failures.push('source-backed visual cue export missing or malformed');
+    const evidencePoint = s => Number.isFinite(s.x) && Number.isFinite(s.y) && !!s.source_ref;
     const assets = campaign.operational_assets || [];
     const assetKinds = new Set(assets.map(a => a.kind));
     if (assets.length < 20 ||
@@ -153,6 +160,14 @@ const os = require('os');
           !Number.isFinite(a.start) || !Number.isFinite(a.end) || a.end <= a.start ||
           !Array.isArray(a.path) || a.path.length < 2 || a.path.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))))
       failures.push('source-backed operational asset timelines missing or malformed');
+    if (!Array.isArray(campaign.damage_events) || campaign.damage_events.length < 4 ||
+        campaign.damage_events.some(e => e.authority !== 'amos_source_presentation' ||
+          !Number.isFinite(e.time) || !Number.isFinite(e.x) || !Number.isFinite(e.y) || !e.source_ref) ||
+        !Array.isArray(campaign.aftermath_states) || campaign.aftermath_states.length < 13 ||
+        campaign.aftermath_states.some(s => s.authority !== 'amos_source_presentation' ||
+          !Number.isFinite(s.start) || !Number.isFinite(s.end) || s.end <= s.start ||
+          !['burning','smoldering'].includes(s.state) || !evidencePoint(s)))
+      failures.push('source-backed damage/aftermath timelines missing or malformed');
     if (campaign.timeline.length < 419 || campaign.units.length < 150 || !campaign.events.length)
       failures.push('AMOS export is missing expected full-campaign data');
     const operations = campaign.events.filter(e => e.type === 'operation').sort((a, b) => a.time - b.time);
@@ -222,6 +237,18 @@ const os = require('os');
       if (!assetProbe.available || assetProbe.activeAtCampaignStart !== 0 ||
           !assetProbeTarget || !assetProbe.activeAtSourceTime.includes('amos-interceptor'))
         failures.push(vp.name + ' operational asset probe is missing or does not respect source-backed activity windows');
+      const aftermathTarget = campaign.aftermath_states.find(s => s.site_id === 'fuel-reserve' && s.state === 'burning');
+      const damageTarget = campaign.damage_events.find(e => e.id === 'damage-ammo-explosion');
+      const aftermathProbe = await page.evaluate(({ stateTime, damageTime }) => ({
+        available: typeof window.__amosAftermathProbe === 'function',
+        activeBurn: window.__amosAftermathProbe(stateTime).states,
+        persistentDamage: window.__amosAftermathProbe(damageTime).damage
+      }), { stateTime: aftermathTarget ? aftermathTarget.start + .1 : 1e9,
+           damageTime: damageTarget ? damageTarget.time + .1 : 1e9 });
+      if (!aftermathProbe.available || !aftermathTarget || !damageTarget ||
+          !aftermathProbe.activeBurn.includes(aftermathTarget.id) ||
+          !aftermathProbe.persistentDamage.includes('damage-ammo-explosion'))
+        failures.push(vp.name + ' damage/aftermath probe does not preserve source time windows and persistent markers');
       if (!localSceneBridge.set || !localSceneBridge.clear || !localSceneBridge.active)
         failures.push(vp.name + ' original AMOS local tactical scene bridge is not connected: ' + JSON.stringify(localSceneBridge));
       const localSceneAccepted = await page.evaluate(svg =>
