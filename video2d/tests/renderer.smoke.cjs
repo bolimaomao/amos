@@ -309,12 +309,13 @@ const os = require('os');
       const scenes = samples.map(sample => {
         const rendered = window.__amosRenderLocalTacticalScene(sample);
         const model = rendered?.model;
-        return { scene: sample.scene, model, ok: !!model && model.schema_version === 'amos.local-tactical-presentation.v1',
+        return { scene: sample.scene, facilityId: sample.facilityId || '', sourceRef: model?.source_ref, model, ok: !!model && model.schema_version === 'amos.local-tactical-presentation.v1',
           authority: model?.authority, hasFortification: Array.isArray(model?.structures),
           hasSceneContent: !!model && (model.units.length + model.routes.length + model.structures.length > 0),
           unitCount: model?.units?.length || 0, routeCount: model?.routes?.length || 0,
           structureCount: model?.structures?.length || 0, effectCount: model?.effects?.length || 0, facilityStructureCount: model?.facility_structures?.length || 0,
-          sourcedUnits: model?.units?.every(u => u.authority === 'amos_source_presentation' && !!u.source_ref) ?? false };
+          sourcedUnits: model?.units?.every(u => u.authority === 'amos_source_presentation' && !!u.source_ref) ?? false,
+          sourcedStructures: model?.facility_structures?.every(v => v.authority === 'amos_source_presentation' && v.source_ref?.startsWith((model.source_ref || '') + '.facility_structures[')) ?? false };
       });
       const fixture = window.__amosRenderLocalTacticalScene({ scene: 'depot', facilityId: 'ammo', phase: 'exterior', time: 61, breach: false })?.model || null;
       return { scenes, fixture };
@@ -334,7 +335,7 @@ const os = require('os');
       }));
     if (localSceneProbe.length !== 18 || localSceneProbe.some(item =>
         !item.ok || item.authority !== 'amos_source_presentation' || !item.hasFortification ||
-        !item.hasSceneContent || !item.sourcedUnits || (item.scene === 'generic' && item.facilityStructureCount < 2)) ||
+        !item.hasSceneContent || !item.sourcedUnits || !item.sourcedStructures || (item.scene === 'generic' && (item.facilityStructureCount < 2 || item.sourceRef !== 'AMOS.local_tactical_scene.facilities.' + item.facilityId))) ||
         !localSceneModelFixture || !localSceneModelFixture.units.length || !localSceneModelFixture.routes.length || !localSceneModelFixture.effects.length)
       failures.push('structured local tactical presentation export is incomplete: ' + JSON.stringify(localSceneProbe));
     await source.close();
