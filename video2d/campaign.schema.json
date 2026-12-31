@@ -595,6 +595,30 @@
           },
           "source_ref": {
             "type": "string"
+          },
+          "camera": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "x",
+              "y",
+              "zoom"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "zoom": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
