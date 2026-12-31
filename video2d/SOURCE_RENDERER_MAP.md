@@ -105,6 +105,14 @@ This map separates source-page systems from documentary presentation. A source f
 
 **Authority boundary:** the original territory/landmass geometry and labels are now transferred. The independent terrain relief sample is still a separate visual asset; this phase does not claim the source HTML has a complete heightmap/topographic mesh.
 
+## Phase 7 implementation completed in code
+
+1. The exporter now includes all 16 source battle-audio cue timestamps and four exact `playBattleCue` profiles (`air`, `naval`, `impact`, `artillery`).
+2. Profiles preserve start/end frequency, duration, peak gain, oscillator waveform, low-pass filter frequency and whether the source uses a noise oscillator.
+3. The WAV renderer now synthesizes cues from those source profiles, including exponential frequency sweeps, source-style gain envelopes and deterministic noise in place of `Math.random()`.
+4. The existing generated wind/ambience bed remains separate from the source cue layer; the source HTML does not contain recorded music or field-audio assets.
+5. Playwright smoke coverage checks all 16 cue timestamps, all four profiles and the profile-driven synthesis path.
+
 ## Important interpretation rules
 
 - `facility.campaign` is an explicit source-page campaign plan. It is not a newly simulated result and must not be re-labelled as a casualty or weapon-impact event.
