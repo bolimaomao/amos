@@ -224,6 +224,7 @@ These records are sampled from the original AMOS `defenseSiteControl`, `regionOw
 The exporter now includes 36 source-page support activities (aircraft routes, repeated artillery streams, naval routes, landing-group routes and impact markers), seven combat zones, six staged Wolf Fang encirclement segments and five phase labels. The renderer animates the source paths and timing; frame-audit records active support and combat chronology IDs.
 
 Repeated source animations retain their period/phase offsets. All these records are tagged `amos_source_presentation`; they are not authoritative weapon launches, hit confirmations, damage or casualty telemetry.
+The four source-presentation families are also compiled into a unified, time-sorted `strategic_combat_timeline[]` index (support activities, combat zones, encirclement segments and phase labels). The renderer probes this index and records per-event frame coverage in `strategic_combat_timeline` / `strategic_combat_timeline_frames`; it remains an index of displayed source schedules, not a verified combat-results log.
 
 ### Phase 4: exact unit combat state and outcome milestones
 
