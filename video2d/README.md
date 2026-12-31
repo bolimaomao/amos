@@ -224,6 +224,12 @@ The exporter now includes 36 source-page support activities (aircraft routes, re
 
 Repeated source animations retain their period/phase offsets. All these records are tagged `amos_source_presentation`; they are not authoritative weapon launches, hit confirmations, damage or casualty telemetry.
 
+### Phase 4: exact unit combat state and outcome milestones
+
+Unit keyframes now preserve hidden/landing flags, movement phase, formation ID and planned arrival. The exporter also emits exact unit milestones for movement/combat boundaries, suppression windows, retreat/isolation and terminal destroyed/surrendered/escaped outcomes. These use the original deterministic unit-state logic and are rendered as short source-position pulses; the frame audit records their active IDs.
+
+Unit milestones are tagged `amos_simulation_state`. They do not claim shot-by-shot weapon hit telemetry.
+
 ### Targeted local-facility sample (no full-campaign rerender)
 
 Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
