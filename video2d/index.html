@@ -1211,15 +1211,32 @@ function drawLocalTacticalPrimitives(model){
  const scale=Math.max(.1,Math.min(10,Number(model.geometry_scale)||1));
  if(scale!==1)ctx.scale(scale,scale);
  primitives.forEach(p=>{
-  ctx.save();ctx.globalAlpha=.72;
+  ctx.save();ctx.globalAlpha=.82;
   ctx.lineJoin='round';ctx.lineCap='round';
-  ctx.strokeStyle='#91a7b1';ctx.lineWidth=2.1/scale;
-  ctx.fillStyle='rgba(35,54,64,.48)';
+  const role=p.role||'detail';
+  const styles={
+   runway:{fill:'rgba(25,39,48,.96)',stroke:'#b9c7ca',width:3,dash:[]},
+   dock:{fill:'rgba(22,53,68,.92)',stroke:'#91b3c0',width:3,dash:[]},
+   building_footprint:{fill:'rgba(43,61,70,.9)',stroke:'#9aafb8',width:2.2,dash:[]},
+   trench:{fill:'rgba(111,126,113,.12)',stroke:'#9cab9e',width:5,dash:[5,4]},
+   defensive_ring:{fill:'rgba(0,0,0,0)',stroke:'#91a9b4',width:2.7,dash:[13,9]},
+   linear_feature:{fill:'rgba(0,0,0,0)',stroke:'#8299a4',width:2,dash:[8,6]},
+   filled_area:{fill:'rgba(34,52,62,.38)',stroke:'#718894',width:2.4,dash:[]},
+   point_feature:{fill:'rgba(8,18,25,.9)',stroke:'#d0bd91',width:2.2,dash:[]},
+   detail:{fill:'rgba(35,54,64,.36)',stroke:'#8299a4',width:1.6,dash:[]}
+  };
+  const style=styles[role]||styles.detail;
+  ctx.strokeStyle=style.stroke;ctx.fillStyle=style.fill;ctx.lineWidth=style.width/scale;
+  ctx.setLineDash(style.dash.map(v=>v/scale));
   if(p.kind==='path'&&p.d){
    try{const path=new Path2D(p.d);if(p.filled)ctx.fill(path);ctx.stroke(path);}catch(_){}
   }else if(p.kind==='rect'){
    if(p.filled)ctx.fillRect(p.x||0,p.y||0,p.width||0,p.height||0);
    ctx.strokeRect(p.x||0,p.y||0,p.width||0,p.height||0);
+   if(role==='runway'){
+    ctx.setLineDash([18/scale,14/scale]);ctx.lineWidth=2/scale;
+    ctx.beginPath();ctx.moveTo((p.x||0)+8,(p.y||0)+(p.height||0)/2);ctx.lineTo((p.x||0)+(p.width||0)-8,(p.y||0)+(p.height||0)/2);ctx.stroke();
+   }
   }else if(p.kind==='polyline'&&p.points){
    const points=p.points.trim().split(/\s+/).map(pair=>pair.split(',').map(Number)).filter(v=>v.length===2&&v.every(Number.isFinite));
    if(points.length>1){ctx.beginPath();points.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.stroke();}
@@ -1229,6 +1246,11 @@ function drawLocalTacticalPrimitives(model){
    ctx.beginPath();ctx.arc(p.cx||0,p.cy||0,p.r||0,0,Math.PI*2);if(p.filled)ctx.fill();ctx.stroke();
   }else if(p.kind==='ellipse'){
    ctx.beginPath();ctx.ellipse(p.cx||0,p.cy||0,p.rx||0,p.ry||0,0,0,Math.PI*2);if(p.filled)ctx.fill();ctx.stroke();
+  }else if(p.kind==='text'&&p.text){
+   ctx.setLineDash([]);ctx.font='600 '+Math.max(8,Number(p.font_size)||11)+'px Arial,"Microsoft YaHei",sans-serif';
+   ctx.textAlign=p.text_anchor||'middle';ctx.textBaseline='middle';
+   ctx.lineWidth=3/scale;ctx.strokeStyle='rgba(4,12,18,.92)';ctx.strokeText(p.text,p.x||0,p.y||0);
+   ctx.fillStyle='#d6e1e4';ctx.fillText(p.text,p.x||0,p.y||0);
   }
   ctx.restore();
  });
