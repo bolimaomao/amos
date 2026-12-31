@@ -32,18 +32,18 @@ Status meanings:
 | Strategic unit movement | Unit movement timing, routes, position interpolation, retreat/escape and movement stages | Unit keyframes, movement route and Canvas movement traces | **Largely covered** for exported strategic coordinates |
 | Unit combat state | Combat start/end, combat power, suppression, unit status and strategic combat drawing | Sampled state booleans and a small set of transition markers | **Partial** — no complete combat exchange/event chronology or original combat-layer reproduction |
 | Casualties, surrender, escape and suppression | Personnel-loss functions, dead/surrendered/escaped/suppressed states and damage display | Sampled personnel loss and state flags; transition markers for some changes | **Partial** — summary state is present, but the original loss/damage presentation and event detail are not fully transferred |
-| Strategic defensive works | Defense lines, defense-site tiers/types, control state, region/site grouping, front control and obstacles | Exported `defenses` polylines are drawn; source-page local scenes can include tactical fortification overlays | **Partial** — exported lines do not represent the complete defense-site/control/obstacle system |
-| Facility status and ownership | Facility campaign plans, facility status/control, damage and dedicated facility scenes | Facility positions and sampled status/control; world-event markers and cutaway scheduler | **Partial** — facility status is represented, but status transitions are not a complete substitute for each facility's battle timeline |
-| Local facility tactical battles | Dedicated depot/factory/power/shipyard/HQ/airbase and other facility layouts; local defenders, attack groups, movement phases and local fire effects | Structured local tactical presentation model (units/routes/structures) sampled by source time and redrawn in native Canvas | **Partial / critical gap** — native redraw is connected, but the local scripts remain presentation-only, scene-specific architecture is incomplete, and captured MP4 visual acceptance remains open |
-| Firefights, bombardment and local impacts | Strategic combat drawing plus scene-specific local fire-effect schedules and tactical attack-group scripts | A limited set of exported visual cues and generic combat-atmosphere effects; source-page local effects appear only inside a requested local scene | **Partial to missing** — no complete event transfer for the original strategic combat/fire-support layer |
-| Landing fleet and fleet return | Dedicated landing-fleet and fleet-return drawing functions | No corresponding exported fleet state/route/event collection | **Missing** |
-| Combined fire support | Dedicated combined-support rendering and timed support/impact presentation | A few hand-authored presentation-only impact cues; no complete support-unit/mission timeline | **Missing / partial cue only** |
-| Aircraft, vessels and rail artillery | Dedicated operational-asset rendering for aircraft, vessels and rail artillery | No equivalent asset-state export or full animated asset path | **Missing** |
-| Damage and environmental aftermath | Damage layer plus persistent burning, smoke and smoldering aftermath | Facility status colouring and a few transient visual cues; no exported damage/aftermath state timeline | **Missing** |
-| Terrain and strategic map layers | Original base, terrain, region details, front control, obstacles and map LOD | Separate terrain sample and Canvas recreation, routes, defense lines and facility/unit symbols | **Partial** — not a full reproduction of the original strategic map layer stack |
+| Strategic defensive works | Defense lines, defense-site tiers/types, control state, region/site grouping, front control and obstacles | All source defensive sites with type/tier/region and sampled ownership; eight front regions; 21 obstacle/minefield belts; 35 trench rectangles; Canvas rendering and frame coverage | **Largely covered for exported source fields** — detailed tactical geometry and visual MP4 acceptance remain open |
+| Facility status and ownership | Facility campaign plans, facility status/control, damage and dedicated facility scenes | All 18 facility plans export contact/assault/finish milestones and piecewise status/control windows; scheduler uses source intervals | **Largely covered for timing/control fields** — local tactical presentation and final cutaway visibility still require acceptance |
+| Local facility tactical battles | Dedicated depot/factory/power/shipyard/HQ/airbase and other facility layouts; local defenders, attack groups, movement phases and local fire effects | 20 tested scene variants; six major scene families plus 13 distinct support layouts; source geometry, labels, routes, units and effects redrawn in documentary Canvas | **Partial / critical gap** — source scripts remain presentation-only; timing/content coverage and captured MP4 visual acceptance remain open |
+| Firefights, bombardment and local impacts | Strategic combat drawing plus scene-specific local fire-effect schedules and tactical attack-group scripts | 36 combined-support activities, seven combat zones, six encirclement segments, five combat-phase labels and selected local timed effects | **Partial** — this preserves source presentation chronology, not a complete weapon-launch/hit/damage event stream |
+| Landing fleet and fleet return | Dedicated landing-fleet and fleet-return drawing functions | Three transport-group routes, nine landing-craft routes and three returning-vessel routes with separate movement/visibility windows | **Largely covered for source presentation trajectories** — not independent vessel telemetry |
+| Combined fire support | Dedicated combined-support rendering and timed support/impact presentation | 36 source-timed combined-support activities are exported, animated and frame-audited | **Partial** — source activity display is transferred; confirmed weapon launches/hits are not claimed |
+| Aircraft, vessels and rail artillery | Dedicated operational-asset rendering for aircraft, vessels and rail artillery | 25 source-page operational-asset trajectories, including aircraft, surface vessels, landing craft and rail-artillery assets, are exported and rendered | **Partial** — scripted source trajectories, not independent platform telemetry |
+| Damage and environmental aftermath | Damage layer plus persistent burning, smoke and smoldering aftermath | Four persistent source damage markers and 13 timed burning/smoldering states are exported and rendered | **Partial** — limited source presentation markers, not a complete damage simulation/event stream |
+| Terrain and strategic map layers | Original base, terrain, region details, front control, obstacles and map LOD | Five original base landmass/territory paths and 12 source labels are exported; separate Antarctic terrain relief is drawn in Canvas | **Partial** — base geometry/labels are transferred, but full source topographic relief and surveyed geography are not present |
 | Weather | No equivalent authoritative weather simulation/state export identified in the source-page systems audited | Documentary has its own `drawWeather` presentation routine | **Renderer-added** — must not be described as an original AMOS weather simulation |
-| Audio and battle cues | Original playback cue list and browser-generated battle sounds | Exported cue timestamps plus a generated wind/effect WAV | **Partial** — timing cues are transferred, but this is not the original sound system or a full scene-specific sound event track |
-| Documentary camera, narration and title treatment | Original HTML has interactive map focus/zoom and UI narration; it is not a documentary edit timeline | Documentary-specific story plan, shot plan, auto camera and overlays | **Documentary-specific implementation** — useful addition, not proof of simulation-system parity |
+| Audio and battle cues | Original playback cue list and browser-generated battle sounds | 16 source cue timestamps and four playback profiles are exported; deterministic WAV synthesis renders them with separate documentary ambience | **Partial** — cue profiles are source-backed, but full scene-specific synchronization and recorded field audio/music are absent |
+| Documentary camera, narration and title treatment | Original HTML has interactive map focus/zoom and UI narration; it is not a documentary edit timeline | 35 chapter camera cues feed the shot planner; structured story cards, chapter sequencing and title/end cards are documentary-specific | **Partial / documentary-specific** — camera framing is connected, but full narration and end-to-end narrative/visual acceptance remain open |
 
 ## Data-contract audit
 
@@ -97,23 +97,26 @@ Thus CI success is a useful integration check, not a complete visual-parity acce
 ## Priority gap list
 
 ### P0 — must be solved before another full-length render
-1. Build a source-to-renderer event coverage inventory for every original HTML layer and scene system.
-2. Drive local facility scenes from their own source-page battle intervals and facility campaign timing, not only from sampled facility status/control changes.
-3. Capture a continuous local-scene sequence across each attack/defence phase, preserving the original source-page time and scene transitions.
-4. Add a render-frame audit that records which source scene was active, its facility ID, phase, source time, and whether the Canvas used the original SVG or a fallback.
-5. Add visual acceptance samples for the ammunition depot and at least one other facility, verifying the exported MP4 frames actually show defenders, attack groups, movement and local fire effects.
+
+1. <status> **Completed (audit baseline):** build a source-to-renderer event coverage inventory for every original HTML layer and scene system. See `SOURCE_RENDERER_MAP.md` and this gap audit.
+2. <status> **Completed first pass:** drive local facility scenes from their own source-page battle intervals and facility campaign timing, not only from sampled facility status/control changes. The scheduler now uses contact/assault/finish intervals.
+3. <status> **Partially completed:** preserve continuous local-scene source-time sampling through attack/defence phases. The time mapping is connected, but scene-specific timed content still needs coverage validation.
+4. <status> **Completed:** add a render-frame audit for active source scene, facility ID, phase, source time, source authority/reference and SVG/fallback status.
+5. <status> **Not yet visually accepted:** render and inspect short MP4 samples for the ammunition depot and at least one other facility, verifying defenders, attack groups, movement and local effects. CI smoke is not a substitute for this visual gate.
 
 ### P1 — restore missing strategic systems
-6. Export and render landing fleet and fleet-return states.
-7. Export and render combined fire-support events and operational assets (aircraft, vessels and rail artillery).
-8. Export damage and environmental-aftermath state over time, rather than relying on a few transient cues.
-9. Export the full defensive-site/front-control/obstacle information, not only defense-line polylines.
-10. Preserve source-backed strategic combat activity beyond the six current unit-state transition marker types.
+
+6. <status> **Completed first pass:** export/render landing fleet and fleet-return trajectories (3 transport groups, 9 landing craft, 3 return vessels).
+7. <status> **Completed first pass / partial authority:** export/render 36 combined-support activities and 25 operational-asset trajectories; these remain source presentation paths, not independent telemetry.
+8. <status> **Partially completed:** export/render persistent damage and aftermath (4 damage markers, 13 timed burning/smoldering states); the source event stream is not exhaustive.
+9. <status> **Completed first pass:** export/render all source defensive sites, eight front regions, 21 obstacle/minefield belts and 35 trench rectangles.
+10. <status> **In progress / partial:** preserve strategic combat chronology with seven combat zones, six encirclement segments and five phase labels; a complete authoritative exchange/weapon-hit stream is still absent.
 
 ### P2 — parity and polish
-11. Compare the original strategic terrain/layer stack with the documentary recreation.
-12. Align source battle audio cues with local and strategic event timing; keep any newly composed ambience/effects explicitly identified as documentary audio.
-13. Validate all facilities and event windows, including single-facility events, not only simultaneous multi-facility groups.
+
+11. <status> **Partially completed:** compare/rebuild the source strategic map stack; five base paths and 12 labels are transferred, while full relief/topographic parity remains open.
+12. <status> **Partially completed:** 16 source audio cue times and four profiles are exported and rendered with deterministic WAV synthesis; full local/strategic synchronization and recorded field audio remain open.
+13. <status> **Completed first pass, visual acceptance pending:** all 18 facility plans and their source intervals are covered by the scheduler/diagnostics; 20 local scene variants are covered by Playwright. Final MP4 samples still need visual inspection.
 
 ## Audit conclusion
 
