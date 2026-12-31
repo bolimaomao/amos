@@ -58,6 +58,8 @@ const os = require('os');
        !renderSource.includes('local_tactical_route_count:') ||
        !renderSource.includes('local_facility_structure_count:') ||
        renderSource.includes('__amosSetLocalTacticalSvg') ||
+       workbenchHtml.includes('localSceneImage') ||
+       renderSource.includes('sourceScene.svg') ||
       !renderSource.includes('AMOS_RENDER_FACILITY_SAMPLE') ||
       !renderSource.includes('__amosSetFacilitySample') ||
       !renderSource.includes('operationalAssets: window.__amosOperationalAssetProbe') ||
