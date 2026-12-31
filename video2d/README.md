@@ -197,3 +197,14 @@ The implementation baseline and system-by-system mapping are documented in [SOUR
 The renderer also writes a sidecar file named `<output>.frame-audit.json`. It records every captured frame's presentation/campaign time, active scene, facility ID, phase, source time, original-SVG usage and fallback flag, plus per-facility summary counts. This audit is required to distinguish a real original-page scene in the final video from a fallback or static schematic.
 
 **This is an implementation step, not a completed visual acceptance claim.** Run the smoke workflow and inspect short ammunition-depot and second-facility samples before starting another full-length render.
+
+### Targeted local-facility sample (no full-campaign rerender)
+
+Use the selected-facility launcher to validate one original local battle interval without rendering the full 15-minute documentary:
+
+```bat
+video2d\render-facility-sample-windows.bat video2d\output\amos-frozen-bastion-campaign-v1.json ammo video2d\output\ammo-sample.mp4 20
+video2d\render-facility-sample-windows.bat video2d\output\amos-frozen-bastion-campaign-v1.json factory video2d\output\factory-sample.mp4 20
+```
+
+The default sample duration is 20 seconds. Each sample schedules only the selected facility's source-backed engagement/state windows; it retains the normal deterministic frame capture and writes a matching `.frame-audit.json` sidecar. Facility IDs are the original export IDs (for example `ammo`, `factory`, `power`, `shipyard`, `airbase`). Do not start another full 15-minute render until these samples and their frame-audit records pass visual review.
