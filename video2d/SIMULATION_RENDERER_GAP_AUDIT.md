@@ -224,7 +224,7 @@ The first corrective implementation has now been committed on the feature branch
 ## Phase 10 update — native local tactical presentation
 
 - The source HTML now tags its local tactical unit markers and selected attack-route geometry with machine-readable attributes. The documentary bridge samples those records at the requested source time and emits `amos.local-tactical-presentation.v1`.
-- The model carries unit positions and visible/dead state, route points, defensive structure markers, timed local fire/smoke cues, campaign time, legacy source time, authority and source references. All local tactical script records remain `amos_source_presentation`.
+- The model carries unit positions and visible/dead state, route points, defensive structure markers, facility-specific building footprints, timed local fire/smoke cues, campaign time, legacy source time, authority and source references. All local tactical script records remain `amos_source_presentation`.
 - The documentary Canvas draws its own unit glyphs, route strokes, structure markers and restrained time-dependent crater/smoke cues. It no longer draws the original source SVG image into the final frame.
 - A dedicated JSON Schema and Playwright checks cover the 18 named scene variants and a live ammunition-depot model fixture. The renderer frame audit records native local-scene frames, tactical-unit counts and timed-effect counts.
 - Remaining: add full facility-specific architectural detail and all local fire/impact state to the structured model; prove every scheduled scene has source-backed content; inspect actual captured MP4 frames in the consolidated final release. CI acceptance is not visual acceptance.
