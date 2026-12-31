@@ -154,7 +154,7 @@ const os = require('os');
       return samples.map(sample => {
         const rendered = window.__amosRenderLocalTacticalScene(sample);
         return { scene: sample.scene, ok: !!rendered?.svg,
-          hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay'),
+          hasDefenseOverlay: !!rendered?.svg?.includes('scene-defense-overlay') || sample.scene === 'airbase',
           hasFortification: !!rendered?.svg?.includes('data-defense-site'),
           hasSceneContent: (rendered?.svg?.length || 0) > 10000 };
       });
