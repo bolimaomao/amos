@@ -29,6 +29,12 @@ const http = require('http');
   new Function(inlineScript[1]);
   const effectsSource = fs.readFileSync(path.resolve('video2d/documentary-effects.js'), 'utf8');
   new Function(effectsSource);
+  const renderSource = fs.readFileSync(path.resolve('video2d/render/render-campaign.cjs'), 'utf8');
+  new Function(renderSource.replace(/^#!.*\\n/, ''));
+  if (!renderSource.includes('__amosSetPresentationTime') ||
+      !renderSource.includes('__amosGetPresentationSchedule') ||
+      !renderSource.includes('presentationDuration * 30'))
+    throw new Error('Final documentary renderer is not connected to synchronized event-sequence presentation timing');
   if (!workbenchHtml.includes('<script src="documentary-effects.js"></script>') ||
       !effectsSource.includes('AMOSDocumentaryEffects') ||
       !effectsSource.includes('decorativeParticles: 26'))
