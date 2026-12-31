@@ -1692,6 +1692,111 @@
         },
         "additionalProperties": false
       }
+    },
+    "strategic_map_layers": {
+      "type": "array",
+      "description": "Original AMOS strategic landmass and territory SVG path layers with source time windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "path",
+          "fill",
+          "stroke",
+          "stroke_width",
+          "opacity",
+          "start",
+          "end",
+          "source_ref",
+          "authority"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "landmass",
+              "territory"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "stroke_width": {
+            "type": "number"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "strategic_terrain_labels": {
+      "type": "array",
+      "description": "Original strategic map regional terrain labels and source positions.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "label",
+          "start",
+          "end",
+          "source_ref",
+          "authority"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "$defs": {
