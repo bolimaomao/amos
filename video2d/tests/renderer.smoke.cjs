@@ -293,8 +293,13 @@ const os = require('os');
       if (!Array.isArray(realEventGroups) || !realEventGroups.length || realEventGroups.some(group => group.count < 1 ||
           new Set(group.facilities.map(f => f.id)).size !== group.count ||
           group.facilities.some(f => !Number.isFinite(f.sourceStart) || !Number.isFinite(f.sourceEnd) ||
-            f.sourceEnd <= f.sourceStart || !f.sourceRef)))
+            (f.source === 'facility_campaign' && f.sourceEnd <= f.sourceStart) ||
+          (f.source === 'facility_state_event' && f.sourceEnd !== f.sourceStart) || !f.sourceRef)))
         failures.push(vp.name + ' source campaign facility intervals contain invalid timing, identity or provenance: ' + JSON.stringify(realEventGroups));
+      const facilityEventMerge = await page.evaluate(() => window.__amosFacilityEventMergeProbe());
+      if (!facilityEventMerge.some(e => e.facilityId === 'ammo' && e.source === 'facility_campaign') ||
+          !facilityEventMerge.some(e => e.facilityId === 'medical' && e.source === 'facility_state_event'))
+        failures.push(vp.name + ' facility campaign intervals and out-of-window state events were not both retained: ' + JSON.stringify(facilityEventMerge));
       const facilityPlanContract = await page.evaluate(() => window.__amosFacilityPlanContractProbe());
       if (facilityPlanContract.groups !== 1 || facilityPlanContract.count !== 1 ||
           facilityPlanContract.source !== 'facility_campaign' || facilityPlanContract.start !== 53 ||
