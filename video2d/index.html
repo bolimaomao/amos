@@ -741,7 +741,7 @@ function buildEventSequencePlan(campaign){
   return scene?{event,facility:f,time:contact,sourceStart:contact,sourceAssault:assault,sourceEnd:finish,scene,source:'facility_campaign'}:null;
  }).filter(Boolean);
  // Compatibility path for older exports that lack facility.campaign timing.
- const candidates=(planned.length?planned:(campaign.world_events||[]).filter(e=>{
+ const stateCandidates=(campaign.world_events||[]).filter(e=>{
   if(e.authority!=='amos_facility_state'||!Number.isFinite(Number(e.time))||Number(e.time)<campaignStart||Number(e.time)>=campaignEnd-.0001)return false;
   const status=String(e.status||e.label||e.description||''),owner=String(e.owner||e.control?.owner||'').toLowerCase();
   const important=e.type==='facility_control_changed'||/交战|争夺|失守|占领|摧毁|毁灭|爆炸|严重受损|部分受损|损毁|瘫痪|中断|被攻破|突破|空袭|炮击/.test(status)||['mil','destroyed','contested'].includes(owner);
@@ -751,7 +751,13 @@ function buildEventSequencePlan(campaign){
  }).map(e=>{
   const f=facilities.find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));
   return {event:e,facility:f,time:Number(e.time),sourceStart:Number(e.time),sourceAssault:Number(e.time),sourceEnd:Number(e.time),scene:resolveFacilityScene(f,e,true),source:'facility_state_event'};
- })).sort((a,b)=>a.time-b.time);
+ });
+ // Keep status/control events that occur outside a planned engagement window, and
+ // keep events for facilities whose source plan has no direct assault interval.
+ const stateOnly=stateCandidates.filter(item=>!planned.some(plan=>
+  String(plan.facility.id)===String(item.facility.id)&&
+  item.time>=plan.sourceStart-.0001&&item.time<=plan.sourceEnd+.0001));
+ const candidates=[...planned,...stateOnly].sort((a,b)=>a.time-b.time||String(a.facility.id).localeCompare(String(b.facility.id)));
  const groups=[];
  for(const item of candidates){
   let group=groups[groups.length-1];
