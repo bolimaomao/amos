@@ -187,8 +187,9 @@ const http = require('http');
           window.__amosCutawayProbe(time + 0.60)?.phase,
           window.__amosCutawayProbe(time + 1.05)?.phase
         ], sceneEvent.time);
-        if (phases.join(',') !== 'exterior,interior,status')
-          failures.push(vp.name + ' ' + scene + ' cutaway phase sequence is incorrect: ' + JSON.stringify(phases));
+        const expectedPhases = sceneEvent.breach ? 'exterior,interior,status' : 'exterior,status,status';
+        if (phases.join(',') !== expectedPhases)
+          failures.push(vp.name + ' ' + scene + ' cutaway phase sequence did not respect authoritative breach evidence: ' + JSON.stringify({ phases, breach: sceneEvent.breach, expectedPhases }));
       }
       const terminalCutaway = await page.evaluate(() => window.__amosCutawayProbe(210));
       if (terminalCutaway)
