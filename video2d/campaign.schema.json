@@ -1552,6 +1552,146 @@
         },
         "additionalProperties": false
       }
+    },
+    "facility_milestones": {
+      "type": "array",
+      "description": "Exact source-backed facility contact, assault, finish and campaign-end milestones with before/after control owner.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "facility_id",
+          "facility_name",
+          "type",
+          "x",
+          "y",
+          "status",
+          "owner_before",
+          "owner_after",
+          "control_changed",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "facility_name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "contact",
+              "assault",
+              "finish",
+              "campaign_end"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner_before": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "owner_after": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "control_changed": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_facility_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facility_state_windows": {
+      "type": "array",
+      "description": "Piecewise-constant original facility status/control windows from contact through campaign end.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "facility_id",
+          "facility_name",
+          "start",
+          "end",
+          "status",
+          "owner",
+          "control_label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "facility_name": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "control_label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_facility_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "$defs": {
