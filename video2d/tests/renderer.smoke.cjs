@@ -758,8 +758,9 @@ const os = require('os');
           (shot.focusUnitId || shot.focusFacilityId) && Number.isFinite(Number(shot.end)));
         return source ? { source, after: window.__amosShotAtProbe(Number(source.end) + 0.01) } : null;
       });
-      if (!shotExpiry || shotExpiry.after.time === shotExpiry.source.time)
-        failures.push(vp.name + ' expired event shot did not return control to a later chapter/event shot: ' + JSON.stringify(shotExpiry));
+      if (!shotExpiry || shotExpiry.after.source !== 'amos_chapter' || shotExpiry.after.sourceEventId ||
+          shotExpiry.after.focusUnitId || shotExpiry.after.focusFacilityId)
+        failures.push(vp.name + ' expired event shot did not release the camera back to chapter framing: ' + JSON.stringify(shotExpiry));
       const shotAudit = await page.evaluate(() => window.__amosShotPlanAudit());
       if (shotAudit.eventCount < 20)
         failures.push(vp.name + ' event camera insert count is unexpectedly low: ' + JSON.stringify(shotAudit));
