@@ -147,6 +147,14 @@ jobs:
           if (!fs.existsSync(narrationPath) || !fs.existsSync(subtitlePath)) fail('narration manifest or synchronized subtitle sidecar is missing');
           const narration = JSON.parse(fs.readFileSync(narrationPath, 'utf8'));
           const subtitles = fs.readFileSync(subtitlePath, 'utf8');
+          const audioMixPath = video.replace(/\\.mp4$/i, '') + '.audio-mix.json';
+          if (!fs.existsSync(audioMixPath)) fail('audio mix audit sidecar is missing');
+          const audioMix = JSON.parse(fs.readFileSync(audioMixPath, 'utf8'));
+          if (audioMix.schema_version !== 'amos.audio-mix-audit.v1' ||
+              audioMix.status !== 'ambience_and_effects_only' || audioMix.voice_track_count !== 0 ||
+              audioMix.final_audio?.sample_rate !== 48000 || audioMix.final_audio?.channels !== 2)
+            fail('48 kHz stereo soundtrack mix audit is invalid: ' + JSON.stringify(audioMix));
+
           const segments = narration.segments || [];
           const subtitleCues = (subtitles.match(/^\d+$/gm) || []).length;
           if (narration.schema_version !== 'amos.narration-timeline.v1' || !segments.length ||
@@ -169,6 +177,7 @@ jobs:
             /tmp/amos-ammo-facility-12s-4k.mp4.frame-audit.json
             /tmp/amos-ammo-facility-12s-4k.narration.json
             /tmp/amos-ammo-facility-12s-4k.srt
+            /tmp/amos-ammo-facility-12s-4k.audio-mix.json
             /tmp/amos-ammo-stage-*.png
           if-no-files-found: error
           compression-level: 0
