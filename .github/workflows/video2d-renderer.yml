@@ -160,9 +160,11 @@ jobs:
           if (!fs.existsSync(audioMixPath)) fail('audio mix audit sidecar is missing');
           const audioMix = JSON.parse(fs.readFileSync(audioMixPath, 'utf8'));
           if (audioMix.schema_version !== 'amos.audio-mix-audit.v1' ||
-              audioMix.status !== 'ambience_and_effects_only' || audioMix.voice_track_count !== 0 ||
+              audioMix.status !== 'music_and_ambience_only' || audioMix.voice_track_count !== 0 ||
+              audioMix.music_track?.looped_to_runtime !== true ||
+              !audioMix.mix_inputs?.includes('optional_background_music') ||
               audioMix.final_audio?.sample_rate !== 48000 || audioMix.final_audio?.channels !== 2)
-            fail('48 kHz stereo soundtrack mix audit is invalid: ' + JSON.stringify(audioMix));
+            fail('48 kHz stereo soundtrack/music mix audit is invalid: ' + JSON.stringify(audioMix));
 
           const segments = narration.segments || [];
           const subtitleCues = (subtitles.match(/^\d+$/gm) || []).length;
