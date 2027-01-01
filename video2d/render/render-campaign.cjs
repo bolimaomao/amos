@@ -190,6 +190,7 @@ function loadNarrationAudioTracks(manifestPath, segments) {
 }
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
 let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[];
+let narrationAudio={ tracks:[], manifest:null },musicTrack=null,subtitlePath='';
 
 (async () => {
   const server = http.createServer((req, res) => {
@@ -285,8 +286,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       });
     }
     const narrationAudioInput = process.env.AMOS_NARRATION_AUDIO_MANIFEST || '';
-    const narrationAudio = loadNarrationAudioTracks(narrationAudioInput, narrationSegments);
-    const musicTrack = loadOptionalMusicTrack(process.env.AMOS_MUSIC_TRACK || '', duration);
+    narrationAudio = loadNarrationAudioTracks(narrationAudioInput, narrationSegments);
+    musicTrack = loadOptionalMusicTrack(process.env.AMOS_MUSIC_TRACK || '', duration);
     const narrationAudioAuditPath = outputPath.replace(/\.mp4$/i, '') + '.audio-mix.json';
     const narrationAudioAudit = {
       schema_version: 'amos.audio-mix-audit.v1',
@@ -309,7 +310,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     };
     fs.writeFileSync(narrationAudioAuditPath, JSON.stringify(narrationAudioAudit, null, 2), 'utf8');
     const narrationManifestPath = outputPath.replace(/\.mp4$/i, '') + '.narration.json';
-    const subtitlePath = outputPath.replace(/\.mp4$/i, '') + '.srt';
+    subtitlePath = outputPath.replace(/\.mp4$/i, '') + '.srt';
     const narrationManifest = {
       schema_version: 'amos.narration-timeline.v1',
       campaign_id: campaignData.campaign.id,
