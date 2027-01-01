@@ -147,6 +147,46 @@ const os = require('os');
         audioStats.size !== 44 + Math.ceil(1.25 * 48000) * 4) {
       throw new Error('Streamed soundtrack WAV header or byte count is invalid');
     }
+    const narrationLoaderStart = renderSource.indexOf('function loadNarrationAudioTracks(');
+    const narrationLoaderEnd = renderSource.indexOf('\nconst mime =', narrationLoaderStart);
+    if (narrationLoaderStart < 0 || narrationLoaderEnd < 0)
+      throw new Error('Narration audio manifest loader could not be isolated for unit checks');
+    const loadNarrationAudioTracks = new Function('fs','path','spawnSync',
+      renderSource.slice(narrationLoaderStart, narrationLoaderEnd) + '\nreturn loadNarrationAudioTracks;')(
+        fs, path, require('child_process').spawnSync);
+    const narrationManifestPath = path.join(os.tmpdir(), 'amos-narration-audio-smoke-' + process.pid + '.json');
+    const narrationManifest = { schema_version: 'amos.narration-audio.v1', tracks: [{
+      segment_id: 'smoke-segment', file: path.basename(audioSmokePath), gain_db: -3,
+      fade_in_ms: 80, fade_out_ms: 120
+    }] };
+    fs.writeFileSync(narrationManifestPath, JSON.stringify(narrationManifest), 'utf8');
+    const loadedNarration = loadNarrationAudioTracks(narrationManifestPath, [{
+      id: 'smoke-segment', presentation_start: 2.5, presentation_end: 3.75
+    }]);
+    if (loadedNarration.tracks.length !== 1 ||
+        loadedNarration.tracks[0].segment_id !== 'smoke-segment' ||
+        loadedNarration.tracks[0].presentation_start !== 2.5 ||
+        loadedNarration.tracks[0].duration !== 1.25 ||
+        loadedNarration.tracks[0].gain_db !== -3)
+      throw new Error('Narration voice track did not preserve segment identity, presentation timing, duration or gain');
+    let duplicateRejected = false;
+    try {
+      loadNarrationAudioTracks(narrationManifestPath, [{ id:'smoke-segment', presentation_start:0, presentation_end:1 }])
+        && loadNarrationAudioTracks(narrationManifestPath, [
+          { id:'smoke-segment', presentation_start:0, presentation_end:1 },
+          { id:'smoke-segment', presentation_start:1, presentation_end:2 }
+        ]);
+    } catch (error) { duplicateRejected = /Only one narration audio file/.test(error.message); }
+    if (!duplicateRejected) throw new Error('Narration audio loader did not reject duplicate segment assignments');
+    const invalidManifestPath = narrationManifestPath.replace('.json','-invalid.json');
+    fs.writeFileSync(invalidManifestPath, JSON.stringify({ schema_version:'amos.narration-audio.v1',
+      tracks:[{ segment_id:'smoke-segment', file:path.basename(audioSmokePath), gain_db:99 }] }), 'utf8');
+    let invalidGainRejected = false;
+    try { loadNarrationAudioTracks(invalidManifestPath, [{ id:'smoke-segment', presentation_start:0, presentation_end:1 }]); }
+    catch (error) { invalidGainRejected = /gain_db must be between/.test(error.message); }
+    if (!invalidGainRejected) throw new Error('Narration audio loader did not reject out-of-range gain');
+    for (const file of [narrationManifestPath, invalidManifestPath])
+      if (fs.existsSync(file)) fs.unlinkSync(file);
   } finally {
     if (fs.existsSync(audioSmokePath)) fs.unlinkSync(audioSmokePath);
   }
