@@ -169,14 +169,15 @@ const os = require('os');
         loadedNarration.tracks[0].duration !== 1.25 ||
         loadedNarration.tracks[0].gain_db !== -3)
       throw new Error('Narration voice track did not preserve segment identity, presentation timing, duration or gain');
+    const duplicateManifestPath = narrationManifestPath.replace('.json','-duplicate.json');
+    fs.writeFileSync(duplicateManifestPath, JSON.stringify({ schema_version:'amos.narration-audio.v1',
+      tracks:[
+        { segment_id:'smoke-segment', file:path.basename(audioSmokePath) },
+        { segment_id:'smoke-segment', file:path.basename(audioSmokePath) }
+      ] }), 'utf8');
     let duplicateRejected = false;
-    try {
-      loadNarrationAudioTracks(narrationManifestPath, [{ id:'smoke-segment', presentation_start:0, presentation_end:1 }])
-        && loadNarrationAudioTracks(narrationManifestPath, [
-          { id:'smoke-segment', presentation_start:0, presentation_end:1 },
-          { id:'smoke-segment', presentation_start:1, presentation_end:2 }
-        ]);
-    } catch (error) { duplicateRejected = /Only one narration audio file/.test(error.message); }
+    try { loadNarrationAudioTracks(duplicateManifestPath, [{ id:'smoke-segment', presentation_start:0, presentation_end:1 }]); }
+    catch (error) { duplicateRejected = /Only one narration audio file/.test(error.message); }
     if (!duplicateRejected) throw new Error('Narration audio loader did not reject duplicate segment assignments');
     const invalidManifestPath = narrationManifestPath.replace('.json','-invalid.json');
     fs.writeFileSync(invalidManifestPath, JSON.stringify({ schema_version:'amos.narration-audio.v1',
@@ -185,7 +186,7 @@ const os = require('os');
     try { loadNarrationAudioTracks(invalidManifestPath, [{ id:'smoke-segment', presentation_start:0, presentation_end:1 }]); }
     catch (error) { invalidGainRejected = /gain_db must be between/.test(error.message); }
     if (!invalidGainRejected) throw new Error('Narration audio loader did not reject out-of-range gain');
-    for (const file of [narrationManifestPath, invalidManifestPath])
+    for (const file of [narrationManifestPath, invalidManifestPath, duplicateManifestPath])
       if (fs.existsSync(file)) fs.unlinkSync(file);
   } finally {
     if (fs.existsSync(audioSmokePath)) fs.unlinkSync(audioSmokePath);
