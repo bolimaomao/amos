@@ -64,6 +64,13 @@ const os = require('os');
       !renderSource.includes('source_authority:') ||
       !renderSource.includes('source_ref:') ||
       !renderSource.includes('audioProfiles = new Map') ||
+      !renderSource.includes('loadNarrationAudioTracks') ||
+      !renderSource.includes('amos.narration-audio.v1') ||
+      !renderSource.includes('AMOS_NARRATION_AUDIO_MANIFEST') ||
+      !renderSource.includes('voice_track_count') ||
+      !renderSource.includes('amix=inputs=') ||
+      !renderSource.includes('alimiter=limit=0.95') ||
+      !renderSource.includes('sample_rate) !== 48000') ||
       !renderSource.includes('profile.waveform') ||
       !renderSource.includes('profile.filter_frequency') ||
       !workbenchHtml.includes('activity.motion_end') ||
