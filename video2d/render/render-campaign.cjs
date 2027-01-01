@@ -657,6 +657,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
   const finalAudio = JSON.parse(audioProbe.stdout).streams?.[0];
   if (!finalAudio || Number(finalAudio.sample_rate) !== 48000 || Number(finalAudio.channels) !== 2)
     throw new Error('Final audio must be 48 kHz stereo: ' + JSON.stringify(finalAudio));
+  if (Number.isFinite(Number(finalAudio.duration)) && Math.abs(Number(finalAudio.duration) - presentationDuration) > 0.15)
+    throw new Error('Final audio/video duration drift exceeds 150 ms: ' + JSON.stringify({audio:Number(finalAudio.duration),video:presentationDuration}));
   fs.writeFileSync(narrationAudioAuditPath, JSON.stringify({ ...narrationAudioAudit,
     final_audio: { sample_rate: Number(finalAudio.sample_rate), channels: Number(finalAudio.channels), duration: Number(finalAudio.duration || 0) }
   }, null, 2), 'utf8');
