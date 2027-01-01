@@ -71,6 +71,7 @@ const os = require('os');
       !renderSource.includes('amix=inputs=') ||
       !renderSource.includes('alimiter=limit=0.95') ||
       !renderSource.includes('sample_rate) !== 48000') ||
+      !renderSource.includes('Final audio/video duration drift exceeds 150 ms') ||
       !renderSource.includes('profile.waveform') ||
       !renderSource.includes('profile.filter_frequency') ||
       !workbenchHtml.includes('activity.motion_end') ||
