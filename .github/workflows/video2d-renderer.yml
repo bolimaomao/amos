@@ -156,9 +156,6 @@ jobs:
           if (!fs.existsSync(narrationPath) || !fs.existsSync(subtitlePath)) fail('narration manifest or synchronized subtitle sidecar is missing');
           const narration = JSON.parse(fs.readFileSync(narrationPath, 'utf8'));
           const subtitles = fs.readFileSync(subtitlePath, 'utf8');
-          const audioMixPath = video.replace(/\.mp4$/i, '') + '.audio-mix.json';
-          if (!fs.existsSync(audioMixPath)) fail('audio mix audit sidecar is missing');
-          const audioMix = JSON.parse(fs.readFileSync(audioMixPath, 'utf8'));
           if (audioMix.schema_version !== 'amos.audio-mix-audit.v1' ||
               audioMix.status !== 'music_and_ambience_only' || audioMix.voice_track_count !== 0 ||
               audioMix.music_track?.looped_to_runtime !== true ||
