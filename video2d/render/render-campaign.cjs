@@ -190,7 +190,7 @@ function loadNarrationAudioTracks(manifestPath, segments) {
 }
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
 let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[];
-let narrationAudio={ tracks:[], manifest:null },musicTrack=null,subtitlePath='';
+let narrationAudio={ tracks:[], manifest:null },musicTrack=null,subtitlePath='',narrationAudioAuditPath='',narrationAudioAudit=null;
 
 (async () => {
   const server = http.createServer((req, res) => {
@@ -288,8 +288,8 @@ let narrationAudio={ tracks:[], manifest:null },musicTrack=null,subtitlePath='';
     const narrationAudioInput = process.env.AMOS_NARRATION_AUDIO_MANIFEST || '';
     narrationAudio = loadNarrationAudioTracks(narrationAudioInput, narrationSegments);
     musicTrack = loadOptionalMusicTrack(process.env.AMOS_MUSIC_TRACK || '', duration);
-    const narrationAudioAuditPath = outputPath.replace(/\.mp4$/i, '') + '.audio-mix.json';
-    const narrationAudioAudit = {
+    narrationAudioAuditPath = outputPath.replace(/\.mp4$/i, '') + '.audio-mix.json';
+    narrationAudioAudit = {
       schema_version: 'amos.audio-mix-audit.v1',
       status: narrationAudio.tracks.length
         ? (musicTrack ? 'voice_and_music_attached' : 'voice_tracks_attached')
