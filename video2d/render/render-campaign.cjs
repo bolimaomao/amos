@@ -136,6 +136,24 @@ function wrapSubtitleText(value, limit = 28) {
   for (let i = 0; i < chars.length; i += limit) lines.push(chars.slice(i, i + limit).join(''));
   return lines.join('\n');
 }
+function loadOptionalMusicTrack(filePath, runtimeSeconds) {
+  if (!filePath) return null;
+  const absolute = path.resolve(filePath);
+  if (!fs.existsSync(absolute)) throw new Error('AMOS_MUSIC_TRACK file does not exist: ' + absolute);
+  const probe = spawnSync('ffprobe', ['-v','error','-select_streams','a:0','-show_entries','stream=codec_type,sample_rate,channels','-of','json',absolute], { encoding:'utf8' });
+  if (probe.status !== 0 || !JSON.parse(probe.stdout || '{"streams":[]}').streams?.length)
+    throw new Error('AMOS_MUSIC_TRACK has no readable audio stream: ' + absolute);
+  const gainDb = Number(process.env.AMOS_MUSIC_GAIN_DB ?? -24);
+  const fadeIn = Number(process.env.AMOS_MUSIC_FADE_IN_SECONDS ?? 3);
+  const fadeOut = Number(process.env.AMOS_MUSIC_FADE_OUT_SECONDS ?? 5);
+  if (!Number.isFinite(gainDb) || gainDb < -48 || gainDb > 0)
+    throw new Error('AMOS_MUSIC_GAIN_DB must be between -48 and 0 dB.');
+  if (![fadeIn, fadeOut].every(value => Number.isFinite(value) && value >= 0 && value <= 30))
+    throw new Error('AMOS_MUSIC fade durations must be between 0 and 30 seconds.');
+  return { file:absolute, file_name:path.basename(absolute), gain_db:gainDb,
+    fade_in_seconds:Math.min(fadeIn,runtimeSeconds), fade_out_seconds:Math.min(fadeOut,runtimeSeconds),
+    runtime_seconds:runtimeSeconds, looped_to_runtime:true };
+}
 function loadNarrationAudioTracks(manifestPath, segments) {
   if (!manifestPath) return { tracks: [], manifest: null };
   const absoluteManifest = path.resolve(manifestPath);
@@ -268,6 +286,7 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     }
     const narrationAudioInput = process.env.AMOS_NARRATION_AUDIO_MANIFEST || '';
     const narrationAudio = loadNarrationAudioTracks(narrationAudioInput, narrationSegments);
+    const musicTrack = loadOptionalMusicTrack(process.env.AMOS_MUSIC_TRACK || '', duration);
     const narrationAudioAuditPath = outputPath.replace(/\.mp4$/i, '') + '.audio-mix.json';
     const narrationAudioAudit = {
       schema_version: 'amos.audio-mix-audit.v1',
@@ -603,6 +622,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
   });
   const commonArgs = ['-y','-framerate','30','-f','image2pipe','-vcodec','mjpeg','-i',tempFrames,'-i',tempWav];
   for (const track of narrationAudio.tracks) commonArgs.push('-i', track.file);
+  const musicInputIndex = musicTrack ? narrationAudio.tracks.length + 2 : -1;
+  if (musicTrack) commonArgs.push('-stream_loop','-1','-i',musicTrack.file);
   const mixLabels = ['[bed]'];
   const filterParts = ['[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[bed]'];
   narrationAudio.tracks.forEach((track, index) => {
@@ -624,6 +645,16 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     filterParts.push('[' + inputIndex + ':a]' + filters.join(',') + '[' + label + ']');
     mixLabels.push('[' + label + ']');
   });
+  if (musicTrack) {
+    const musicFadeOutStart = Math.max(0, duration - musicTrack.fade_out_seconds);
+    const musicFilters = ['aresample=48000','aformat=sample_fmts=fltp:channel_layouts=stereo',
+      'atrim=duration=' + duration.toFixed(6),'asetpts=PTS-STARTPTS',
+      'volume=' + Math.pow(10,musicTrack.gain_db/20).toFixed(6)];
+    if (musicTrack.fade_in_seconds > 0) musicFilters.push('afade=t=in:st=0:d=' + musicTrack.fade_in_seconds.toFixed(3));
+    if (musicTrack.fade_out_seconds > 0) musicFilters.push('afade=t=out:st=' + musicFadeOutStart.toFixed(6) + ':d=' + musicTrack.fade_out_seconds.toFixed(3));
+    filterParts.push('[' + musicInputIndex + ':a]' + musicFilters.join(',') + '[music]');
+    mixLabels.push('[music]');
+  }
   filterParts.push(mixLabels.join('') + 'amix=inputs=' + mixLabels.length +
     ':duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[mixed]');
   const mixArgs = ['-filter_complex', filterParts.join(';'), '-map','0:v:0','-map','[mixed]'];
