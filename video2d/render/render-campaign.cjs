@@ -290,9 +290,19 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     const narrationAudioAuditPath = outputPath.replace(/\.mp4$/i, '') + '.audio-mix.json';
     const narrationAudioAudit = {
       schema_version: 'amos.audio-mix-audit.v1',
-      status: narrationAudio.tracks.length ? 'voice_tracks_attached' : 'ambience_and_effects_only',
+      status: narrationAudio.tracks.length
+        ? (musicTrack ? 'voice_and_music_attached' : 'voice_tracks_attached')
+        : (musicTrack ? 'music_and_ambience_only' : 'ambience_and_effects_only'),
       voice_tracks: narrationAudio.tracks.map(track => ({ ...track, file: undefined })),
       voice_track_count: narrationAudio.tracks.length,
+      music_track: musicTrack ? {
+        file_name: musicTrack.file_name, gain_db: musicTrack.gain_db,
+        fade_in_seconds: musicTrack.fade_in_seconds, fade_out_seconds: musicTrack.fade_out_seconds,
+        looped_to_runtime: musicTrack.looped_to_runtime, runtime_seconds: musicTrack.runtime_seconds
+      } : { status: 'not_attached' },
+      mix_inputs: ['generated_ambience_and_battle_effects',
+        ...(narrationAudio.tracks.length ? ['source_aligned_voice_recordings'] : []),
+        ...(musicTrack ? ['optional_background_music'] : [])],
       soundtrack: 'generated_48khz_stereo_pcm',
       mix_sample_rate: 48000,
       peak_limiter: '0.95'
