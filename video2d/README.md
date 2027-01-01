@@ -298,3 +298,34 @@ During rendering, source campaign days are mapped onto the final presentation cl
 - `.srt`: subtitle cues generated from the same segment boundaries, including the inserted facility presentation time.
 
 The frame audit records the active narration segment on every frame and reports narration-segment visibility coverage. The facility acceptance workflow checks that the JSON manifest and SRT are both present, source-backed, ordered and time-aligned. This stage establishes the synchronized editorial/voiceover track; actual voice synthesis/recording, mixing, music and final audio mastering remain subsequent work.
+
+
+### Phase 4: optional source-aligned recorded narration and audio mix
+
+The renderer now accepts an optional external voice-recording manifest through `AMOS_NARRATION_AUDIO_MANIFEST`. Voice files are assigned to exact narration segment IDs from the generated `.narration.json`; unknown IDs, duplicate assignments, missing files, unreadable audio streams and invalid gain/fade settings fail before encoding. Each recording is positioned on the same final presentation clock as the subtitles, including inserted facility cutaways.
+
+Manifest example (paths are relative to the manifest file):
+
+```json
+{
+  "schema_version": "amos.narration-audio.v1",
+  "tracks": [
+    {
+      "segment_id": "replace-with-an-id-from-the-narration-json",
+      "file": "voice/segment-001.wav",
+      "gain_db": -3,
+      "fade_in_ms": 80,
+      "fade_out_ms": 120
+    }
+  ]
+}
+```
+
+Run on Windows after preparing the recordings:
+
+```bat
+set AMOS_NARRATION_AUDIO_MANIFEST=video2d\\output\\narration-audio-manifest.json
+video2d\\render-windows.bat video2d\\output\\AMOS_Frozen_Bastion_4K.campaign.json video2d\\output\\documentary-with-voice.mp4 900
+```
+
+The renderer resamples voice and generated ambience/effects to 48 kHz stereo, applies per-segment gain and fades, aligns each recording to its segment's presentation start, mixes all tracks and applies a final 0.95 peak limiter. The `.audio-mix.json` sidecar records attached segment IDs, timing, mix status and final audio format. With no manifest, the existing deterministic ambience/effects soundtrack remains unchanged and is explicitly reported as having no recorded narration attached. This is an import/mix path, not a claim that voice recordings or licensed music have already been created. Background music remains a separate future layer.
