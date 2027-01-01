@@ -136,6 +136,40 @@ function wrapSubtitleText(value, limit = 28) {
   for (let i = 0; i < chars.length; i += limit) lines.push(chars.slice(i, i + limit).join(''));
   return lines.join('\n');
 }
+function loadNarrationAudioTracks(manifestPath, segments) {
+  if (!manifestPath) return { tracks: [], manifest: null };
+  const absoluteManifest = path.resolve(manifestPath);
+  if (!fs.existsSync(absoluteManifest)) throw new Error('Narration audio manifest does not exist: ' + absoluteManifest);
+  const manifest = JSON.parse(fs.readFileSync(absoluteManifest, 'utf8'));
+  if (manifest.schema_version !== 'amos.narration-audio.v1' || !Array.isArray(manifest.tracks))
+    throw new Error('Narration audio manifest must use schema amos.narration-audio.v1 and contain a tracks array.');
+  const seen = new Set();
+  const tracks = manifest.tracks.map((entry, index) => {
+    const segment = segments.find(item => item.id === entry.segment_id);
+    if (!segment) throw new Error('Narration audio track ' + index + ' references an unknown segment_id: ' + entry.segment_id);
+    if (seen.has(segment.id)) throw new Error('Only one narration audio file may be assigned to segment: ' + segment.id);
+    seen.add(segment.id);
+    if (typeof entry.file !== 'string' || !entry.file.trim()) throw new Error('Narration audio track ' + index + ' is missing file.');
+    const file = path.resolve(path.dirname(absoluteManifest), entry.file);
+    if (!fs.existsSync(file)) throw new Error('Narration audio file is missing for segment ' + segment.id + ': ' + file);
+    const probe = spawnSync('ffprobe', ['-v','error','-select_streams','a:0','-show_entries','stream=codec_type,sample_rate,channels','-of','json',file], { encoding:'utf8' });
+    if (probe.status !== 0 || !JSON.parse(probe.stdout || '{"streams":[]}').streams?.length)
+      throw new Error('Narration audio file has no readable audio stream: ' + file);
+    const gainDb = Number(entry.gain_db ?? 0);
+    const fadeInMs = Number(entry.fade_in_ms ?? 80);
+    const fadeOutMs = Number(entry.fade_out_ms ?? 120);
+    if (!Number.isFinite(gainDb) || gainDb < -36 || gainDb > 12) throw new Error('Narration gain_db must be between -36 and +12 dB: ' + segment.id);
+    if (![fadeInMs, fadeOutMs].every(value => Number.isFinite(value) && value >= 0 && value <= 5000))
+      throw new Error('Narration fade values must be between 0 and 5000 ms: ' + segment.id);
+    const segmentDuration = Number((segment.presentation_end - segment.presentation_start).toFixed(6));
+    return { segment_id: segment.id, file, file_name: path.basename(file),
+      presentation_start: segment.presentation_start, duration: segmentDuration,
+      gain_db: gainDb, fade_in_ms: Math.min(fadeInMs, segmentDuration * 500),
+      fade_out_ms: Math.min(fadeOutMs, segmentDuration * 500),
+      sample_rate: Number(probe.stdout.match(/"sample_rate"\s*:\s*"?(\d+)/)?.[1] || 0) || null };
+  });
+  return { tracks, manifest: { schema_version: manifest.schema_version, track_count: tracks.length } };
+}
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.json':'application/json' };
 let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[];
 
@@ -232,6 +266,19 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
         source_refs: [closingStory.source_ref]
       });
     }
+    const narrationAudioInput = process.env.AMOS_NARRATION_AUDIO_MANIFEST || '';
+    const narrationAudio = loadNarrationAudioTracks(narrationAudioInput, narrationSegments);
+    const narrationAudioAuditPath = outputPath.replace(/\.mp4$/i, '') + '.audio-mix.json';
+    const narrationAudioAudit = {
+      schema_version: 'amos.audio-mix-audit.v1',
+      status: narrationAudio.tracks.length ? 'voice_tracks_attached' : 'ambience_and_effects_only',
+      voice_tracks: narrationAudio.tracks.map(track => ({ ...track, file: undefined })),
+      voice_track_count: narrationAudio.tracks.length,
+      soundtrack: 'generated_48khz_stereo_pcm',
+      mix_sample_rate: 48000,
+      peak_limiter: '0.95'
+    };
+    fs.writeFileSync(narrationAudioAuditPath, JSON.stringify(narrationAudioAudit, null, 2), 'utf8');
     const narrationManifestPath = outputPath.replace(/\.mp4$/i, '') + '.narration.json';
     const subtitlePath = outputPath.replace(/\.mp4$/i, '') + '.srt';
     const narrationManifest = {
@@ -242,7 +289,8 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
       runtime_seconds: duration,
       active_story_seconds: activeStoryDuration,
       inserted_facility_seconds: sequenceGroups.reduce((sum, group) => sum + Number(group.duration || 0), 0),
-      narration_status: 'text_timeline_ready_voice_recording_not_yet_attached',
+      narration_status: narrationAudio.tracks.length ? 'voice_recording_attached' : 'text_timeline_ready_voice_recording_not_yet_attached',
+      voice_track_count: narrationAudio.tracks.length,
       subtitle_status: 'sidecar_generated_from_same_source_timeline',
       segments: narrationSegments
     };
@@ -553,14 +601,39 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
     ff.on('error', reject);
     ff.on('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code)));
   });
-  const commonArgs = ['-y','-framerate','30','-f','image2pipe','-vcodec','mjpeg','-i',tempFrames,'-i',tempWav,'-map','0:v:0','-map','1:a:0'];
-  const finishArgs = ['-c:a','aac','-b:a','192k','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath];
+  const commonArgs = ['-y','-framerate','30','-f','image2pipe','-vcodec','mjpeg','-i',tempFrames,'-i',tempWav];
+  for (const track of narrationAudio.tracks) commonArgs.push('-i', track.file);
+  const mixLabels = ['[bed]'];
+  const filterParts = ['[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[bed]'];
+  narrationAudio.tracks.forEach((track, index) => {
+    const inputIndex = index + 2, label = 'voice' + index;
+    const delayMs = Math.max(0, Math.round(track.presentation_start * 1000));
+    const durationSeconds = track.duration.toFixed(6);
+    const fadeIn = track.fade_in_ms / 1000, fadeOut = track.fade_out_ms / 1000;
+    const fadeOutStart = Math.max(0, track.duration - fadeOut);
+    const filters = [
+      'aresample=48000',
+      'aformat=sample_fmts=fltp:channel_layouts=stereo',
+      'atrim=duration=' + durationSeconds,
+      'asetpts=PTS-STARTPTS',
+      'volume=' + Math.pow(10, track.gain_db / 20).toFixed(6)
+    ];
+    if (fadeIn > 0) filters.push('afade=t=in:st=0:d=' + fadeIn.toFixed(3));
+    if (fadeOut > 0) filters.push('afade=t=out:st=' + fadeOutStart.toFixed(6) + ':d=' + fadeOut.toFixed(3));
+    filters.push('adelay=' + delayMs + '|' + delayMs);
+    filterParts.push('[' + inputIndex + ':a]' + filters.join(',') + '[' + label + ']');
+    mixLabels.push('[' + label + ']');
+  });
+  filterParts.push(mixLabels.join('') + 'amix=inputs=' + mixLabels.length +
+    ':duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[mixed]');
+  const mixArgs = ['-filter_complex', filterParts.join(';'), '-map','0:v:0','-map','[mixed]'];
+  const finishArgs = ['-c:a','aac','-b:a','256k','-ar','48000','-r','30','-fps_mode','cfr','-shortest','-movflags','+faststart',outputPath];
   try {
-    await encode([...commonArgs,...videoEncoderArgs,...finishArgs]);
+    await encode([...commonArgs,...mixArgs,...videoEncoderArgs,...finishArgs]);
   } catch (error) {
     if (!useAmf) throw error;
     console.error('AMD AMF final encode failed; retrying with libx264:', error.message);
-    await encode([...commonArgs,'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p',...finishArgs]);
+    await encode([...commonArgs,...mixArgs,'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p',...finishArgs]);
     console.log('Fallback encoder: libx264 software');
   }
   fs.unlinkSync(tempFrames);
@@ -577,8 +650,16 @@ let presentationDuration=duration,activeStoryDuration=duration,sequenceGroups=[]
   const expectedFrames = Math.round(presentationDuration * 30);
   const actualFrames = Number(video.nb_read_frames || 0);
   if (actualFrames !== expectedFrames) throw new Error('MP4 frame count mismatch: expected exactly ' + expectedFrames + ', got ' + actualFrames);
-  if (!streams.some(stream => stream.codec_type === 'audio'))
-    throw new Error('MP4 does not contain the generated ambience/effects audio stream');
+  const audioStream = streams.find(stream => stream.codec_type === 'audio');
+  if (!audioStream) throw new Error('MP4 does not contain the generated ambience/effects audio stream');
+  const audioProbe = spawnSync('ffprobe', ['-v','error','-show_entries','stream=sample_rate,channels,duration','-select_streams','a:0','-of','json',outputPath], { encoding:'utf8' });
+  if (audioProbe.status !== 0) throw new Error('Could not inspect final audio stream: ' + audioProbe.stderr);
+  const finalAudio = JSON.parse(audioProbe.stdout).streams?.[0];
+  if (!finalAudio || Number(finalAudio.sample_rate) !== 48000 || Number(finalAudio.channels) !== 2)
+    throw new Error('Final audio must be 48 kHz stereo: ' + JSON.stringify(finalAudio));
+  fs.writeFileSync(narrationAudioAuditPath, JSON.stringify({ ...narrationAudioAudit,
+    final_audio: { sample_rate: Number(finalAudio.sample_rate), channels: Number(finalAudio.channels), duration: Number(finalAudio.duration || 0) }
+  }, null, 2), 'utf8');
   console.log('Rendered 4K campaign documentary with audio:', outputPath);
 })().catch(error => {
   console.error(error);
