@@ -1,0 +1,26 @@
+name: AMOS Lab core tests
+
+on:
+  pull_request:
+    paths:
+      - "lab/**"
+      - ".github/workflows/amos-lab-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Validate profile JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('lab/profiles/amos-lab-profiles.v1.json', 'utf8')); console.log('Profile JSON is valid')"
+      - name: Run isolated lab core tests
+        run: node --test lab/tests/*.test.cjs
