@@ -1,0 +1,1882 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMOS · 2D Documentary Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#080d13;--panel:#101923;--panel2:#0c141d;--line:#263747;--text:#dce7ef;--muted:#8295a5;--blue:#48aaff;--gold:#e9c56c}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 Arial,"Microsoft YaHei",sans-serif}button{background:#192735;color:#dce7ef;border:1px solid #304354;border-radius:5px;padding:8px 11px;cursor:pointer}button:hover{background:#263d50}button:disabled{opacity:.4;cursor:not-allowed}
+#app{height:100%;display:grid;grid-template-rows:58px minmax(0,1fr) 148px}header{display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#0d151e;border-bottom:1px solid var(--line)}.brand{font-weight:700;letter-spacing:1.5px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}.head-actions{display:flex;gap:8px;align-items:center}.status{color:var(--muted);font-size:11px}
+main{min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}.panel{background:var(--panel);overflow:auto;border-right:1px solid var(--line)}.panel.right{border-right:0;border-left:1px solid var(--line)}h3{margin:0;padding:13px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:1.5px;color:#a8bdce}.section{padding:12px;border-bottom:1px solid #1d2b38}.section-title{font-size:11px;color:#a8bdce;margin-bottom:9px}.layer{display:flex;justify-content:space-between;align-items:center;padding:6px 0;color:#b6c6d2;font-size:12px}.layer input{accent-color:var(--blue)}.muted{color:var(--muted)}.empty{border:1px dashed #34495a;border-radius:7px;padding:12px;color:#91a4b4;font-size:12px;line-height:1.7}
+#stage{position:relative;min-width:0;min-height:0;background:#09121a;overflow:hidden}#canvas{width:100%;height:100%;display:block}.stage-tools{position:absolute;left:14px;top:14px;display:flex;gap:6px;flex-wrap:wrap}.stage-tools button{font-size:11px;background:#101d29eF}.stage-label{position:absolute;left:15px;bottom:12px;color:#8298a9;font-size:10px}.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.overlay[hidden]{display:none}.overlay-card{max-width:440px;text-align:center;padding:24px 28px;border:1px solid #34495a;border-radius:8px;background:#0b1621eF;box-shadow:0 12px 50px #0008}.overlay-card strong{display:block;font-size:16px;margin-bottom:8px}.overlay-card p{margin:0;color:#91a4b4;font-size:12px;line-height:1.8}
+#events{display:flex;flex-direction:column;gap:7px}.event{padding:8px;border:1px solid #293d4d;border-radius:5px;color:#b8c8d4;font-size:11px}.event b{display:block;color:#e1edf5;margin-bottom:3px}
+#timeline{background:#0d151e;border-top:1px solid var(--line);padding:10px 14px;display:grid;grid-template-rows:34px 26px 1fr;gap:7px}.controls{display:flex;align-items:center;gap:7px;min-width:0}.controls button{font-size:11px}.time-label{min-width:115px;color:#d8e5ee;font-size:11px}.controls input{flex:1;min-width:50px;accent-color:var(--blue)}.chapters{display:flex;gap:5px;overflow-x:auto;align-items:center}.chapter{font-size:10px;padding:5px 8px;border:1px solid #293c4c;border-radius:4px;color:#8499aa;white-space:nowrap}.chapter.active{background:#17436a;color:white;border-color:#4796d1}.timeline-note{font-size:10px;color:#8499aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.render-mode #app{display:block;height:100vh;grid-template-rows:none}
+.render-mode header,.render-mode #timeline,.render-mode .panel,.render-mode .stage-tools,.render-mode .stage-label,.render-mode .overlay{display:none!important}
+.render-mode main{display:block;height:100vh}
+.render-mode #stage{height:100vh;width:100vw}
+@media(max-width:980px){
+ #app{position:relative;grid-template-rows:44px minmax(0,1fr)}
+ header{padding:0 10px}
+ .brand{font-size:10px}.brand small{font-size:8px;letter-spacing:1px}
+ .head-actions .status{display:none}
+ main{grid-template-columns:1fr;min-height:0}
+ .panel.left,.panel.right{display:none}
+ .panel.mobile-open{display:block;position:absolute;z-index:7;top:44px;bottom:102px;width:250px;box-shadow:0 5px 25px #000}
+ .panel.left.mobile-open{left:0}.panel.right.mobile-open{right:0}
+ .stage-tools{top:8px;left:8px;gap:3px}
+ .stage-tools button{padding:5px 7px;font-size:10px}
+ footer#timeline{position:absolute;left:0;right:0;bottom:0;z-index:6;height:102px;box-sizing:border-box;padding:7px 9px;background:rgba(13,21,30,.94);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
+ .controls{gap:4px}.controls button{padding:5px 7px;font-size:10px}
+ .time-label{min-width:58px;font-size:10px}
+ .chapters{max-height:30px;overflow-x:auto;white-space:nowrap}
+ .timeline-note{display:none}
+}</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">AMOS / DOCUMENTARY STUDIO<small>2D CAMPAIGN FILM WORKBENCH · MILESTONE 2</small></div><div class="head-actions"><span class="status" id="status">未载入战役数据</span><button id="importBtn">导入战役数据</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div></header>
+<main>
+<aside class="panel left" id="leftPanel"><h3>制作图层 / LAYERS</h3><div class="section"><div class="section-title">画面元素</div>
+<label class="layer">战略地图底图 <input type="checkbox" checked data-layer="map"></label>
+<label class="layer">天气与风雪 <input type="checkbox" checked data-layer="weather"></label>
+<label class="layer">部队单位 <input type="checkbox" checked data-layer="units"></label>
+<label class="layer">行动路线 <input type="checkbox" checked data-layer="routes"></label>
+<label class="layer">战斗事件 <input type="checkbox" checked data-layer="events"></label>
+<label class="layer">阵地与设施 <input type="checkbox" checked data-layer="sites"></label>
+<label class="layer">地名与标注 <input type="checkbox" checked data-layer="labels"></label></div>
+<div class="section"><div class="section-title">镜头预设</div><button class="preset" data-camera="overview">全局战略态势</button><button class="preset" data-camera="center">战区中心</button><button class="preset" data-camera="event">当前交战区域</button></div>
+<div class="section"><div class="section-title">导入状态</div><div class="empty" id="importState">尚未导入战役数据。当前不显示任何虚构部队或战斗。</div></div></aside>
+<section id="stage"><canvas id="canvas"></canvas><div class="stage-tools"><button id="zoomIn">放大</button><button id="zoomOut">缩小</button><button id="reset">重置视图</button><button id="autoCamera" aria-pressed="true">自动镜头：开</button><button id="filmEffects" aria-pressed="true">电影效果：开</button><button id="mobileLayers">图层</button><button id="mobileInfo">事件</button></div><div class="overlay" id="emptyOverlay"><div class="overlay-card"><strong>等待导入 AMOS 战役数据</strong><p>这里将独立绘制真实战役地图、部队、行动路线与事件。<br>不会录制原始 HTML，也不会自行编造战役进程。</p></div></div><div class="stage-label" id="stageLabel">AMOS 2D · STRATEGIC VIEW · 3840 × 2160 OUTPUT TARGET</div></section>
+<aside class="panel right" id="rightPanel"><h3>战役事件 / EVENTS</h3><div class="section"><div class="section-title" id="eventCount">尚无事件</div><div id="events"><div class="empty">导入数据后显示真实战役事件。</div></div></div><div class="section"><div class="section-title">项目参数</div><div class="layer"><span>制作范围</span><b>完整战役</b></div><div class="layer"><span>画面目标</span><b>4K UHD</b></div><div class="layer"><span>叙事风格</span><b>电影化</b></div><div class="layer"><span>3D 资产</span><b>暂不依赖</b></div></div></aside>
+</main>
+<footer id="timeline"><div class="controls"><button id="play" disabled>播放</button><button id="prev" disabled>◀</button><button id="next" disabled>▶</button><span class="time-label" id="timeLabel">等待数据</span><input id="range" type="range" min="0" max="0" value="0" disabled><button id="end" disabled>终点</button></div><div class="chapters" id="chapters"><span class="muted" style="font-size:10px">等待导入战役章节</span></div><div class="timeline-note" id="timelineNote">M2：真实地图、单位、设施、阵地与行动路线 2D 渲染。</div></footer>
+</div>
+<script src="documentary-effects.js"></script>
+<script>
+(()=>{'use strict';
+if(new URLSearchParams(location.search).has('render'))document.body.classList.add('render-mode');
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+const terrainImage=new Image();window.__terrainImage=terrainImage;terrainImage.src='assets/antarctic-terrain-sample.svg';terrainImage.onload=()=>draw();
+let data=null,position=0,playing=false,autoCamera=true,renderTimeOverride=null,playbackTime=1,shotPlan=[],storyPlan=[],eventSequencePlan=[],eventSequenceState=null,eventSequenceCursor=0,strategicOnlyRenderSample=false,zoom=1,cameraX=600,cameraY=400,drag=null,raf=0,last=0,localTacticalModel=null,layer={map:true,weather:true,units:true,routes:true,events:true,sites:true,labels:true};
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function lerp(a,b,t){return a+(b-a)*t}
+function stateAt(unit,time){
+ const states=unit.states||[];if(!states.length)return null;
+ if(time<=states[0].time)return states[0];
+ if(time>=states[states.length-1].time)return states[states.length-1];
+ let lo=0,hi=states.length-1;
+ while(lo+1<hi){const mid=(lo+hi)>>1;if(states[mid].time<=time)lo=mid;else hi=mid}
+ const a=states[lo],b=states[hi],q=(time-a.time)/Math.max(.0001,b.time-a.time);
+ return {...a,time,x:lerp(a.x,b.x,q),y:lerp(a.y,b.y,q),strength:lerp(a.strength??1,b.strength??1,q),personnel_loss:lerp(a.personnel_loss??0,b.personnel_loss??0,q),
+  status:q<.5?a.status:b.status,visible:q<.5?a.visible:b.visible,dead:a.dead,
+  surrendered:a.surrendered,escaped:a.escaped,
+  suppressed:a.suppressed,combat:a.combat,moving:a.moving};
+}
+function worldTransform(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,m=data?.campaign?.map||{width:1200,height:800};
+ const fit=Math.min(w/m.width,h/m.height)*.94,scale=fit*zoom;
+ return {scale,ox:w/2-cameraX*scale,oy:h/2-cameraY*scale,w,h,m};
+}
+function point(p,tr){return [p.x,p.y]}
+function strokePath(points,tr,color,width=2,dash=[]){
+ if(!points||points.length<2)return;ctx.beginPath();points.forEach((p,i)=>{const [x,y]=point(p,tr);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+}
+function label(text,x,y,color='#c7d5df',size=10,align='left'){
+ ctx.font='bold '+size+'px Arial,"Microsoft YaHei",sans-serif';ctx.textAlign=align;ctx.lineWidth=3/(window.__amosScale||1);ctx.strokeStyle='#071019';ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
+}
+function factionColor(f){return f==='amos'?'#55b6ff':f==='origin'?'#c18bff':'#f16d70'}
+function unitHeading(u,time){
+ const states=u.states||[];if(states.length<2)return -Math.PI/2;
+ let i=0;while(i<states.length-2&&states[i+1].time<time)i++;
+ const p=states[i],q=states[Math.min(i+1,states.length-1)];
+ const dx=q.x-p.x,dy=q.y-p.y;
+ if(Math.hypot(dx,dy)<.08)return -Math.PI/2;
+ return Math.atan2(dy,dx)+Math.PI/2;
+}
+function drawUnit(u,tr,time,showName=false){
+ const st=stateAt(u,time);if(!st||(!st.visible&&!st.dead&&!st.surrendered))return;
+ const [x,y]=point(st,tr),r=8,col=factionColor(u.faction),heading=unitHeading(u,time);
+ // A restrained faction halo improves unit separation on the cinematic map without changing position, scale, or state.
+ if(zoom>1.08){
+  ctx.save();
+  ctx.globalAlpha=st.dead?.12:st.surrendered?.18:.20;
+  ctx.strokeStyle=col;ctx.lineWidth=1.35/tr.scale;
+  ctx.shadowColor=col;ctx.shadowBlur=5/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,r+4.1,0,Math.PI*2);ctx.stroke();
+  ctx.shadowBlur=0;ctx.globalAlpha*=.72;ctx.strokeStyle='#dce7e9';ctx.lineWidth=.55/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,r+1.9,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+ }
+ const line=1.15/tr.scale;
+ const hull=ctx.createLinearGradient(-r,-r*1.3,r,r*1.3);
+ hull.addColorStop(0,'#536a73');hull.addColorStop(.38,'#263c46');hull.addColorStop(1,'#101e27');
+ const metal=ctx.createLinearGradient(-r,0,r,0);
+ metal.addColorStop(0,'#172832');metal.addColorStop(.5,'#80949a');metal.addColorStop(1,'#1c303a');
+ ctx.save();ctx.translate(x,y);ctx.rotate(heading);
+ const unitStrength=Math.max(0,Math.min(1,Number(st.strength??1))),personnelLoss=Math.max(0,Math.min(100,Number(st.personnel_loss??0)));
+ ctx.globalAlpha=st.dead?.46:st.surrendered?.62:.66+.34*unitStrength;
+ ctx.lineWidth=line;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.shadowColor='#02080d';ctx.shadowBlur=3/tr.scale;ctx.shadowOffsetY=1.5/tr.scale;
+ ctx.fillStyle=hull;ctx.strokeStyle=st.dead?'#aab4ba':st.surrendered?'#e4c46e':col;
+ const outline=()=>{ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.shadowOffsetY=0};
+ if(u.branch==='armor'){
+  ctx.fillStyle='#101b22';ctx.strokeStyle='#71858d';
+  ctx.beginPath();ctx.roundRect(-r*1.58,-r*1.1,r*3.16,r*2.2,r*.34);outline();
+  for(let side of [-1,1]){
+   ctx.fillStyle='#17242c';ctx.fillRect(-r*1.42,side<0?-r*1.03:r*.78,r*2.84,r*.25);
+   for(let i=0;i<6;i++){
+    const wx=-r*1.12+i*r*.44,wy=side<0?-r*.91:r*.91;
+    ctx.fillStyle=i%2?'#73858a':'#526a74';ctx.beginPath();ctx.arc(wx,wy,r*.105,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#17252d';ctx.lineWidth=.65/tr.scale;ctx.stroke();
+   }
+   ctx.strokeStyle='#b1c0c2';ctx.lineWidth=.7/tr.scale;
+   for(let i=0;i<8;i++){const tx=-r*1.25+i*r*.36;ctx.beginPath();ctx.moveTo(tx,side<0?-r*1.02:r*1.02);ctx.lineTo(tx+r*.12,side<0?-r*.82:r*.82);ctx.stroke()}
+  }
+  ctx.fillStyle=metal;ctx.strokeStyle=col;ctx.lineWidth=1.05/tr.scale;
+  ctx.beginPath();ctx.moveTo(-r*.98,-r*.72);ctx.lineTo(-r*.72,-r*.88);ctx.lineTo(r*.72,-r*.88);ctx.lineTo(r*.98,-r*.62);ctx.lineTo(r*.98,r*.62);ctx.lineTo(r*.72,r*.88);ctx.lineTo(-r*.72,r*.88);ctx.lineTo(-r*.98,r*.62);ctx.closePath();outline();
+  ctx.fillStyle='#344d58';ctx.strokeStyle='#9aadb2';ctx.lineWidth=.7/tr.scale;
+  ctx.beginPath();ctx.roundRect(-r*.57,-r*.64,r*1.14,r*1.28,r*.2);outline();
+  ctx.fillStyle='#172b35';ctx.beginPath();ctx.arc(0,-r*.06,r*.48,0,Math.PI*2);outline();
+  ctx.fillStyle=metal;ctx.strokeStyle='#b2c0c2';ctx.lineWidth=.8/tr.scale;
+  ctx.beginPath();ctx.moveTo(-r*.42,-r*.22);ctx.lineTo(-r*.3,-r*.48);ctx.lineTo(r*.22,-r*.48);ctx.lineTo(r*.43,-r*.2);ctx.lineTo(r*.36,r*.24);ctx.lineTo(-r*.34,r*.24);ctx.closePath();outline();
+  ctx.strokeStyle='#d7e1df';ctx.lineWidth=1.35/tr.scale;ctx.beginPath();ctx.moveTo(0,-r*.37);ctx.lineTo(0,-r*1.58);ctx.stroke();
+  ctx.strokeStyle='#263d48';ctx.lineWidth=2.4/tr.scale;ctx.beginPath();ctx.moveTo(-r*.1,-r*1.48);ctx.lineTo(r*.1,-r*1.48);ctx.stroke();
+  ctx.strokeStyle='#c5d2d1';ctx.lineWidth=.65/tr.scale;ctx.beginPath();ctx.moveTo(-r*.62,-r*.68);ctx.lineTo(-r*.42,-r*.48);ctx.moveTo(r*.62,-r*.68);ctx.lineTo(r*.42,-r*.48);ctx.stroke();
+  ctx.fillStyle='#d8e2df';ctx.globalAlpha*=.72;ctx.fillRect(-r*.12,r*.44,r*.24,r*.12);
+ }else if(u.branch==='art'){
+  ctx.fillStyle='#15242d';ctx.strokeStyle=col;ctx.beginPath();ctx.roundRect(-r*1.05,-r*.65,r*2.1,r*1.45,r*.28);outline();
+  ctx.fillStyle='#6f838b';ctx.beginPath();ctx.arc(-r*.65,r*.68,r*.24,0,Math.PI*2);ctx.arc(r*.65,r*.68,r*.24,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#c5d2d1';ctx.lineWidth=1.5/tr.scale;ctx.beginPath();ctx.moveTo(0,-r*.1);ctx.lineTo(0,-r*1.95);ctx.stroke();
+  ctx.strokeStyle='#425c67';ctx.lineWidth=3/tr.scale;ctx.beginPath();ctx.moveTo(0,-r*.35);ctx.lineTo(0,-r*1.75);ctx.stroke();
+  ctx.fillStyle='#8fa2a6';ctx.beginPath();ctx.arc(0,-r*.08,r*.34,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#d4dfdf';ctx.lineWidth=.8/tr.scale;ctx.beginPath();ctx.moveTo(-r*.78,r*.25);ctx.lineTo(r*.78,r*.25);ctx.moveTo(-r*.72,r*.48);ctx.lineTo(r*.72,r*.48);ctx.stroke();
+ }else if(u.branch==='air'){
+  ctx.fillStyle=metal;ctx.strokeStyle=col;ctx.beginPath();
+  ctx.moveTo(0,-r*1.95);ctx.lineTo(r*.18,-r*.52);ctx.lineTo(r*1.58,r*.35);ctx.lineTo(r*1.5,r*.68);ctx.lineTo(r*.25,r*.42);ctx.lineTo(r*.42,r*1.35);ctx.lineTo(0,r*1.02);ctx.lineTo(-r*.42,r*1.35);ctx.lineTo(-r*.25,r*.42);ctx.lineTo(-r*1.5,r*.68);ctx.lineTo(-r*1.58,r*.35);ctx.lineTo(-r*.18,-r*.52);ctx.closePath();outline();
+  ctx.fillStyle='#b4c3c4';ctx.beginPath();ctx.moveTo(-r*.16,-r*.7);ctx.lineTo(0,-r*1.65);ctx.lineTo(r*.16,-r*.7);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#d9e4e1';ctx.lineWidth=.8/tr.scale;ctx.beginPath();ctx.moveTo(0,-r*.5);ctx.lineTo(0,r*.85);ctx.moveTo(-r*.7,r*.22);ctx.lineTo(r*.7,r*.22);ctx.stroke();
+  ctx.fillStyle='#e4e9e4';ctx.beginPath();ctx.arc(0,-r*.1,r*.13,0,Math.PI*2);ctx.fill();
+ }else if(u.branch==='naval'){
+  ctx.fillStyle=metal;ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(0,-r*1.72);ctx.lineTo(r*.56,-r*.62);ctx.lineTo(r*.72,r*.75);ctx.lineTo(r*.35,r*1.42);ctx.lineTo(-r*.35,r*1.42);ctx.lineTo(-r*.72,r*.75);ctx.lineTo(-r*.56,-r*.62);ctx.closePath();outline();
+  ctx.fillStyle='#8b9fa5';ctx.fillRect(-r*.22,-r*.5,r*.44,r*.85);
+  ctx.fillStyle='#c2cecc';ctx.fillRect(-r*.13,-r*.7,r*.26,r*.2);
+  ctx.strokeStyle='#d6e0df';ctx.lineWidth=.75/tr.scale;ctx.beginPath();ctx.moveTo(0,-r*.55);ctx.lineTo(0,-r*1.35);ctx.moveTo(-r*.55,r*.35);ctx.lineTo(r*.55,r*.35);ctx.stroke();
+  ctx.strokeStyle='#8cb4c3';ctx.lineWidth=1/tr.scale;ctx.beginPath();ctx.moveTo(-r*.82,r*.65);ctx.quadraticCurveTo(-r*1.2,r*1.1,-r*.88,r*1.55);ctx.moveTo(r*.82,r*.65);ctx.quadraticCurveTo(r*1.2,r*1.1,r*.88,r*1.55);ctx.stroke();
+ }else if(u.branch==='hq'||u.branch==='log'||u.branch==='med'){
+  ctx.fillStyle=metal;ctx.strokeStyle=col;ctx.beginPath();ctx.roundRect(-r*.95,-r*.82,r*1.9,r*1.64,r*.28);outline();
+  ctx.fillStyle='#101f28';ctx.fillRect(-r*.52,-r*.48,r*1.04,r*.96);
+  ctx.strokeStyle='#dce8eb';ctx.lineWidth=1.5/tr.scale;
+  if(u.branch==='med'){ctx.beginPath();ctx.moveTo(-r*.38,0);ctx.lineTo(r*.38,0);ctx.moveTo(0,-r*.38);ctx.lineTo(0,r*.38);ctx.stroke()}
+  else if(u.branch==='hq'){ctx.beginPath();ctx.moveTo(-r*.42,-r*.2);ctx.lineTo(r*.42,-r*.2);ctx.moveTo(-r*.42,r*.2);ctx.lineTo(r*.42,r*.2);ctx.stroke()}
+  else{ctx.strokeRect(-r*.36,-r*.28,r*.72,r*.56)}
+  ctx.strokeStyle='#b5c4c5';ctx.lineWidth=.7/tr.scale;ctx.beginPath();ctx.moveTo(-r*.7,-r*.95);ctx.lineTo(-r*.7,-r*1.28);ctx.moveTo(-r*.86,-r*1.1);ctx.lineTo(-r*.54,-r*1.1);ctx.stroke();
+ }else{
+  ctx.fillStyle='#172a33';ctx.strokeStyle=col;ctx.beginPath();ctx.roundRect(-r*.68,-r*.82,r*1.36,r*1.62,r*.26);outline();
+  ctx.fillStyle='#9eafb0';ctx.beginPath();ctx.arc(0,-r*.54,r*.29,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#536b72';ctx.fillRect(-r*.58,-r*.12,r*1.16,r*.62);
+  ctx.strokeStyle='#d4dfde';ctx.lineWidth=1/tr.scale;ctx.beginPath();ctx.moveTo(-r*.45,r*.08);ctx.lineTo(-r*.85,r*.55);ctx.moveTo(r*.45,r*.08);ctx.lineTo(r*.85,r*.55);ctx.moveTo(-r*.25,r*.45);ctx.lineTo(-r*.42,r*.92);ctx.moveTo(r*.25,r*.45);ctx.lineTo(r*.42,r*.92);ctx.moveTo(r*.18,-r*.18);ctx.lineTo(r*.88,-r*.62);ctx.stroke();
+ }
+ ctx.restore();
+ if(!st.dead&&!st.surrendered&&personnelLoss>=15&&zoom>1.25){
+  ctx.save();ctx.strokeStyle=personnelLoss>=40?'#e56e68':'#e9c56c';ctx.lineWidth=1.6/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,r+4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(.96,personnelLoss/100));ctx.stroke();ctx.restore();
+ }
+ if(st.dead){ctx.save();ctx.translate(x,y);ctx.strokeStyle='#d5dce2';ctx.lineWidth=2/tr.scale;ctx.beginPath();ctx.moveTo(-r*.7,-r*.7);ctx.lineTo(r*.7,r*.7);ctx.moveTo(r*.7,-r*.7);ctx.lineTo(-r*.7,r*.7);ctx.stroke();ctx.restore()}
+ else if(st.surrendered){ctx.save();ctx.fillStyle='#e4c46e';ctx.beginPath();ctx.arc(x,y,r*.34,0,Math.PI*2);ctx.fill();ctx.restore()}
+ else if(st.suppressed){ctx.save();ctx.strokeStyle='#ffbf62';ctx.setLineDash([2/tr.scale,2/tr.scale]);ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.stroke();ctx.restore()}
+ if(showName)label(u.name,x+r+4,y-4,col,10/tr.scale);
+}
+function drawBattleEventMarkers(tr,time){
+ if(!layer.events)return;
+ (data.battle_events||[]).forEach(e=>{
+  const age=time-e.time;if(age<0||age>1.25)return;
+  const fade=1-age/1.25,r=5+age*11;
+  const color=e.type==='unit_destroyed'?'#e36c62':e.type==='unit_surrendered'?'#e8c56d':e.type==='unit_escaped'?'#72c9d2':e.type==='unit_suppressed'?'#f0a45f':e.type==='unit_movement_started'?'#82b8e8':'#ff9b65';
+  ctx.save();ctx.globalAlpha=fade;ctx.lineWidth=1.8/tr.scale;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=4/tr.scale;
+  ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle='rgba(239,247,248,.58)';ctx.lineWidth=.65/tr.scale;
+  ctx.beginPath();ctx.arc(e.x,e.y,Math.max(2,r-3.2),0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.8/tr.scale;
+  if(e.type==='unit_destroyed'){
+   ctx.beginPath();ctx.moveTo(e.x-4,e.y-4);ctx.lineTo(e.x+4,e.y+4);ctx.moveTo(e.x+4,e.y-4);ctx.lineTo(e.x-4,e.y+4);ctx.stroke();
+  }else if(e.type==='unit_surrendered'){
+   ctx.beginPath();ctx.arc(e.x,e.y,2.5/tr.scale,0,Math.PI*2);ctx.fill();
+  }else if(e.type==='unit_movement_started'){
+   ctx.beginPath();ctx.moveTo(e.x-4,e.y+3);ctx.lineTo(e.x+4,e.y);ctx.lineTo(e.x-4,e.y-3);ctx.stroke();
+  }else{
+   ctx.beginPath();ctx.arc(e.x,e.y,2/tr.scale,0,Math.PI*2);ctx.fill();
+  }
+  if(age<.35&&zoom>1.12&&e.label){
+   const tx=e.x+8,ty=e.y-8;ctx.font='bold '+(9/tr.scale)+'px Arial';
+   const tw=ctx.measureText(e.label).width;
+   ctx.fillStyle='rgba(5,14,21,.82)';ctx.fillRect(tx-3,ty-10,tw+7,13);
+   ctx.strokeStyle='rgba(220,235,239,.24)';ctx.lineWidth=.6/tr.scale;ctx.strokeRect(tx-3,ty-10,tw+7,13);
+   ctx.fillStyle='#e8f0f1';ctx.fillText(e.label,tx,ty);
+  }
+  ctx.restore();
+ });
+}
+function drawWorldEventMarkers(tr,time){
+ if(!layer.events)return;
+ (data.world_events||[]).forEach(e=>{
+  const age=time-e.time;if(age<0||age>1.5)return;
+  const fade=1-age/1.5,r=7+age*8;
+  const color=e.type==='facility_control_changed'?'#f0ca72':'#a8c8d7';
+  ctx.save();ctx.globalAlpha=fade;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.8/tr.scale;ctx.lineJoin='round';
+  ctx.shadowColor=color;ctx.shadowBlur=4/tr.scale;
+  ctx.beginPath();ctx.moveTo(e.x,e.y-r);ctx.lineTo(e.x+r,e.y);ctx.lineTo(e.x,e.y+r);ctx.lineTo(e.x-r,e.y);ctx.closePath();ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle='rgba(239,247,248,.58)';ctx.lineWidth=.65/tr.scale;
+  ctx.beginPath();ctx.moveTo(e.x,e.y-r+3);ctx.lineTo(e.x+r-3,e.y);ctx.lineTo(e.x,e.y+r-3);ctx.lineTo(e.x-r+3,e.y);ctx.closePath();ctx.stroke();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(e.x,e.y,2.2/tr.scale,0,Math.PI*2);ctx.fill();
+  if(age<.4&&zoom>1.08&&e.label){
+   const tx=e.x+10,ty=e.y-9;ctx.font='bold '+(9/tr.scale)+'px Arial';
+   const tw=ctx.measureText(e.label).width;
+   ctx.fillStyle='rgba(5,14,21,.82)';ctx.fillRect(tx-3,ty-10,tw+7,13);
+   ctx.strokeStyle='rgba(220,235,239,.24)';ctx.lineWidth=.6/tr.scale;ctx.strokeRect(tx-3,ty-10,tw+7,13);
+   ctx.fillStyle='#edf3f4';ctx.fillText(e.label,tx,ty);
+  }
+  ctx.restore();
+ });
+}
+
+function drawSourceVisualCues(tr,time){
+ if(!layer.events)return;
+ (data.visual_cues||[]).forEach(c=>{
+  if(time<c.start||time>c.end)return;
+  const duration=Math.max(.001,c.end-c.start),p=Math.max(0,Math.min(1,(time-c.start)/duration));
+  const x=c.x,y=c.y,r=5+p*17;
+  ctx.save();
+  ctx.globalAlpha=.18+.25*Math.sin(p*Math.PI);
+  ctx.strokeStyle='#ffb477';ctx.lineWidth=2/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=.32*(1-p*.45);
+  ctx.beginPath();ctx.moveTo(x-r*.7,y-r*.7);ctx.lineTo(x+r*.7,y+r*.7);ctx.moveTo(x+r*.7,y-r*.7);ctx.lineTo(x-r*.7,y+r*.7);ctx.stroke();
+  for(let i=0;i<4;i++){
+   const phase=p*5+i*1.57,dx=Math.cos(phase)*r*.55,dy=-p*(12+i*3)+Math.sin(phase)*3;
+   ctx.globalAlpha=.1+.1*(1-p);ctx.fillStyle='#9aa8ad';
+   ctx.beginPath();ctx.arc(x+dx,y+dy,(2+i*.7)/tr.scale,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ });
+}
+function drawCombatAtmosphere(tr,time){
+ /* Visual-only atmosphere is anchored to authoritative AMOS unit/facility coordinates.
+    No shell impact point is invented when the source event has no geographic coordinates. */
+ const pulse=(v)=>.5+.5*Math.sin(v);
+ const hash=(s)=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+ if(layer.units){
+  (data.units||[]).forEach(u=>{
+   const st=stateAt(u,time);if(!st)return;
+   const x=st.x,y=st.y,seed=hash(u.id||u.name)%997;
+   if(st.combat&&!st.dead&&!st.surrendered){
+    const p=pulse(time*5.4+seed*.013),r=10+p*7;
+    ctx.save();ctx.globalAlpha=.18+p*.2;ctx.strokeStyle='#ff9a62';ctx.lineWidth=1.6/tr.scale;
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=.45+p*.35;ctx.fillStyle='#ffd18a';
+    ctx.beginPath();ctx.arc(x+Math.sin(time*11+seed)*3,y+Math.cos(time*9+seed)*3,1.8/tr.scale,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+   }
+   if(st.suppressed&&!st.dead){
+    for(let i=0;i<3;i++){
+     const phase=time*1.8+i*2.1+seed*.01,dx=Math.sin(phase)*7,dy=-((phase*3+i*5)%12);
+     ctx.save();ctx.globalAlpha=.12+.12*pulse(phase);ctx.fillStyle='#aeb9bd';
+     ctx.beginPath();ctx.arc(x+dx,y+dy,2.2+i*.8,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+   }
+   if(st.dead){
+    for(let i=0;i<3;i++){
+     const phase=time*.9+i*2.2+seed*.017,dx=Math.sin(phase)*4,dy=-((phase*2.4+i*3)%13);
+     ctx.save();ctx.globalAlpha=.13;ctx.fillStyle='#89949a';
+     ctx.beginPath();ctx.arc(x+dx,y+dy,3+i*1.5,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+   }
+  });
+ }
+ if(layer.sites){
+  (data.facilities||[]).forEach(f=>{
+   const states=f.states||[];let st=null;
+   for(let i=0;i<states.length&&states[i].time<=time;i++)st=states[i];
+   if(!st)return;
+   const status=String(st.status||'');
+   const burning=/起火|燃烧/.test(status),damaged=/受损|失效|瘫痪|降级|损毁|洗劫|中断|损失|停止使用/.test(status);
+   if(!burning&&!damaged)return;
+   const seed=hash(f.id||f.name)%991;
+   for(let i=0;i<(burning?6:3);i++){
+    const phase=time*(burning?2.1:1.15)+i*1.7+seed*.01;
+    const x=f.x+Math.sin(phase)*((i%3)*2+2),y=f.y-((phase*4+i*5)%18);
+    ctx.save();ctx.globalAlpha=burning?.18:.11;ctx.fillStyle=burning&&i%2===0?'#d97948':'#8d999e';
+    ctx.beginPath();ctx.arc(x,y,2.5+i*.8,0,Math.PI*2);ctx.fill();ctx.restore();
+   }
+   if(burning){
+    const flicker=.5+.5*Math.sin(time*8+seed);
+    ctx.save();ctx.globalAlpha=.35+flicker*.25;ctx.fillStyle='#ff9b4c';
+    ctx.beginPath();ctx.arc(f.x,f.y-5,2+flicker*2,0,Math.PI*2);ctx.fill();ctx.restore();
+   }
+  });
+ }
+}
+function traveledRoute(points,progress){
+ if(!points||points.length<2||progress<=0)return [];
+ const lengths=[],total=points.slice(1).reduce((sum,p,i)=>{const len=Math.hypot(p.x-points[i].x,p.y-points[i].y);lengths.push(len);return sum+len},0);
+ let remaining=total*Math.min(1,progress),out=[points[0]];
+ for(let i=0;i<lengths.length;i++){
+  const a=points[i],b=points[i+1],len=lengths[i];
+  if(remaining>=len){out.push(b);remaining-=len;continue}
+  if(len>0){const q=remaining/len;out.push({x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q})}
+  break;
+ }
+ return out;
+}
+function offsetTrack(points,offset){
+ return points.map((p,i)=>{
+  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+  return {x:p.x-dy/len*offset,y:p.y+dx/len*offset};
+ });
+}
+function drawMovementTraces(tr,time){
+ if(!layer.routes)return;
+ (data.units||[]).forEach(u=>{
+  const m=u.movement;if(!m?.route||m.route.length<2||time<=m.start)return;
+  const progress=Math.max(0,Math.min(1,(time-m.start)/Math.max(.001,m.end-m.start)));
+  if(progress<.025)return;
+  const pts=traveledRoute(m.route,progress);if(pts.length<2)return;
+  if(u.branch==='armor'){
+   ctx.save();ctx.strokeStyle='rgba(58,70,78,.48)';ctx.lineWidth=2.4/tr.scale;
+   strokePath(offsetTrack(pts,-4.2),tr,'rgba(58,70,78,.48)',2.4/tr.scale);
+   strokePath(offsetTrack(pts,4.2),tr,'rgba(58,70,78,.48)',2.4/tr.scale);
+   ctx.restore();
+  }else if(u.branch==='inf'){
+   ctx.save();ctx.fillStyle='rgba(250,253,250,.38)';
+   const stride=Math.max(1,Math.floor(pts.length*2));
+   for(let i=0;i<stride;i++){
+    const q=pts[Math.min(pts.length-1,Math.floor(i*(pts.length-1)/stride))];
+    if(i%2===0){ctx.beginPath();ctx.ellipse(q.x-2,q.y,1.05/tr.scale,1.8/tr.scale,-.25,0,Math.PI*2);ctx.fill()}
+    else{ctx.beginPath();ctx.ellipse(q.x+2,q.y,1.05/tr.scale,1.8/tr.scale,.25,0,Math.PI*2);ctx.fill()}
+   }
+   ctx.restore();
+  }
+ });
+}
+function drawWeather(tr,time){
+ if(!layer.weather)return;
+ const w=tr.m.width,h=tr.m.height;
+ ctx.save();
+ ctx.globalCompositeOperation='screen';
+ for(let i=0;i<7;i++){
+  const x=((i*191+time*3.4)%(w+420))-210,y=70+(i*103)%Math.max(1,h-140);
+  const rx=130+(i%3)*48,ry=32+(i%2)*18;
+  const g=ctx.createRadialGradient(x,y,2,x,y,rx);
+  g.addColorStop(0,'rgba(235,246,248,.13)');g.addColorStop(1,'rgba(235,246,248,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,(i%2?.16:-.12),0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalCompositeOperation='source-over';
+ for(let i=0;i<190;i++){
+  const x=(i*83.17+time*17.5+(i%5)*13)%w;
+  const y=(i*47.31+time*8.2+(i%7)*9)%h;
+  const r=.45+(i%4)*.22;
+  ctx.globalAlpha=.12+(i%5)*.025;ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  if(i%11===0){ctx.globalAlpha=.1;ctx.strokeStyle='#f5fbfc';ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(x-2,y-3);ctx.lineTo(x+4,y+5);ctx.stroke()}
+ }
+ ctx.restore();
+}
+function buildStoryPlan(campaign){
+ const operations=(campaign.events||[]).filter(e=>e.type==='operation').slice().sort((a,b)=>a.time-b.time);
+ const chapters=(campaign.chapters||[]).slice().sort((a,b)=>a.time-b.time);
+ const end=Number(campaign.campaign?.end_time||210);
+ return operations.map((event,index)=>{
+  const next=operations[index+1],nextTime=next?Number(next.time):end;
+  const gap=Math.max(0,nextTime-Number(event.time));
+  const fields=[
+   {key:'cause',label:'背景与起因',text:event.cause,weight:0.20},
+   {key:'action',label:'行动经过',text:event.action,weight:0.40},
+   {key:'result',label:'直接结果',text:event.result,weight:0.20},
+   {key:'effect',label:'战局影响',text:event.effect,weight:0.20}
+  ].filter(x=>String(x.text||'').trim());
+  const totalWeight=fields.reduce((sum,field)=>sum+field.weight,0)||1;
+  /* Do not stretch one operation's narration across the entire gap to the next
+     recorded operation. That makes a single event appear to last for days.
+     Give it a readable, text-sized narration window, then let chapter context
+     carry the intervening campaign time. This changes presentation timing only. */
+  const textLength=fields.reduce((sum,field)=>sum+Array.from(String(field.text||'')).length,0);
+  const narrationWindow=Math.min(gap,Math.max(0.65,Math.min(2.6,textLength/82)));
+  let cursor=Number(event.time);
+  return fields.map(field=>{
+   const duration=narrationWindow*field.weight/totalWeight;
+   const beat={id:event.id+'-'+field.key,operationId:event.id,title:event.title,area:event.area||'战区未标注',
+    forces:event.forces||'',field:field.key,label:field.label,text:field.text,
+    start:cursor,end:cursor+duration,operationTime:Number(event.time),operationEnd:nextTime,
+    source_ref:event.source_ref,chapter:chapters.reduce((v,c)=>c.time<=event.time?c:v,null)};
+   cursor+=duration;
+   return beat;
+  }); }).flat();
+}
+function storyAt(time){
+ if(!data)return null;
+ const end=Number(data.campaign.end_time||210),start=Number(data.campaign.start_time||1);
+ const chapters=(data.chapters||[]).slice().sort((a,b)=>a.time-b.time);
+ const chapter=chapters.reduce((v,c)=>c.time<=time?c:v,chapters[0]||null);
+ const phase=(data.phases||[]).find(p=>time>=p.start&&time<=p.end);
+ const phaseName=phase?.name||chapter?.title||'战役进程';
+ const operations=(data.events||[]).filter(e=>e.type==='operation').slice().sort((a,b)=>a.time-b.time);
+ if(time>=end-.0001){
+  const last=operations[operations.length-1],finalChapter=chapters[chapters.length-1];
+  return {kind:'final',title:finalChapter?.title||last?.title||'战役结束',
+   phase:phaseName||finalChapter?.title||'最终战役阶段',chapterTitle:finalChapter?.title||'',label:'战役总结',
+   text:last?.result||finalChapter?.description||'战役时间线抵达终点。',
+   secondary:last?.effect||'',area:last?.area||'',forces:last?.forces||'',chapterId:finalChapter?.id||null,
+   id:'final-'+String(last?.id||finalChapter?.id||'campaign-end'),authority:last?.source_ref?'amos_operation_record':'amos_chapter_record',
+   source_ref:last?.source_ref||finalChapter?.source_ref||''};
+ }
+ const beat=(storyPlan||[]).find((item,i)=>time>=item.start&&(time<item.end||i===storyPlan.length-1&&time<=item.end));
+ if(beat)return {...beat,kind:'operation',phase:phaseName,chapterTitle:chapter?.title||'',chapterId:chapter?.id||beat.chapter?.id||null,id:beat.id,authority:'amos_operation_record'};
+ const nextChapter=chapters.find(c=>c.time>time);
+ const intro=chapters[0];
+ return {kind:'chapter',title:chapter?.title||intro?.title||data.campaign.title,
+  phase:phaseName,label:'战役背景',chapterTitle:chapter?.title||'',
+  text:chapter?.description||'战役部署与战场态势正在展开。',
+  secondary:chapter?.chapter_name||'',area:'',forces:'',chapterId:chapter?.id||intro?.id||null,
+  id:'chapter-'+String((chapter||intro)?.id||'opening'),authority:'amos_chapter_record',source_ref:chapter?.source_ref||intro?.source_ref||''};
+}
+function buildNarrationTimeline(){
+ if(!data)return [];
+ const start=Number(data.campaign?.start_time||1),end=Number(data.campaign?.end_time||210);
+ const chapters=(data.chapters||[]).slice().sort((a,b)=>Number(a.time)-Number(b.time));
+ const boundaries=[start,end,...chapters.map(c=>Number(c.time)),
+  ...(storyPlan||[]).flatMap(beat=>[Number(beat.start),Number(beat.end)])]
+  .filter(t=>Number.isFinite(t)&&t>=start&&t<=end).sort((a,b)=>a-b)
+  .filter((t,i,all)=>!i||Math.abs(t-all[i-1])>.00001);
+ const segments=[];
+ for(let i=0;i<boundaries.length-1;i++){
+  const sourceStart=boundaries[i],sourceEnd=boundaries[i+1];
+  if(sourceEnd-sourceStart<.0001)continue;
+  const story=storyAt((sourceStart+sourceEnd)/2),text=String(story?.text||'').trim();
+  if(!text||text==='战役部署与战场态势正在展开。'||text==='战役时间线抵达终点。'||!story?.source_ref)continue;
+  const chapter=chapters.reduce((best,item)=>Number(item.time)<=(sourceStart+sourceEnd)/2?item:best,chapters[0]||null);
+  const id=String(story.id||('chapter-'+String(chapter?.id||'opening')));
+  const sourceRefs=[story.source_ref,chapter?.source_ref].filter((v,i,a)=>v&&a.indexOf(v)===i);
+  const segment={id,kind:story.kind==='operation'?'operation':story.kind==='final'?'final':'chapter',
+   title:String(story.title||chapter?.title||data.campaign.title),label:String(story.label||'战役纪事'),
+   text,source_start:sourceStart,source_end:sourceEnd,chapter_id:story.chapterId||chapter?.id||null,
+   operation_id:story.operationId||null,field:story.field||null,authority:story.authority||'amos_chapter_record',
+   source_ref:story.source_ref,source_refs:sourceRefs};
+  const previous=segments[segments.length-1];
+  if(previous&&previous.id===segment.id&&previous.text===segment.text&&Math.abs(previous.source_end-segment.source_start)<.0001)
+   previous.source_end=segment.source_end;
+  else segments.push(segment);
+ }
+ return segments;
+}
+window.__amosGetNarrationTimeline=buildNarrationTimeline;
+window.__amosNarrationAt=time=>storyAt(Number(time));
+function wrapStoryText(text,maxWidth,font){
+ ctx.font=font;const chars=Array.from(String(text||'')),lines=[];let line='';
+ for(const ch of chars){const next=line+ch;if(line&&ctx.measureText(next).width>maxWidth){lines.push(line);line=ch}else line=next}
+ if(line)lines.push(line);return lines;
+}
+function storyOverlayLayout(story,w,h){
+ const compact=w<760,pad=compact?12:17,bw=Math.min(w-28,compact?680:760);
+ const meta=[story.chapterTitle,story.area,story.forces].filter(Boolean).join('  ·  ');
+ const bodyFont=compact?'12px Arial,"Microsoft YaHei"':'13px Arial,"Microsoft YaHei"';
+ const body=wrapStoryText(story.text||'',bw-pad*2,bodyFont);
+ const maxLines=compact?4:6,visible=body.slice(0,maxLines);
+ const truncated=body.length>maxLines;
+ if(truncated&&visible.length){
+  let last=visible[visible.length-1],suffix='…';
+  while(last&&ctx.measureText(last+suffix).width>bw-pad*2)last=last.slice(0,-1);
+  visible[visible.length-1]=last+suffix;
+ }
+ const secondary=story.secondary?(wrapStoryText(story.secondary,bw-pad*2,'10px Arial,"Microsoft YaHei"')[0]||''):'';
+ const bh=compact?178:Math.min(244,Math.max(188,112+visible.length*18+(meta?14:0)+(secondary?16:0)));
+ return {compact,pad,bw,bh,bx:14,by:h-bh-(compact?30:24),meta,bodyFont,bodyLines:visible,secondary,truncated};
+}
+function drawStoryOverlay(time){
+ const story=storyAt(time);if(!story)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight,L=storyOverlayLayout(story,w,h);
+ const {compact,pad,bw,bh,bx,by,meta,bodyFont,bodyLines,secondary}=L;
+ const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210);
+ const day='D+'+String(Math.floor(time)).padStart(3,'0');
+ const alpha=story.kind==='operation'?Math.min(1,Math.max(.72,(time-story.start<.12?(time-story.start)/.12:1))):1;
+ ctx.save();ctx.globalAlpha=alpha;
+ ctx.fillStyle='rgba(5,12,19,.91)';ctx.strokeStyle=story.kind==='final'?'#d8b56b':'#55758b';ctx.lineWidth=1;
+ ctx.beginPath();ctx.roundRect(bx,by,bw,bh,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#e4bd70';ctx.font='bold 10px Arial,"Microsoft YaHei"';
+ ctx.fillText((story.phase||'战役进程')+'  /  '+day,bx+pad,by+19);
+ ctx.fillStyle='#f2f6f8';ctx.font='bold '+(compact?15:18)+'px Arial,"Microsoft YaHei"';
+ ctx.fillText(story.title||'战役纪事',bx+pad,by+43,bw-pad*2);
+ ctx.fillStyle='#83c4e8';ctx.font='bold 11px Arial,"Microsoft YaHei"';
+ ctx.fillText(story.label||'战役进程',bx+pad,by+62);
+ if(meta){ctx.fillStyle='#9aafbd';ctx.font='10px Arial,"Microsoft YaHei"';ctx.fillText(meta,bx+pad,by+79,bw-pad*2)}
+ ctx.fillStyle='#e0e8ed';ctx.font=bodyFont;
+ bodyLines.forEach((line,i)=>ctx.fillText(line,bx+pad,by+(meta?101:91)+i*(compact?16:18),bw-pad*2));
+ if(secondary){
+  ctx.fillStyle='#a9bac4';ctx.font='10px Arial,"Microsoft YaHei"';
+  ctx.fillText(secondary,bx+pad,by+bh-13,bw-pad*2);
+ }
+ const progress=story.kind==='operation'?Math.max(0,Math.min(1,(time-story.start)/Math.max(.001,story.end-story.start))):story.kind==='final'?1:Math.max(0,Math.min(1,(time-start)/(end-start)));
+ ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(bx+pad,by+bh-5,bw-pad*2,2);
+ ctx.fillStyle='#d9b76f';ctx.fillRect(bx+pad,by+bh-5,(bw-pad*2)*progress,2);
+ ctx.restore();
+}
+function drawFilmBookends(time){
+  if(!data)return;
+  const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210);
+  const w=canvas.clientWidth,h=canvas.clientHeight,openingEnd=start+3.25;
+  const isOpening=time<openingEnd,isFinal=time>=end-.0001;
+  if(!isOpening&&!isFinal)return;
+  const progress=isOpening?(time-start)/Math.max(.001,openingEnd-start):1;
+  const fade=isOpening?Math.min(1,Math.max(0,progress*5),Math.max(0,(1-progress)*5)):1;
+  ctx.save();ctx.globalAlpha=isFinal?1:fade;
+  ctx.fillStyle=isOpening?'rgba(3,9,15,.64)':'rgba(3,8,13,.72)';ctx.fillRect(0,0,w,h);
+  const cx=w/2,cy=h*.43;ctx.textAlign='center';ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=18;
+  ctx.fillStyle='#d8b56f';ctx.font='bold '+Math.max(11,Math.min(16,w*.014))+'px Arial,"Microsoft YaHei"';
+  ctx.fillText(isOpening?'AMOS  ·  OPERATION FROZEN BASTION':'AMOS  ·  CAMPAIGN RECORD',cx,cy-40);
+  ctx.fillStyle='#f1f5f7';ctx.font='bold '+Math.max(25,Math.min(48,w*.043))+'px Arial,"Microsoft YaHei"';
+  ctx.fillText(isOpening?'冰封堡垒':'战役记录结束',cx,cy+5);
+  ctx.fillStyle='#c2d0d9';ctx.font=Math.max(12,Math.min(19,w*.017))+'px Arial,"Microsoft YaHei"';
+  const sub=isOpening?'南极战役纪录片  ·  D+001—D+210':(data.chapters||[]).slice(-1)[0]?.title||'D+210 · 最终战役状态';
+  ctx.fillText(sub,cx,cy+42);
+  ctx.shadowBlur=0;ctx.fillStyle='rgba(220,232,239,.72)';
+  ctx.font=Math.max(9,Math.min(13,w*.011))+'px Arial,"Microsoft YaHei"';
+  ctx.fillText(isOpening?'依据 AMOS 战役推演记录制作':'本片战役时间线与最终状态以 AMOS 推演数据为准',cx,h*.78);
+  ctx.textAlign='start';ctx.restore();
+}
+function drawOperationalAssets(tr,time){
+ (data.operational_assets||[]).forEach(asset=>{
+  if(time<asset.start||time>asset.end||!Array.isArray(asset.path)||asset.path.length<2)return;
+  const path=asset.path,total=path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-path[i].x,p.y-path[i].y),0);
+  if(!(total>0))return;
+  let remaining=Math.max(0,Math.min(1,(time-asset.start)/(asset.end-asset.start)))*total;
+  let x=path[0].x,y=path[0].y,heading=0;
+  for(let i=1;i<path.length;i++){
+   const a=path[i-1],b=path[i],length=Math.hypot(b.x-a.x,b.y-a.y);
+   if(remaining<=length||i===path.length-1){
+    const p=length?Math.max(0,Math.min(1,remaining/length)):0;
+    x=a.x+(b.x-a.x)*p;y=a.y+(b.y-a.y)*p;heading=Math.atan2(b.y-a.y,b.x-a.x);break;
+   }
+   remaining-=length;
+  }
+  const color=factionColor(asset.faction),trail=path.map(p=>({x:p.x,y:p.y}));
+  strokePath(trail,tr,color+'55',1.05/tr.scale,[4/tr.scale,5/tr.scale]);
+  const [sx,sy]=point({x,y},tr);
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(heading);
+  ctx.fillStyle='rgba(8,17,25,.96)';ctx.strokeStyle=color;ctx.lineWidth=1.7/tr.scale;
+  if(asset.kind==='fighter'||asset.kind==='bomber'||asset.kind==='transport_aircraft'){
+   const size=asset.kind==='bomber'?1.18:1;
+   ctx.beginPath();ctx.moveTo(13*size,0);ctx.lineTo(3*size,-3*size);ctx.lineTo(-2*size,-12*size);
+   ctx.lineTo(-5*size,-12*size);ctx.lineTo(-4*size,-3*size);ctx.lineTo(-14*size,0);
+   ctx.lineTo(-4*size,3*size);ctx.lineTo(-5*size,12*size);ctx.lineTo(-2*size,12*size);
+   ctx.lineTo(3*size,3*size);ctx.closePath();ctx.fill();ctx.stroke();
+  }else if(asset.kind==='rail_artillery'){
+   ctx.strokeStyle=color;ctx.lineWidth=2.2/tr.scale;ctx.beginPath();ctx.moveTo(-25,8);ctx.lineTo(25,8);ctx.stroke();
+   for(let i=0;i<5;i++){ctx.fillStyle='rgba(8,17,25,.96)';ctx.fillRect(-22+i*11,-5,9,11);ctx.strokeRect(-22+i*11,-5,9,11);}
+  }else{
+   ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(9,-5);ctx.lineTo(-13,-5);ctx.lineTo(-18,0);ctx.lineTo(-13,5);ctx.lineTo(9,5);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle=color;ctx.fillRect(-3,-7,7,4);
+  }
+  ctx.restore();
+  if(zoom>1.05&&layer.labels)label(asset.name,sx,sy-12/tr.scale,color,8/tr.scale,'center');
+ });
+}
+function drawAftermathStates(tr,time){
+ (data.aftermath_states||[]).forEach(state=>{
+  if(time<state.start||time>state.end)return;
+  const [x,y]=point({x:state.x,y:state.y},tr),burning=state.state==='burning';
+  ctx.save();
+  ctx.globalAlpha=burning?.76:.5;ctx.fillStyle='#080d11';
+  ctx.beginPath();ctx.ellipse(x,y+7,13+(state.level||0)*5,5+(state.level||0)*2,0,0,Math.PI*2);ctx.fill();
+  const count=burning?5:6;
+  for(let i=0;i<count;i++){
+   const phase=time*(burning?1.7:.72)+i*(burning?1.31:1.63)+(String(state.site_id).length%7);
+   const drift=burning?Math.sin(phase)*((i%3)*5+3):Math.sin(phase)*11;
+   const age=burning?(phase*7%22):(time*.72+i*4.1)%24;
+   const radius=burning?4+(i%2)*2:5+age*.65;
+   const rise=burning?15+(i%3)*5+(state.level||0)*3:12+age*1.65;
+   ctx.globalAlpha=burning?.48+(.12*Math.sin(phase)):.13*(1-age/24);
+   ctx.fillStyle=burning?(i%2?'#e46b3f':'#ffad55'):'#858e91';
+   ctx.beginPath();ctx.ellipse(x+drift,y-rise,radius,radius*.72,0,0,Math.PI*2);ctx.fill();
+  }
+  if(burning){
+   ctx.globalAlpha=.5;ctx.strokeStyle='#ffd08a';ctx.lineWidth=1.1/tr.scale;
+   ctx.beginPath();ctx.moveTo(x-7,y+4);ctx.quadraticCurveTo(x-11,y-7,x-3,y-13);
+   ctx.moveTo(x+2,y+5);ctx.quadraticCurveTo(x+10,y-7,x+5,y-16);ctx.stroke();
+  }
+  ctx.restore();
+  if(layer.labels&&zoom>1.05)label(state.site_name,x+13/tr.scale,y+14/tr.scale,burning?'#ffb078':'#aebbc1',8/tr.scale);
+ });
+}
+function drawDamageEvents(tr,time){
+ (data.damage_events||[]).forEach(event=>{
+  if(time<event.time)return;
+  const [x,y]=point({x:event.x,y:event.y},tr),age=time-event.time;
+  ctx.save();ctx.globalAlpha=event.kind==='explosion'?.82:.66;
+  ctx.strokeStyle=event.kind==='explosion'?'#ff9b63':'#b5c1c8';ctx.lineWidth=2/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,9/tr.scale,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-5/tr.scale,y-5/tr.scale);ctx.lineTo(x+5/tr.scale,y+5/tr.scale);
+  ctx.moveTo(x+5/tr.scale,y-5/tr.scale);ctx.lineTo(x-5/tr.scale,y+5/tr.scale);ctx.stroke();
+  if(event.kind==='explosion'){
+   ctx.globalAlpha*=.45;ctx.beginPath();ctx.arc(x,y,15/tr.scale,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+  if(layer.labels&&zoom>1.05)label(event.label,x+12/tr.scale,y-12/tr.scale,event.kind==='explosion'?'#ff9a71':'#c2cbd0',8/tr.scale);
+ });
+}
+function timelineStateAt(states,time){
+ return (states||[]).reduce((best,item)=>Number(item.time)<=time?item:best,states?.[0]||null);
+}
+// Defensive line styling is derived only from the source page's explicit line kind.
+// The path vertices, activation window and label remain untouched.
+function defenseLineStyle(kind){
+ const styles={
+  "警戒线":{under:7.2,core:2.35,highlight:.7,color:"#9eafb3",light:"#e2e9e6",dash:[9,7]},
+  "主防线":{under:10,core:4.15,highlight:1.05,color:"#b49a70",light:"#e9d9b8",dash:[]},
+  "纵深防线":{under:8.6,core:3.35,highlight:.85,color:"#7897a4",light:"#d0dfe0",dash:[10,4]},
+  "支撑线":{under:6.8,core:2.75,highlight:.75,color:"#82998e",light:"#d3dfd5",dash:[4,5]},
+  "设施防线":{under:11,core:4.7,highlight:1.1,color:"#b49a70",light:"#f0dfb8",dash:[]},
+  "最终防线":{under:12,core:5.2,highlight:1.3,color:"#9ab6bc",light:"#e7f0ed",dash:[]}
+ };
+ return styles[kind]||{under:7.5,core:3,highlight:.8,color:"#9baeb3",light:"#e0e9e7",dash:[6,5]};
+}
+function drawDefenseLine(line,tr){
+ const style=defenseLineStyle(line.kind),scale=tr.scale;
+ strokePath(line.points,tr,"rgba(3,10,15,.76)",style.under/scale,style.dash.map(v=>v/scale));
+ strokePath(line.points,tr,style.color,style.core/scale,style.dash.map(v=>v/scale));
+ strokePath(line.points,tr,style.light,style.highlight/scale,style.dash.length?[1.5/scale,7/scale]:[2/scale,6/scale]);
+}
+function drawTrench(trench,scale){
+ const x=trench.x,y=trench.y,w=trench.width,h=trench.height;
+ ctx.save();ctx.globalAlpha=.86;
+ // Recess, cut edge and snow lip are layered inside the exact source rectangle.
+ ctx.fillStyle="rgba(4,12,17,.58)";ctx.fillRect(x+1,y+2,w,h);
+ ctx.fillStyle="rgba(91,111,103,.62)";ctx.fillRect(x,y,w,h);
+ ctx.strokeStyle="rgba(196,213,205,.78)";ctx.lineWidth=1/scale;ctx.strokeRect(x,y,w,h);
+ ctx.fillStyle="rgba(13,27,31,.86)";ctx.fillRect(x+2,y+2,Math.max(1,w-4),Math.max(1,h-4));
+ ctx.strokeStyle="rgba(43,62,62,.96)";ctx.lineWidth=.8/scale;ctx.strokeRect(x+2,y+2,Math.max(1,w-4),Math.max(1,h-4));
+ ctx.beginPath();ctx.moveTo(x+3,y+1);ctx.lineTo(x+w-3,y+1);
+ ctx.strokeStyle="rgba(232,240,232,.55)";ctx.lineWidth=.8/scale;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x+4,y+h/2);ctx.lineTo(x+w-4,y+h/2);
+ ctx.strokeStyle="rgba(210,224,214,.68)";ctx.lineWidth=.8/scale;ctx.setLineDash([4/scale,3/scale]);ctx.stroke();
+ ctx.restore();
+}
+function drawDefensiveWorks(tr,time){
+ (data.obstacles||[]).forEach(o=>{
+  if(time<o.start||time>o.end)return;
+  const alpha=.42;
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.fillStyle=/雷区/.test(o.type)?'rgba(174,145,85,.32)':'rgba(132,151,151,.38)';
+  ctx.strokeStyle='#d2b17b';ctx.lineWidth=1/tr.scale;
+  ctx.fillRect(o.x,o.y,o.width,o.height);ctx.strokeRect(o.x,o.y,o.width,o.height);
+  ctx.beginPath();
+  for(let x=o.x+5;x<o.x+o.width;x+=13){ctx.moveTo(x,o.y);ctx.lineTo(x+7,o.y+o.height);ctx.moveTo(x+7,o.y);ctx.lineTo(x,o.y+o.height);}
+  ctx.stroke();ctx.restore();
+  if(layer.labels&&zoom>1.45)label(o.type,o.x+o.width/2,o.y-3/tr.scale,'#d5bd91',7.5/tr.scale,'center');
+ });
+ (data.front_regions||[]).forEach(region=>{
+  const state=timelineStateAt(region.states,time);if(!state)return;
+  const [x,y]=point(region.center,tr),color=state.mixed?'#e9c56c':factionColor(state.dominant);
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.2/tr.scale;ctx.globalAlpha=.78;
+  ctx.setLineDash(state.mixed?[4/tr.scale,3/tr.scale]:[]);
+  ctx.beginPath();ctx.arc(x,y,22/tr.scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.restore();
+  if(zoom<=1.12&&layer.labels)label(region.short,x,y+4/tr.scale,color,8/tr.scale,'center');
+ });
+ if(zoom>1.12){
+  (data.defense_sites||[]).forEach(site=>{
+   const state=timelineStateAt(site.states,time),owner=state?.owner||'amos';
+   const [x,y]=point(site,tr),r=site.tier.includes('主要')?6.2/tr.scale:4.8/tr.scale;
+   const color=owner==='contested'?'#e9c56c':factionColor(owner);
+   ctx.save();ctx.fillStyle='rgba(7,17,24,.94)';ctx.strokeStyle=color;ctx.lineWidth=1.5/tr.scale;
+   ctx.beginPath();
+   if(['heavy','cp','coast','art','at','flak'].includes(site.kind)){
+    ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();
+   }else if(['bunker','mg'].includes(site.kind)){
+    ctx.rect(x-r,y-r,r*2,r*2);
+   }else{
+    ctx.moveTo(x,y-r);ctx.lineTo(x+r*.82,y+r*.7);ctx.lineTo(x-r*.82,y+r*.7);ctx.closePath();
+   }
+   ctx.fill();ctx.stroke();ctx.restore();
+   if(layer.labels&&zoom>1.85)label(site.name,x+8/tr.scale,y-7/tr.scale,color,7.5/tr.scale);
+  });
+ }
+ if(zoom>1.85){
+  (data.trenches||[]).forEach(t=>{
+   if(time<t.start||time>t.end)return;
+   drawTrench(t,tr.scale);
+  });
+ }
+}
+function sourcePathPoint(path,progress){
+ if(!Array.isArray(path)||path.length<2)return path?.[0]||{x:0,y:0};
+ const lengths=[];let total=0;
+ for(let i=1;i<path.length;i++){const n=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);lengths.push(n);total+=n;}
+ if(!total)return path[0];
+ let remaining=Math.max(0,Math.min(1,progress))*total;
+ for(let i=0;i<lengths.length;i++){
+  const len=lengths[i],a=path[i],b=path[i+1];
+  if(remaining<=len||i===lengths.length-1){const p=len?Math.max(0,Math.min(1,remaining/len)):0;return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p};}
+  remaining-=len;
+ }
+ return path[path.length-1];
+}
+function drawSupportActivities(tr,time){
+ (data.support_activities||[]).forEach(activity=>{
+  if(time<activity.start||time>activity.end)return;
+  let progress=activity.period_days
+   ? (((time-activity.start)/activity.period_days+Number(activity.phase_offset||0))%1+1)%1
+   : Math.max(0,Math.min(1,(time-activity.start)/((activity.motion_end??activity.end)-activity.start)));
+  if(activity.trigger_threshold!=null&&progress<activity.trigger_threshold)return;
+  const color=activity.faction==='amos'?'#74c7ff':activity.faction==='origin'?'#c18bff':'#f0a36e';
+  if(activity.kind==='impact_marker'){
+   const p=activity.period_days?Math.max(0,(progress-(activity.trigger_threshold||0))/(1-(activity.trigger_threshold||0))):progress;
+   const [x,y]=point(activity.path[0],tr),r=5+12*p;
+   ctx.save();ctx.globalAlpha=.16+.25*Math.sin(p*Math.PI);ctx.strokeStyle=color;ctx.lineWidth=1.8/tr.scale;
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x-r*.7,y-r*.7);ctx.lineTo(x+r*.7,y+r*.7);ctx.moveTo(x+r*.7,y-r*.7);ctx.lineTo(x-r*.7,y+r*.7);ctx.stroke();
+   ctx.restore();
+   return;
+  }
+  const pos=sourcePathPoint(activity.path,progress),[x,y]=point(pos,tr);
+  strokePath(activity.path,tr,color+'66',1.15/tr.scale,[5/tr.scale,5/tr.scale]);
+  const prev=sourcePathPoint(activity.path,Math.max(0,progress-.025)),angle=Math.atan2(pos.y-prev.y,pos.x-prev.x);
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle='rgba(7,16,24,.96)';ctx.strokeStyle=color;ctx.lineWidth=1.5/tr.scale;
+  if(activity.kind==='aircraft_route'||activity.kind==='air_support_route'){
+   ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(2,-3);ctx.lineTo(-3,-10);ctx.lineTo(-6,-10);ctx.lineTo(-4,-3);ctx.lineTo(-13,0);ctx.lineTo(-4,3);ctx.lineTo(-6,10);ctx.lineTo(-3,10);ctx.lineTo(2,3);ctx.closePath();ctx.fill();ctx.stroke();
+  }else if(activity.kind==='naval_route'||activity.kind==='landing_route'){
+   const k=activity.kind==='landing_route'?.72:1;
+   ctx.beginPath();ctx.moveTo(13*k,0);ctx.lineTo(8*k,-4*k);ctx.lineTo(-11*k,-4*k);ctx.lineTo(-16*k,0);ctx.lineTo(-11*k,4*k);ctx.lineTo(8*k,4*k);ctx.closePath();ctx.fill();ctx.stroke();
+  }else{
+   ctx.beginPath();ctx.arc(0,0,3.4/tr.scale,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
+  if(layer.labels&&zoom>1.5)label(activity.name,x+10/tr.scale,y-8/tr.scale,color,7.5/tr.scale);
+ });
+}
+function drawCombatChronology(tr,time){
+ (data.combat_zones||[]).forEach(zone=>{
+  if(time<zone.start||time>zone.end)return;
+  const [x,y]=point(zone,tr),pulse=1+Math.sin(time*1.8)*.045;
+  ctx.save();ctx.strokeStyle='#ff7777';ctx.fillStyle='rgba(255,77,77,.045)';ctx.lineWidth=1.8/tr.scale;
+  ctx.setLineDash([7/tr.scale,5/tr.scale]);ctx.beginPath();ctx.arc(x,y,zone.radius*pulse,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+  ctx.restore();
+  if(layer.labels&&zoom>1.08)label(zone.label,x,y-zone.radius-8/tr.scale,'#ff9999',8.5/tr.scale,'center');
+ });
+ (data.encirclement_lines||[]).forEach(line=>{
+  if(time<line.start||time>line.end)return;
+  const p=Math.max(0,Math.min(1,(time-line.start)/(line.end-line.start))),path=line.points,total=path.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q.x-path[i].x,q.y-path[i].y),0);
+  if(!(total>0))return;
+  let remain=total*p,drawn=[path[0]];
+  for(let i=1;i<path.length;i++){
+   const a=path[i-1],b=path[i],len=Math.hypot(b.x-a.x,b.y-a.y);
+   if(remain>=len){drawn.push(b);remain-=len;}
+   else if(remain>0){const k=remain/len;drawn.push({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});break;}
+   else break;
+  }
+  strokePath(drawn,tr,'#58b8ff',2.8/tr.scale,[8/tr.scale,5/tr.scale]);
+ });
+ (data.combat_phase_labels||[]).forEach(phase=>{
+  if(time<phase.start||time>phase.end)return;
+  const [x,y]=point(phase,tr);label(phase.label,x,y,'#79caff',10/tr.scale,'center');
+ });
+}
+function drawUnitMilestones(tr,time){
+ (data.unit_milestones||[]).forEach(event=>{
+  const age=time-event.time;if(age<0||age>.42)return;
+  const color=event.type==='unit_destroyed'?'#ff6868':
+   event.type==='unit_surrendered'?'#f2d27b':
+   event.type==='unit_escaped'?'#9de2b0':
+   event.type==='suppressed'?'#f0a36e':
+   event.type==='retreat-started'?'#8bcfff':'#d8e5ec';
+  const [x,y]=point(event,tr),p=age/.42,r=(7+p*12)/tr.scale;
+  ctx.save();ctx.globalAlpha=1-p;ctx.strokeStyle=color;ctx.lineWidth=1.8/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-r*.55,y);ctx.lineTo(x+r*.55,y);ctx.moveTo(x,y-r*.55);ctx.lineTo(x,y+r*.55);ctx.stroke();
+  ctx.restore();
+  if(layer.labels&&zoom>1.4&&age<.18)label(event.label,x+10/tr.scale,y-10/tr.scale,color,7.5/tr.scale);
+ });
+}
+function facilityWindowAt(facilityId,time){
+ return (data?.facility_state_windows||[]).find(w=>w.facility_id===facilityId&&
+  Number(time)>=w.start&&(Number(time)<w.end||(w.end===210&&Number(time)<=w.end)))||null;
+}
+window.__amosSourceMapLayerProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({layers:(data?.strategic_map_layers||[]).filter(l=>Number(time)>=l.start&&Number(time)<=l.end).map(l=>l.id),labels:(data?.strategic_terrain_labels||[]).filter(l=>Number(time)>=l.start&&Number(time)<=l.end).map(l=>l.id)});
+window.__amosFacilityStateWindowProbe=(facilityId,time)=>facilityWindowAt(String(facilityId),Number(time));
+function drawFacilityMilestones(tr,time){
+ (data.facility_milestones||[]).forEach(event=>{
+  const age=time-event.time;if(age<0||age>.48)return;
+  const [x,y]=point({x:event.x,y:event.y},tr),p=age/.48;
+  const color=event.owner_after==='destroyed'?'#aab3ba':event.owner_after==='mil'?'#ff7777':event.owner_after==='contested'?'#e9c56c':'#76c9f2';
+  ctx.save();ctx.globalAlpha=1-p;ctx.strokeStyle=color;ctx.lineWidth=2/tr.scale;
+  ctx.beginPath();ctx.arc(x,y,(8+p*13)/tr.scale,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  if(layer.labels&&zoom>1.25&&age<.16)label(event.label,x+12/tr.scale,y-12/tr.scale,color,7.5/tr.scale);
+ });
+}
+function drawSourceMapLayers(tr,time){
+ (data.strategic_map_layers||[]).forEach(layer=>{
+  if(time<layer.start||time>layer.end)return;
+  const path=new Path2D(layer.path);
+  ctx.save();ctx.globalAlpha=layer.opacity;ctx.fillStyle=layer.fill;ctx.strokeStyle=layer.stroke;
+  ctx.lineWidth=layer.stroke_width/tr.scale;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.fill(path);ctx.stroke(path);ctx.restore();
+ });
+ if(layer.labels&&zoom<=1.12){
+  (data.strategic_terrain_labels||[]).forEach(item=>{
+   if(time<item.start||time>item.end)return;
+   const [x,y]=point(item,tr);label(item.label,x,y,item.color,item.font_size/tr.scale,'center');
+  });
+ }
+}
+function drawFrame(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#09121a';ctx.fillRect(0,0,w,h);
+ if(!data){if(layer.map&&terrainImage.complete&&terrainImage.naturalWidth){const sc=Math.min(w/1200,h/800)*.94;ctx.drawImage(terrainImage,(w-1200*sc)/2,(h-800*sc)/2,1200*sc,800*sc)}return}
+ const tr=worldTransform(),time=Number(renderTimeOverride??data.timeline[position]?.time??1),sc=tr.scale;window.__amosScale=sc;let labelCount=0;
+ ctx.save();ctx.translate(tr.ox,tr.oy);ctx.scale(sc,sc);
+ if(layer.map){
+  if(terrainImage.complete&&terrainImage.naturalWidth)ctx.drawImage(terrainImage,0,0,tr.m.width,tr.m.height);
+  else{ctx.fillStyle='#10202c';ctx.fillRect(0,0,tr.m.width,tr.m.height)}
+ }
+ drawSourceMapLayers(tr,time);
+ drawWeather(tr,time);
+ if(layer.routes){
+  // Layered route strokes retain the exact source geometry while improving contrast on ice and sea.
+  (data.routes||[]).forEach(r=>{
+   if(time<r.start||time>r.end)return;
+   const pts=r.points.map(p=>({x:p.x,y:p.y})),col=factionColor(r.owner);
+   strokePath(pts,tr,'rgba(4,13,20,.52)',4.2/sc,[7/sc,5/sc]);
+   strokePath(pts,tr,col,2.05/sc,[7/sc,5/sc]);
+   strokePath(pts,tr,'rgba(236,245,247,.42)',.55/sc,[1.5/sc,11/sc]);
+  });
+  (data.units||[]).forEach(u=>{
+   const m=u.movement;if(!m||time<m.start||time>m.end||!m.route||m.route.length<2)return;
+   strokePath(m.route,tr,'rgba(3,12,18,.48)',2.1/sc,[3/sc,5/sc]);
+   strokePath(m.route,tr,factionColor(u.faction),.95/sc,[3/sc,5/sc]);
+  });
+  drawMovementTraces(tr,time);
+ }
+ drawCombatChronology(tr,time);
+ drawSupportActivities(tr,time);
+ drawUnitMilestones(tr,time);
+ drawFacilityMilestones(tr,time);
+ if(layer.sites)drawDefensiveWorks(tr,time);
+ if(layer.sites){
+  const defenseLabelIds=new Set(layer.labels&&zoom>=1.35?(data.defenses||[]).filter(d=>time>=d.start&&time<=d.end).map(d=>({d,p:d.points[Math.floor(d.points.length/2)]})).filter(v=>v.p&&Math.hypot(v.p.x-cameraX,v.p.y-cameraY)<250).sort((a,b)=>Math.hypot(a.p.x-cameraX,a.p.y-cameraY)-Math.hypot(b.p.x-cameraX,b.p.y-cameraY)).slice(0,4).map(v=>v.d.id):[]);
+  (data.defenses||[]).forEach(d=>{
+   if(time<d.start||time>d.end)return;
+   drawDefenseLine(d,tr);
+   const p=d.points[Math.floor(d.points.length/2)];
+   if(p&&defenseLabelIds.has(d.id)){
+    ctx.save();ctx.font='bold '+(10/sc)+'px Arial';ctx.textAlign='left';
+    const tw=ctx.measureText(d.name).width;
+    ctx.fillStyle='rgba(7,17,24,.82)';ctx.fillRect(p.x+1,p.y-17,tw+10,16);
+    ctx.strokeStyle='rgba(228,185,109,.62)';ctx.lineWidth=.7/sc;ctx.strokeRect(p.x+1,p.y-17,tw+10,16);
+    ctx.fillStyle='#f0d49a';ctx.fillText(d.name,p.x+6,p.y-5);
+    ctx.restore();labelCount++;
+   }
+  });
+  const facilityLabelIds=new Set(layer.labels&&zoom>=1.25?(data.facilities||[]).filter(f=>Math.hypot(f.x-cameraX,f.y-cameraY)<300).sort((a,b)=>Math.hypot(a.x-cameraX,a.y-cameraY)-Math.hypot(b.x-cameraX,b.y-cameraY)).slice(0,6).map(f=>f.id):[]);
+  const facilityLabelBoxes=[];
+  (data.facilities||[]).forEach(f=>{
+   const st=(f.states||[]).reduce((v,n)=>n.time<=time?n:v,f.states?.[0]);
+   const exactWindow=facilityWindowAt(f.id,time);
+   const owner=exactWindow?.owner??st?.control?.owner,status=String(exactWindow?.status??st?.status??'');
+   const ownerColors={amos:'#72c5ee',mil:'#ef7777',contested:'#e9c56c',destroyed:'#a6aeb5'};
+   const col=ownerColors[owner]||(status.includes('失守')||status.includes('损毁')?'#ef7777':status.includes('交战')?'#e9c56c':'#72c5ee');
+   const name=String(f.name||''),kind=/机场|空军基地|跑道/.test(name)?'airfield':/弹药库|仓库|补给库/.test(name)?'depot':/工厂|制造厂/.test(name)?'factory':'site';
+   // Screen-space marker size stays readable at every camera zoom; position and state remain AMOS-authored.
+   ctx.save();
+   ctx.globalAlpha=.16;ctx.fillStyle=col;ctx.beginPath();ctx.arc(f.x,f.y,15/sc,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=1;ctx.translate(f.x,f.y);
+   ctx.fillStyle='rgba(5,15,23,.96)';ctx.strokeStyle='rgba(3,10,16,.92)';ctx.lineWidth=5/sc;
+   ctx.beginPath();ctx.rect(-9/sc,-9/sc,18/sc,18/sc);ctx.fill();ctx.stroke();
+   ctx.strokeStyle=col;ctx.lineWidth=1.8/sc;ctx.strokeRect(-8/sc,-8/sc,16/sc,16/sc);
+   ctx.strokeStyle='rgba(235,245,248,.78)';ctx.lineWidth=1.05/sc;ctx.lineCap='square';
+   if(kind==='airfield'){
+    ctx.beginPath();ctx.moveTo(-2.5/sc,-5/sc);ctx.lineTo(-2.5/sc,5/sc);ctx.moveTo(2.5/sc,-5/sc);ctx.lineTo(2.5/sc,5/sc);ctx.stroke();
+    ctx.setLineDash([1.4/sc,1.8/sc]);ctx.beginPath();ctx.moveTo(0,-4/sc);ctx.lineTo(0,4/sc);ctx.stroke();ctx.setLineDash([]);
+   }else if(kind==='depot'){
+    ctx.strokeRect(-4/sc,-4/sc,8/sc,8/sc);ctx.beginPath();ctx.moveTo(-4/sc,0);ctx.lineTo(4/sc,0);ctx.moveTo(0,-4/sc);ctx.lineTo(0,4/sc);ctx.stroke();
+   }else if(kind==='factory'){
+    ctx.strokeRect(-4.5/sc,-2.5/sc,9/sc,6/sc);ctx.beginPath();ctx.moveTo(-3/sc,-2.5/sc);ctx.lineTo(-3/sc,-5/sc);ctx.lineTo(-1/sc,-5/sc);ctx.lineTo(-1/sc,-2.5/sc);ctx.moveTo(1/sc,-2.5/sc);ctx.lineTo(4/sc,-4.5/sc);ctx.lineTo(4/sc,-2.5/sc);ctx.stroke();
+   }else{
+    ctx.beginPath();ctx.arc(0,0,2.1/sc,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    ctx.beginPath();ctx.moveTo(-5/sc,0);ctx.lineTo(-3/sc,0);ctx.moveTo(3/sc,0);ctx.lineTo(5/sc,0);ctx.moveTo(0,-5/sc);ctx.lineTo(0,-3/sc);ctx.moveTo(0,3/sc);ctx.lineTo(0,5/sc);ctx.stroke();
+   }
+   ctx.restore();
+   if(facilityLabelIds.has(f.id)){
+    ctx.save();ctx.font='bold '+(10.5/sc)+'px Arial,"Microsoft YaHei"';ctx.textAlign='left';ctx.textBaseline='middle';
+    const label=String(f.name||'设施'),tw=ctx.measureText(label).width,pad=6/sc,bw=tw+pad*2,bh=17/sc;
+    const x=f.x+13/sc;let y=f.y-17/sc;
+    const offsets=[0,-20/sc,20/sc,-40/sc,40/sc];
+    for(const offset of offsets){
+     const candidate=y+offset,box={x:x-2/sc,y:candidate-bh/2,w:bw+4/sc,h:bh};
+     const overlaps=facilityLabelBoxes.some(v=>box.x<v.x+v.w+5/sc&&box.x+box.w+5/sc>v.x&&box.y<v.y+v.h+3/sc&&box.y+box.h+3/sc>v.y);
+     if(!overlaps){y=candidate;facilityLabelBoxes.push(box);break}
+    }
+    ctx.fillStyle='rgba(5,14,21,.88)';ctx.fillRect(x,y-bh/2,bw,bh);
+    ctx.strokeStyle=col;ctx.globalAlpha=.78;ctx.lineWidth=.8/sc;ctx.strokeRect(x,y-bh/2,bw,bh);
+    ctx.globalAlpha=1;ctx.fillStyle='#e8f0f3';ctx.fillText(label,x+pad,y+.4/sc);
+    ctx.strokeStyle=col;ctx.globalAlpha=.6;ctx.lineWidth=.7/sc;ctx.beginPath();ctx.moveTo(f.x+8/sc,f.y);ctx.lineTo(x,y);ctx.stroke();
+    ctx.restore();labelCount++;
+   }
+  });
+ }
+ drawAftermathStates(tr,time);
+ drawDamageEvents(tr,time);
+ const focusUnitId=shotAt(time).focusUnitId;
+ const unitLabelIds=new Set();
+ if(layer.labels&&zoom>=1.45){
+  const candidates=(data.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&v.st.visible&&Math.hypot(v.st.x-cameraX,v.st.y-cameraY)<(zoom>=1.85?180:125))
+   .map(v=>({...v,priority:v.u.id===focusUnitId?100:v.st.dead||v.st.surrendered?5:v.st.combat?4:v.st.moving?3:['hq','med'].includes(v.u.branch)?1:0,distance:Math.hypot(v.st.x-cameraX,v.st.y-cameraY)}))
+   .filter(v=>v.priority>0).sort((a,b)=>b.priority-a.priority||a.distance-b.distance).slice(0,zoom>=1.85?18:12);
+  candidates.forEach(v=>unitLabelIds.add(v.u.id));
+ }
+ if(layer.units)(data.units||[]).forEach(u=>drawUnit(u,tr,time,unitLabelIds.has(u.id)));
+ drawOperationalAssets(tr,time);
+ labelCount+=unitLabelIds.size;window.__amosLabelCount=labelCount;
+ // Draw atmospheric smoke/fire first so authoritative event markers remain legible above it.
+ drawCombatAtmosphere(tr,time);
+ drawSourceVisualCues(tr,time);
+ drawBattleEventMarkers(tr,time);
+ drawWorldEventMarkers(tr,time);
+ /* Events without an authoritative map coordinate remain in the event panel;
+    never invent a geographic impact point for a text-only operation record. */
+ if(layer.labels){ctx.fillStyle='#a8bdce';ctx.font=(11/sc)+'px Arial';ctx.fillText('ANTARCTIC OPERATIONAL THEATER · '+(data.timeline[position]?.label||''),24,28)}
+ ctx.restore();
+ drawFacilityCutaway(time,w,h);
+ if(layer.events){
+  const active=[
+   ...(data.events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001).map(e=>({title:e.title,description:e.description||e.type,kind:'campaign'})),
+   ...(data.world_events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001).map(e=>({title:e.facility_name,description:e.label,kind:'facility'})),
+   ...(data.battle_events||[]).filter(e=>Math.abs(Number(e.time)-time)<.001).map(e=>({title:e.unit_name,description:e.label,kind:'unit'}))
+  ];
+  if(active.length){
+   const primary=active[0],secondary=active[1],bw=Math.min(w-36,Math.max(360,ctx.measureText(primary.title||'').width+80)),bh=secondary?66:56,bx=(w-bw)/2,by=34;
+   ctx.fillStyle='rgba(5,12,18,.88)';ctx.strokeStyle=primary.kind==='facility'?'#e9c56c':'#6c91a6';ctx.lineWidth=1;
+   ctx.fillRect(bx,by,bw,bh);ctx.strokeRect(bx,by,bw,bh);
+   ctx.fillStyle='#e9c56c';ctx.font='bold 10px Arial,"Microsoft YaHei"';ctx.fillText(primary.kind==='facility'?'设施态势 / FACILITY STATUS':primary.kind==='unit'?'战场动态 / BATTLEFIELD':'战役纪事 / CAMPAIGN',bx+16,by+16);
+   ctx.fillStyle='#f0f4f5';ctx.font='bold 14px Arial,"Microsoft YaHei"';ctx.fillText(primary.title||'战役事件',bx+16,by+35,bw-32);
+   ctx.fillStyle='#aebfca';ctx.font='11px Arial,"Microsoft YaHei"';ctx.fillText(primary.description||'',bx+16,by+51,bw-32);
+   if(secondary){ctx.fillStyle='#91a7b4';ctx.font='10px Arial,"Microsoft YaHei"';ctx.fillText((secondary.title||'')+' · '+(secondary.description||''),bx+16,by+62,bw-32)}
+  }
+ }
+ if(window.AMOSDocumentaryEffects)window.AMOSDocumentaryEffects.render(ctx,canvas,time,data,shotAt(time));
+ drawStoryOverlay(time);
+  drawFilmBookends(time);
+ ctx.fillStyle='#8298a9';ctx.font='10px Arial';ctx.fillText((data.timeline[position]?.label||'')+'  |  '+(data.units?.length||0)+' formations',14,h-14);
+}
+const __amosDrawPerf={count:0,totalMs:0,maxMs:0,lastMs:0,samples:[]};
+function draw(){
+ const started=performance.now();
+ drawFrame();
+ const elapsed=performance.now()-started;
+ __amosDrawPerf.count++;
+ __amosDrawPerf.totalMs+=elapsed;
+ __amosDrawPerf.maxMs=Math.max(__amosDrawPerf.maxMs,elapsed);
+ __amosDrawPerf.lastMs=elapsed;
+ if(__amosDrawPerf.samples.length<5000)__amosDrawPerf.samples.push(elapsed);
+}
+window.__amosFacilityMilestoneProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({total:(data?.facility_milestones||[]).length,active:(data?.facility_milestones||[]).filter(m=>Number(time)>=m.time&&Number(time)<=m.time+.48).map(m=>({id:m.id,type:m.type,facility_id:m.facility_id,source_ref:m.source_ref}))});
+window.__amosUnitMilestoneProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({total:(data?.unit_milestones||[]).length,active:(data?.unit_milestones||[]).filter(m=>Number(time)>=m.time&&Number(time)<=m.time+.42).map(m=>({id:m.id,type:m.type,unit_id:m.unit_id,source_ref:m.source_ref}))});
+window.__amosSimulationEventProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({total:(data?.simulation_event_timeline||[]).length,active:(data?.simulation_event_timeline||[]).filter(e=>Number(time)>=e.time&&Number(time)<=e.time+e.window).map(e=>({id:e.id,kind:e.kind,event_type:e.event_type,actor_id:e.actor_id,authority:e.authority,source_ref:e.source_ref}))});
+window.__amosCombatSupportProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({support:(data?.support_activities||[]).filter(s=>Number(time)>=s.start&&Number(time)<=s.end).map(s=>s.id),zones:(data?.combat_zones||[]).filter(z=>Number(time)>=z.start&&Number(time)<=z.end).map(z=>z.id),encirclement:(data?.encirclement_lines||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id),phases:(data?.combat_phase_labels||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id),timeline:(data?.strategic_combat_timeline||[]).filter(e=>Number(time)>=e.start&&Number(time)<=e.end).map(e=>e.id)});
+window.__amosDefensiveWorksProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{
+ const day=Number(time),lines=(data?.defenses||[]).filter(d=>day>=d.start&&day<=d.end);
+ const trenches=(data?.trenches||[]).filter(t=>day>=t.start&&day<=t.end);
+ return {authorityBoundary:"amos_source_presentation",sites:(data?.defense_sites||[]).length,
+  regions:(data?.front_regions||[]).map(r=>({id:r.id,state:timelineStateAt(r.states,day)})),
+  activeObstacles:(data?.obstacles||[]).filter(o=>day>=o.start&&day<=o.end).map(o=>o.id),
+  activeTrenches:trenches.map(t=>t.id),activeDefenseLines:lines.map(d=>d.id),
+  activeDefenseLineKinds:[...new Set(lines.map(d=>d.kind))],
+  defenseLineSourceRefsValid:lines.every(d=>typeof d.source_ref==="string"&&d.source_ref.length>0),
+  trenchSourceRefsValid:trenches.every(t=>typeof t.source_ref==="string"&&t.source_ref.length>0),
+  defenseLineStyleKinds:Object.keys(defenseLineStyle("")).length?["警戒线","主防线","纵深防线","支撑线","设施防线","最终防线"]:[]};
+};
+window.__amosAftermathProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>({states:(data?.aftermath_states||[]).filter(s=>Number(time)>=s.start&&Number(time)<=s.end).map(s=>s.id),damage:(data?.damage_events||[]).filter(e=>Number(time)>=e.time).map(e=>e.id)});
+window.__amosOperationalAssetProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>(data?.operational_assets||[]).filter(a=>Number(time)>=a.start&&Number(time)<=a.end).map(a=>({id:a.id,kind:a.kind,faction:a.faction,source_ref:a.source_ref}));
+window.__amosDocumentaryEffectsProbe=()=>window.AMOSDocumentaryEffects?.probe()||null;
+window.__amosPerfReset=()=>{__amosDrawPerf.count=0;__amosDrawPerf.totalMs=0;__amosDrawPerf.maxMs=0;__amosDrawPerf.lastMs=0;__amosDrawPerf.samples=[]};
+window.__amosPerfRead=()=>({...__amosDrawPerf,averageMs:__amosDrawPerf.count?__amosDrawPerf.totalMs/__amosDrawPerf.count:0});
+window.__amosCutawayProbe=(time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1))=>{const c=facilityCutawayAt(Number(time),true);return c?{scene:c.scene,phase:c.phase,facilityId:c.facility.id,age:c.age}:null};
+window.__amosEventSequencePlanProbe=(campaign=data)=>buildEventSequencePlan(campaign).map(g=>({id:g.id,time:g.anchorTime,source:g.events[0]?.source||'unknown',facilities:g.events.map(e=>({id:e.facility.id,scene:e.scene,breach:facilityBreachEvidence(e.event),source:e.source,sourceStart:e.sourceStart,sourceAssault:e.sourceAssault,sourceEnd:e.sourceEnd,sourceRef:e.event?.source_ref||null})),count:g.events.length}));
+function buildFacilitySamplePlan(campaign,facilityId){
+ const id=String(facilityId||'').trim();
+ const facility=(campaign?.facilities||[]).find(f=>String(f.id)===id);
+ if(!facility)return {ok:false,reason:'facility_not_found',facilityId:id,groups:[]};
+ const subset={...campaign,facilities:[facility],world_events:(campaign.world_events||[]).filter(e=>
+  (e.facility_id!=null&&String(e.facility_id)===id)||(e.facility_name&&String(e.facility_name)===String(facility.name)))};
+ const groups=buildEventSequencePlan(subset);
+ return {ok:groups.length>0,reason:groups.length?'':'no_source_engagement_or_state_window',facilityId:id,groups};
+}
+window.__amosFacilitySampleProbe=(facilityId,campaign=data)=>{
+ const result=buildFacilitySamplePlan(campaign,facilityId);
+ return {ok:result.ok,reason:result.reason,facilityId:result.facilityId,
+  groups:result.groups.map(g=>({id:g.id,facilities:g.events.map(e=>e.facility.id),sources:g.events.map(e=>e.source)}))};
+};
+window.__amosSetFacilitySample=facilityId=>{
+ const result=buildFacilitySamplePlan(data,facilityId);
+ if(!result.ok)return {ok:false,reason:result.reason,facilityId:result.facilityId};
+ eventSequencePlan=result.groups;eventSequenceState=null;eventSequenceCursor=0;
+ return {ok:true,facilityId:result.facilityId,groups:result.groups.length};
+};
+window.__amosFacilityEventMergeProbe=()=>{
+ const synthetic={campaign:{start_time:1,end_time:210},facilities:[
+  {id:'ammo',name:'中央弹药库',x:100,y:100,source_ref:'AMOS.facilities.ammo',
+   campaign:{contact:53,assault:56,finish:63,attacker:'军方中央进攻方面军',approach:'外围防线交战'}},
+  {id:'medical',name:'医疗中心',x:200,y:200,source_ref:'AMOS.facilities.medical',
+   campaign:{contact:99,assault:0,finish:120,attacker:'无直接攻占行动',approach:'后方保障'}}
+ ],world_events:[{authority:'amos_facility_state',time:100,facility_id:'medical',facility_name:'医疗中心',
+  status:'医疗中心遭到炮击',owner:'contested',source_ref:'AMOS.facilities.medical.states[100]'}]};
+ const groups=buildEventSequencePlan(synthetic);
+ return groups.flatMap(g=>g.events.map(e=>({facilityId:e.facility.id,source:e.source,time:e.time,sourceRef:e.event.source_ref})));
+};
+window.__amosFacilityPlanContractProbe=()=>{
+ const synthetic={campaign:{start_time:1,end_time:210},facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100,source_ref:'AMOS.facilities.ammo',
+  campaign:{contact:53,assault:56,finish:63,attacker:'军方中央进攻方面军',approach:'攻击群突破外围防线并进入仓储区'}}]};
+ const groups=buildEventSequencePlan(synthetic),group=groups[0];
+ if(!group)return {groups:0};
+ const state={group,index:0,elapsed:0},start=eventSequenceStage(state).sourceTime;
+ state.elapsed=1.05;
+ const assault=eventSequenceStage(state).sourceTime;
+ state.elapsed=1.05+(eventSequenceTotal({events:group.events})-.85-1.05)/2;
+ const middle=eventSequenceStage(state).sourceTime;
+ state.elapsed=eventSequenceTotal({events:group.events});
+ const end=eventSequenceStage(state).sourceTime;
+ const saved={plan:eventSequencePlan,state:eventSequenceState,time:renderTimeOverride};
+ eventSequencePlan=groups;eventSequenceState={group,index:0,elapsed:0};renderTimeOverride=53;
+ const approachPhase=facilityCutawayAt(53,true)?.phase||null;
+ const approachAdapterStage=window.__amosGetActiveFacilityScene()?.sequenceStage||null;
+ eventSequenceState.elapsed=1.1;
+ const exteriorPhase=facilityCutawayAt(53,true)?.phase||null;
+ eventSequenceState.elapsed=3.4;
+ const interiorPhase=facilityCutawayAt(53,true)?.phase||null;
+ const interiorAdapterStage=window.__amosGetActiveFacilityScene()?.sequenceStage||null;
+ eventSequencePlan=saved.plan;eventSequenceState=saved.state;renderTimeOverride=saved.time;
+ return {groups:groups.length,count:group.events.length,source:group.events[0].source,
+  start,assault,middle,end,approachPhase,exteriorPhase,interiorPhase,approachAdapterStage,interiorAdapterStage,
+  breach:facilityBreachEvidence(group.events[0].event),sourceRef:group.events[0].event.source_ref};
+};
+window.__amosEventSequenceContractProbe=()=>{
+ const synthetic={facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100},{id:'airbase',name:'北部机场',x:300,y:200}],
+  world_events:[
+   {authority:'amos_facility_state',time:60,facility_id:'ammo',facility_name:'中央弹药库',status:'外围防线交战',owner:'contested'},
+   {authority:'amos_facility_state',time:60.10,facility_id:'airbase',facility_name:'北部机场',status:'跑道区域交战',owner:'contested'}
+  ]};
+ const groups=buildEventSequencePlan(synthetic),group=groups[0];
+ if(!group)return {groups:0};
+ const previousPlan=eventSequencePlan;eventSequencePlan=groups;
+ const presentationSchedule=buildPresentationSchedule(10);
+ const saved={plan:previousPlan,state:eventSequenceState,time:renderTimeOverride,position,cameraX,cameraY,zoom};
+ setPresentationTime(presentationSchedule[0].presentationStart+1.2,10);
+ const freezeProbe={time:renderTimeOverride,stage:eventSequenceState?eventSequenceStage(eventSequenceState).stage:null};
+ const firstCamera=autoCameraTarget();
+ eventSequenceState.index=1;eventSequenceState.elapsed=0;
+ const secondCamera=autoCameraTarget();
+ eventSequenceState.index=0;eventSequenceState.elapsed=1.2;
+ setPresentationTime(presentationSchedule[0].presentationStart+presentationSchedule[0].duration+2,10);
+ const resumeProbe={time:renderTimeOverride,cleared:!eventSequenceState};
+ eventSequencePlan=saved.plan;eventSequenceState=saved.state;renderTimeOverride=saved.time;position=saved.position;cameraX=saved.cameraX;cameraY=saved.cameraY;zoom=saved.zoom;draw();
+ const state={group,index:0,elapsed:0},stages=[];
+ for(const elapsed of [0,1.1,3.4,5.7,7.4]){state.elapsed=elapsed;stages.push(eventSequenceStage(state).stage)}
+ const breached=facilityBreachEvidence({status:'外围防线被攻破'});
+ return {groups:groups.length,count:group.events.length,facilities:group.events.map(x=>x.facility.id),stages,breachGate:breached,interiorDuration:facilityBreachEvidence(group.events[0].event)?2.65:0,presentationDuration:10+presentationSchedule.reduce((n,e)=>n+e.duration,0),presentationStart:presentationSchedule[0]?.presentationStart,freezeProbe,firstCamera,secondCamera,resumeProbe};
+};
+window.__amosStandaloneCutawayBreachProbe=()=>{
+ const saved={data,eventSequencePlan,state:eventSequenceState};
+ eventSequencePlan=[];eventSequenceState=null;
+ data={campaign:{end_time:210},facilities:[{id:'ammo',name:'中央弹药库',x:100,y:100}],
+  world_events:[{authority:'amos_facility_state',time:60,facility_id:'ammo',facility_name:'中央弹药库',status:'弹药库发生爆炸',owner:'destroyed'}]};
+ const explosionOnly=facilityCutawayAt(60.6,true);
+ data.world_events[0].status='外围防线被攻破';
+ const confirmedBreach=facilityCutawayAt(60.6,true);
+ const realWorldingEvidence=facilityBreachEvidence({status:'北侧工程破障队先夺取外围交通壕，装甲车辆沿北部主入口压进，步兵随后进入仓储区'});
+ data=saved.data;eventSequencePlan=saved.eventSequencePlan;eventSequenceState=saved.state;
+ return {explosionOnly:explosionOnly?.phase||null,confirmedBreach:confirmedBreach?.phase||null,realWorldingEvidence};
+};
+window.__amosEventSequenceStateProbe=()=>eventSequenceState?{anchorTime:eventSequenceState.group.anchorTime,index:eventSequenceState.index,elapsed:eventSequenceState.elapsed,stage:eventSequenceStage(eventSequenceState).stage,facilityId:eventSequenceStage(eventSequenceState).item?.facility.id}:null;
+window.__amosCutawayCoverageProbe=()=>((data?.world_events||[]).filter(e=>e.authority==='amos_facility_state').map(e=>{const f=(data?.facilities||[]).find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));return f?{time:Number(e.time),facilityId:f.id,scene:resolveFacilityScene(f,e),breach:facilityBreachEvidence(e)}:null}).filter(v=>v&&v.scene));
+window.__amosResolveFacilityScene=resolveFacilityScene;
+
+
+function resolveFacilityScene(facility,event,includeGeneric=false){
+ const id=String(facility?.id||event?.facility_id||'').toLowerCase();
+ const name=String(facility?.name||event?.facility_name||event?.label||'');
+ if(/^(ammo|ammunition|depot)$/.test(id)||/弹药库|弹药仓|ammunition depot|ammo depot/i.test(name))return 'depot';
+ if(/^(factory|heavy_factory)$/.test(id)||/重型工厂|制造工厂|industrial complex|heavy factory/i.test(name))return 'factory';
+ if(/^(airbase|air_base)$/.test(id)||/机场|空军基地|airbase|air base/i.test(name))return 'airbase';
+ if(/^(power|power_station|nuclear_power)$/.test(id)||/核电站|电站|power station|nuclear/i.test(name))return 'power';
+ if(/^(shipyard|naval_yard)$/.test(id)||/造船厂|船坞|shipyard|naval yard/i.test(name))return 'shipyard';
+ if(includeGeneric&&(/^(enemy_hq|enemy-hq|enemy_command)$/.test(id)||/敌军指挥部|敌军远征指挥部|enemy headquarters/i.test(name)))return 'enemy-hq';
+ if(includeGeneric&&id)return 'generic';
+ return null;
+}
+function buildEventSequencePlan(campaign){
+ const facilities=campaign.facilities||[];
+ const campaignStart=Number(campaign.campaign?.start_time||1),campaignEnd=Number(campaign.campaign?.end_time||210);
+ // Prefer explicit source-page facility campaign windows, not sampled ownership/status changes.
+ const planned=facilities.map(f=>{
+  const p=f.campaign;
+  if(!p||![p.contact,p.assault,p.finish].every(v=>Number.isFinite(Number(v))))return null;
+  const contact=Number(p.contact),assault=Number(p.assault),finish=Number(p.finish);
+  if(assault<=0||assault<contact||assault>finish||finish<=contact||contact<campaignStart||contact>=campaignEnd||finish>campaignEnd)return null;
+  const event={id:'facility-campaign-'+String(f.id),type:'facility_campaign_window',time:contact,
+   facility_id:f.id,facility_name:f.name,status:String(p.approach||''),label:String(p.attacker||''),
+   authority:'amos_facility_campaign_plan',source_ref:String(f.source_ref||('AMOS.facilities.'+f.id))+'.campaign'};
+  const scene=resolveFacilityScene(f,event,true);
+  return scene?{event,facility:f,time:contact,sourceStart:contact,sourceAssault:assault,sourceEnd:finish,scene,source:'facility_campaign'}:null;
+ }).filter(Boolean);
+ // Compatibility path for older exports that lack facility.campaign timing.
+ const stateCandidates=(campaign.world_events||[]).filter(e=>{
+  if(e.authority!=='amos_facility_state'||!Number.isFinite(Number(e.time))||Number(e.time)<campaignStart||Number(e.time)>=campaignEnd-.0001)return false;
+  const status=String(e.status||e.label||e.description||''),owner=String(e.owner||e.control?.owner||'').toLowerCase();
+  const important=e.type==='facility_control_changed'||/交战|争夺|失守|占领|摧毁|毁灭|爆炸|严重受损|部分受损|损毁|瘫痪|中断|被攻破|突破|空袭|炮击/.test(status)||['mil','destroyed','contested'].includes(owner);
+  if(!important)return false;
+  const f=facilities.find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));
+  return !!f&&!!resolveFacilityScene(f,e,true);
+ }).map(e=>{
+  const f=facilities.find(v=>(e.facility_id!=null&&String(v.id)===String(e.facility_id))||(e.facility_name&&String(v.name)===String(e.facility_name)));
+  return {event:e,facility:f,time:Number(e.time),sourceStart:Number(e.time),sourceAssault:Number(e.time),sourceEnd:Number(e.time),scene:resolveFacilityScene(f,e,true),source:'facility_state_event'};
+ });
+ // Keep status/control events that occur outside a planned engagement window, and
+ // keep events for facilities whose source plan has no direct assault interval.
+ const stateOnly=stateCandidates.filter(item=>!planned.some(plan=>
+  String(plan.facility.id)===String(item.facility.id)&&
+  item.time>=plan.sourceStart-.0001&&item.time<=plan.sourceEnd+.0001));
+ const candidates=[...planned,...stateOnly].sort((a,b)=>a.time-b.time||String(a.facility.id).localeCompare(String(b.facility.id)));
+ const groups=[];
+ for(const item of candidates){
+  let group=groups[groups.length-1];
+  if(!group||item.time-group.anchorTime>.15){group={anchorTime:item.time,events:[]};groups.push(group)}
+  const existing=group.events.find(v=>String(v.facility.id)===String(item.facility.id));
+  if(!existing)group.events.push(item);
+  else if(item.source==='facility_campaign'&&existing.source!=='facility_campaign')Object.assign(existing,item);
+  else if(existing.source!=='facility_campaign'&&item.source!=='facility_campaign'){
+   const rank=e=>/失守|被攻破|突破|占领|摧毁|毁灭|爆炸|严重受损|瘫痪/.test(String(e.status||e.label||''))?2:1;
+   if(rank(item.event)>rank(existing.event))Object.assign(existing,item);
+  }
+ }
+ // Single-facility engagements are valid inserts; simultaneous facility changes are not required.
+ return groups.map((g,index)=>{const events=g.events.slice().sort((a,b)=>a.time-b.time||String(a.facility.id).localeCompare(String(b.facility.id)));return {...g,id:'facility-event-group-'+index,windowStart:Math.min(...events.map(e=>e.sourceStart??e.time)),anchorTime:Math.max(...events.map(e=>e.time)),events}});
+}
+function facilityBreachEvidence(event){
+ const text=[event?.status,event?.label,event?.description].filter(Boolean).join(' ');
+ // A facility explosion, damage or ownership change is not proof that its outer
+ // defensive perimeter was breached. Require explicit perimeter/outer-line wording.
+ return /(?:外围|外圈|外部防线|外围阵地|外围防御|警戒线).{0,12}(?:突破|失守|被攻破|被突破|崩溃)|(?:夺取|突破|攻破|摧毁).{0,8}(?:外围防线|外圈防御|外围阵地|外围交通壕)|攻入内部|进入(?:内部阵地|内部|仓储区|库区|厂区内部|跑道核心区)|内部被攻占/.test(text);
+}
+function eventSequenceStage(state){
+ const item=state.group.events[state.index];if(!item)return {stage:'done',item:null};
+ const interior=facilityBreachEvidence(item.event);
+ const durations={approach:1.05,exterior:2.25,interior:interior?2.65:0,status:1.55,exit:.85};
+ const sourceStart=Number(item.sourceStart??item.time??state.group.anchorTime);
+ const sourceAssault=Number(item.sourceAssault??sourceStart);
+ const sourceEnd=Number(item.sourceEnd??sourceStart);
+ const approachElapsed=Math.max(0,Number(state.elapsed||0));
+ const engagementDuration=Math.max(.001,durations.exterior+durations.interior+durations.status);
+ let sourceTime,progress;
+ if(approachElapsed<=durations.approach){
+  progress=durations.approach>0?Math.max(0,Math.min(1,approachElapsed/durations.approach)):1;
+  sourceTime=sourceStart+(sourceAssault-sourceStart)*progress;
+ }else{
+  progress=Math.max(0,Math.min(1,(approachElapsed-durations.approach)/engagementDuration));
+  sourceTime=sourceAssault+(sourceEnd-sourceAssault)*progress;
+ }
+ let elapsed=state.elapsed;
+ for(const stage of ['approach','exterior','interior','status','exit']){
+  const duration=durations[stage];if(duration<=0)continue;
+  if(elapsed<duration)return {stage,item,interior,durations,stageElapsed:elapsed,stageDuration:duration,sourceTime,sourceProgress:progress};
+  elapsed-=duration;
+ }
+ return {stage:'done',item,interior,durations,sourceTime:sourceEnd,sourceProgress:1};
+}
+function eventSequenceTotal(group){
+ return group.events.reduce((sum,item)=>sum+1.05+2.25+(facilityBreachEvidence(item.event)?2.65:0)+1.55+.85,0);
+}
+function syncEventSequenceCursor(time){
+ const next=eventSequencePlan.findIndex(g=>g.anchorTime>=Number(time)-.0001);
+ eventSequenceCursor=next<0?eventSequencePlan.length:next;
+}
+function buildPresentationSchedule(activeStoryDuration){
+ const start=Number(data?.campaign?.start_time||1),end=Number(data?.campaign?.end_time||210),span=Math.max(.0001,end-start);
+ let added=0;
+ return eventSequencePlan.map(group=>{
+  const base=Math.max(0,Math.min(activeStoryDuration,(group.anchorTime-start)/span*activeStoryDuration));
+  const duration=eventSequenceTotal(group),entry={group,time:group.anchorTime,presentationStart:base+added,duration};
+  added+=duration;return entry;
+ });
+}
+function setPresentationTime(presentationTime,activeStoryDuration){
+ if(!data)return;
+ const activeDuration=Math.max(.001,Number(activeStoryDuration)||1),p=Math.max(0,Number(presentationTime)||0);
+ const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210),span=end-start;
+ const schedule=buildPresentationSchedule(activeDuration);
+ let added=0,simulationTime=start,sequenceActive=false;
+ eventSequenceState=null;
+ for(const entry of schedule){
+  if(p<entry.presentationStart){
+   const activeElapsed=Math.max(0,p-added);
+   simulationTime=start+span*Math.min(1,activeElapsed/activeDuration);
+   sequenceActive=true;break;
+  }
+  if(p<entry.presentationStart+entry.duration){
+   eventSequenceState={group:entry.group,index:0,elapsed:p-entry.presentationStart};
+   while(eventSequenceState.index<entry.group.events.length){
+    const item=entry.group.events[eventSequenceState.index];
+    const itemDuration=1.05+2.25+(facilityBreachEvidence(item.event)?2.65:0)+1.55+.85;
+    if(eventSequenceState.elapsed<itemDuration)break;
+    eventSequenceState.elapsed-=itemDuration;eventSequenceState.index++;
+   }
+   simulationTime=entry.group.anchorTime;
+   sequenceActive=true;break;
+  }
+  added+=entry.duration;
+ }
+ if(!sequenceActive){
+  const activeElapsed=Math.max(0,p-added);
+  simulationTime=start+span*Math.min(1,activeElapsed/activeDuration);
+  eventSequenceState=null;
+ }
+ renderTimeOverride=Math.max(start,Math.min(end,simulationTime));
+ let lo=0,hi=data.timeline.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<renderTimeOverride)lo=mid+1;else hi=mid}
+ position=lo;
+ if(autoCamera)updateAutoCamera(.12);
+ draw();
+}
+function facilityCutawayAt(time,includeGrouped=false){
+ if(strategicOnlyRenderSample)return null;
+ if(!includeGrouped&&!eventSequenceState&&eventSequencePlan.some(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8))return null;
+ if(eventSequenceState){
+  const active=eventSequenceStage(eventSequenceState);
+  if(active.item&&['approach','exterior','interior','status'].includes(active.stage)){
+   return {facility:active.item.facility,event:active.item.event,scene:active.item.scene,
+    age:active.stageElapsed,time:Number(active.sourceTime??eventSequenceState.group.anchorTime),breach:active.interior,
+    phase:active.stage==='approach'||active.stage==='exterior'?'exterior':active.stage==='interior'?'interior':'status',sequence:true,sequenceStage:active.stage,
+    sourceAuthority:active.item.event?.authority||'amos_facility_state',sourceRef:active.item.event?.source_ref||null};
+  }
+  return null;
+ }
+ if(!data)return null;
+ // The D+210 closing hold must remain on the authoritative strategic end state.
+ const campaignEnd=Number(data.campaign?.end_time||210);
+ if(Number(time)>=campaignEnd-.0001)return null;
+ const events=(data.world_events||[]).filter(e=>
+  e.authority==='amos_facility_state'&&Number.isFinite(Number(e.time))&&
+  Number(e.time)<campaignEnd-.0001&&Number(e.time)<=time&&time-Number(e.time)<=1.35)
+  .sort((a,b)=>Number(a.time)-Number(b.time));
+ for(let i=events.length-1;i>=0;i--){
+  const e=events[i];
+  const facility=(data.facilities||[]).find(f=>
+   (e.facility_id!=null&&String(f.id)===String(e.facility_id))||
+   (e.facility_name&&String(f.name)===String(e.facility_name)));
+  if(!facility)continue;
+  const scene=resolveFacilityScene(facility,e,true);
+  if(!scene)continue;
+  const age=time-Number(e.time),breached=facilityBreachEvidence(e);
+  return {facility,event:e,scene,age,time:Number(time),breach:breached,phase:age<.38?'exterior':breached&&age<.94?'interior':'status'};
+ }
+ return null;
+}
+function drawLocalTacticalPrimitives(model){
+ const primitives=model?.primitives||[];
+ if(!primitives.length)return;
+ ctx.save();
+ const scale=Math.max(.1,Math.min(10,Number(model.geometry_scale)||1));
+ if(scale!==1)ctx.scale(scale,scale);
+ primitives.forEach(p=>{
+  ctx.save();ctx.globalAlpha=.82;
+  ctx.lineJoin='round';ctx.lineCap='round';
+  const role=p.role||'detail';
+  const styles={
+   runway:{fill:'rgba(25,39,48,.96)',stroke:'#b9c7ca',width:3,dash:[]},
+   dock:{fill:'rgba(22,53,68,.92)',stroke:'#91b3c0',width:3,dash:[]},
+   building_footprint:{fill:'rgba(43,61,70,.9)',stroke:'#9aafb8',width:2.2,dash:[]},
+   trench:{fill:'rgba(111,126,113,.12)',stroke:'#9cab9e',width:5,dash:[5,4]},
+   defensive_ring:{fill:'rgba(0,0,0,0)',stroke:'#91a9b4',width:2.7,dash:[13,9]},
+   linear_feature:{fill:'rgba(0,0,0,0)',stroke:'#8299a4',width:2,dash:[8,6]},
+   filled_area:{fill:'rgba(34,52,62,.38)',stroke:'#718894',width:2.4,dash:[]},
+   point_feature:{fill:'rgba(8,18,25,.9)',stroke:'#d0bd91',width:2.2,dash:[]},
+   detail:{fill:'rgba(35,54,64,.36)',stroke:'#8299a4',width:1.6,dash:[]}
+  };
+  const style=styles[role]||styles.detail;
+  ctx.strokeStyle=style.stroke;ctx.fillStyle=style.fill;ctx.lineWidth=style.width/scale;
+  ctx.setLineDash(style.dash.map(v=>v/scale));
+  if(p.kind==='path'&&p.d){
+   try{const path=new Path2D(p.d);if(p.filled)ctx.fill(path);ctx.stroke(path);}catch(_){}
+  }else if(p.kind==='rect'){
+   if(p.filled)ctx.fillRect(p.x||0,p.y||0,p.width||0,p.height||0);
+   ctx.strokeRect(p.x||0,p.y||0,p.width||0,p.height||0);
+   if(role==='runway'){
+    ctx.setLineDash([18/scale,14/scale]);ctx.lineWidth=2/scale;
+    ctx.beginPath();ctx.moveTo((p.x||0)+8,(p.y||0)+(p.height||0)/2);ctx.lineTo((p.x||0)+(p.width||0)-8,(p.y||0)+(p.height||0)/2);ctx.stroke();
+   }
+  }else if(p.kind==='polyline'&&p.points){
+   const points=p.points.trim().split(/\s+/).map(pair=>pair.split(',').map(Number)).filter(v=>v.length===2&&v.every(Number.isFinite));
+   if(points.length>1){ctx.beginPath();points.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.stroke();}
+  }else if(p.kind==='line'){
+   ctx.beginPath();ctx.moveTo(p.x1||0,p.y1||0);ctx.lineTo(p.x2||0,p.y2||0);ctx.stroke();
+  }else if(p.kind==='circle'){
+   ctx.beginPath();ctx.arc(p.cx||0,p.cy||0,p.r||0,0,Math.PI*2);if(p.filled)ctx.fill();ctx.stroke();
+  }else if(p.kind==='ellipse'){
+   ctx.beginPath();ctx.ellipse(p.cx||0,p.cy||0,p.rx||0,p.ry||0,0,0,Math.PI*2);if(p.filled)ctx.fill();ctx.stroke();
+  }else if(p.kind==='text'&&p.text){
+   ctx.setLineDash([]);ctx.font='600 '+Math.max(8,Number(p.font_size)||11)+'px Arial,"Microsoft YaHei",sans-serif';
+   ctx.textAlign=p.text_anchor||'middle';ctx.textBaseline='middle';
+   ctx.lineWidth=3/scale;ctx.strokeStyle='rgba(4,12,18,.92)';ctx.strokeText(p.text,p.x||0,p.y||0);
+   ctx.fillStyle='#d6e1e4';ctx.fillText(p.text,p.x||0,p.y||0);
+  }
+  ctx.restore();
+ });
+ ctx.restore();
+}
+function drawLocalTacticalModel(model){
+ if(!model)return;
+ ctx.save();const geometryScale=Math.max(.1,Math.min(10,Number(model.geometry_scale)||1));if(geometryScale!==1)ctx.scale(geometryScale,geometryScale);
+ const colors={amos:'#72c8ef',mil:'#f07878',origin:'#c49aff',neutral:'#a9bac4'};
+ (model.routes||[]).forEach(route=>{
+  if(!Array.isArray(route.points)||route.points.length<2)return;
+  const color=colors[route.faction]||colors.neutral;
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.strokeStyle='rgba(3,9,14,.82)';ctx.lineWidth=8;ctx.setLineDash([13,9]);
+  ctx.beginPath();route.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.setLineDash([13,9]);ctx.stroke();
+  ctx.setLineDash([]);ctx.globalAlpha=.78;ctx.strokeStyle='rgba(235,244,246,.58)';ctx.lineWidth=.8;
+  ctx.beginPath();route.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.restore();
+ });
+ (model.facility_structures||[]).forEach(site=>{
+  const outer=site.layer==='outer';
+  ctx.save();ctx.fillStyle=outer?'rgba(64,84,94,.96)':'rgba(21,36,44,.98)';
+  ctx.strokeStyle=outer?'#b8c7c9':'#78909a';ctx.lineWidth=outer?3:1.4;
+  ctx.fillRect(site.x,site.y,site.width,site.height);ctx.strokeRect(site.x,site.y,site.width,site.height);
+  if(outer){
+   ctx.fillStyle='rgba(5,13,19,.82)';ctx.fillRect(site.x+5,site.y+5,Math.max(0,site.width-10),20);
+   ctx.fillStyle='#dce6e7';ctx.font='bold 13px Arial,"Microsoft YaHei"';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(site.name||'设施分区',site.x+site.width/2,site.y+15,Math.max(20,site.width-12));
+  }
+  ctx.restore();
+ });
+ (model.effects||[]).forEach(effect=>{
+  const age=Math.max(0,Number(effect.age_source_time)||0);
+  ctx.save();ctx.globalAlpha=Math.max(.12,.82-Math.min(age,12)*.045);
+  ctx.fillStyle='#171a1b';ctx.strokeStyle='#8c8175';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.ellipse(effect.x,effect.y+7,15+Math.min(age,8)*.55,7+Math.min(age,8)*.18,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(age<12){
+   const k=1-age/12;ctx.globalAlpha=.06+.11*k;ctx.fillStyle='#879195';
+   ctx.beginPath();ctx.ellipse(effect.x-10-age*1.2,effect.y-18-age*2.1,11+age*1.5,9+age*.9,-.2,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=.04+.08*k;ctx.fillStyle='#65737a';
+   ctx.beginPath();ctx.ellipse(effect.x+9+age*.8,effect.y-22-age*1.6,9+age*1.2,8+age*.8,.18,0,Math.PI*2);ctx.fill();
+  }
+  if(age<.42){
+   const k=1-age/.42;ctx.globalAlpha=.08+.22*k;ctx.strokeStyle='#ffb078';ctx.lineWidth=2.5;
+   ctx.beginPath();ctx.arc(effect.x,effect.y,12+42*(1-k),0,Math.PI*2);ctx.stroke();
+  }
+  if(age<1.5){
+   ctx.globalAlpha=.95;ctx.font='bold 10px Arial,"Microsoft YaHei"';ctx.textAlign='left';
+   ctx.fillStyle='rgba(5,13,19,.84)';ctx.fillRect(effect.x+16,effect.y-20,Math.min(190,String(effect.label||'').length*10+12),16);
+   ctx.fillStyle='#e7b38d';ctx.fillText(String(effect.label||'局部视觉效果'),effect.x+22,effect.y-8,180);
+  }
+  ctx.restore();
+ });
+ (model.structures||[]).forEach(site=>{
+  const color=site.kind==='fortification'?'#d7bd82':'#9db2be';
+  ctx.save();ctx.fillStyle='rgba(8,18,25,.9)';ctx.strokeStyle=color;ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(site.x,site.y,9,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(site.x-13,site.y);ctx.lineTo(site.x+13,site.y);
+  ctx.moveTo(site.x,site.y-13);ctx.lineTo(site.x,site.y+13);ctx.stroke();
+  ctx.restore();
+ });
+ const shownGroups=new Set();
+ (model.units||[]).forEach((unit,index)=>{
+  const color=colors[unit.faction]||colors.neutral;
+  const group=String(unit.name||'').replace(/\s*[·/].*$/,'').replace(/-\d{1,2}$/,'');
+  ctx.save();ctx.globalAlpha=unit.dead?.42:1;
+  if(unit.dead){
+   ctx.strokeStyle='#c5cdd0';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(unit.x-7,unit.y-7);ctx.lineTo(unit.x+7,unit.y+7);
+   ctx.moveTo(unit.x+7,unit.y-7);ctx.lineTo(unit.x-7,unit.y+7);ctx.stroke();
+  }else{
+   ctx.shadowColor=color;ctx.shadowBlur=7;
+   ctx.fillStyle='rgba(6,15,22,.96)';ctx.strokeStyle=color;ctx.lineWidth=2.2;
+   ctx.beginPath();ctx.roundRect(unit.x-8,unit.y-6,16,12,2);ctx.fill();ctx.stroke();
+   ctx.shadowBlur=0;ctx.fillStyle=color;ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(unit.faction==='amos'?'A':unit.faction==='mil'?'M':unit.faction==='origin'?'O':'?',unit.x,unit.y+.2);
+  }
+  if(group&&!shownGroups.has(group)&&index%4===0){
+   shownGroups.add(group);ctx.globalAlpha=unit.dead?.6:.95;
+   ctx.font='bold 10px Arial,"Microsoft YaHei"';ctx.textAlign='left';ctx.textBaseline='bottom';
+   ctx.fillStyle='rgba(5,13,19,.86)';ctx.fillRect(unit.x+9,unit.y-20,Math.min(190,group.length*10+10),15);
+   ctx.fillStyle=color;ctx.fillText(group,unit.x+14,unit.y-8,180);
+  }
+  ctx.restore();
+ });
+ ctx.restore();
+}
+function drawFacilityCutaway(time,w,h){
+ const cut=facilityCutawayAt(time);if(!cut)return;
+ const {facility,event,scene,age,phase}=cut;
+ const scale=Math.min((w-44)/1200,(h-104)/800),ox=(w-1200*scale)/2,oy=(h-800*scale)/2+12;
+ ctx.save();
+ ctx.globalAlpha=cut.sequence?1:Math.max(0,Math.min(1,age/.10,(1.35-age)/.10));
+ ctx.fillStyle='#071018';ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#0d1a23';ctx.fillRect(12,12,w-24,h-24);
+ ctx.strokeStyle='#334b5a';ctx.lineWidth=1;ctx.strokeRect(12,12,w-24,h-24);
+ ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
+ ctx.fillStyle='#101d26';ctx.fillRect(0,0,1200,800);
+ const sceneWash=ctx.createLinearGradient(0,0,1200,800);sceneWash.addColorStop(0,'rgba(111,151,169,.13)');sceneWash.addColorStop(.48,'rgba(28,53,67,.025)');sceneWash.addColorStop(1,'rgba(3,11,18,.34)');ctx.fillStyle=sceneWash;ctx.fillRect(0,0,1200,800);
+ const vignette=ctx.createRadialGradient(600,370,140,600,400,780);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(1,8,13,.34)');ctx.fillStyle=vignette;ctx.fillRect(0,0,1200,800);
+ ctx.strokeStyle='rgba(137,169,184,.10)';ctx.lineWidth=1;
+ for(let x=0;x<=1200;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,800);ctx.stroke()}
+ for(let y=0;y<=800;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1200,y);ctx.stroke()}
+ ctx.strokeStyle='rgba(202,222,229,.08)';ctx.lineWidth=2;
+ for(let x=0;x<=1200;x+=200){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,800);ctx.stroke()}
+ const polygon=(points,color,width=3,dash=[])=>{ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();const g=ctx.createLinearGradient(0,0,0,800);g.addColorStop(0,'rgba(177,205,215,.12)');g.addColorStop(.52,'rgba(78,111,128,.075)');g.addColorStop(1,'rgba(8,22,31,.18)');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])};
+ const room=(x,y,rw,rh,labelText)=>{const g=ctx.createLinearGradient(x,y,x,y+rh);g.addColorStop(0,'#293e49');g.addColorStop(.12,'#20343f');g.addColorStop(1,'#142630');ctx.fillStyle=g;ctx.fillRect(x,y,rw,rh);ctx.fillStyle='rgba(177,207,218,.09)';ctx.fillRect(x+5,y+5,rw-10,3);ctx.strokeStyle='#a2b8c1';ctx.lineWidth=5;ctx.strokeRect(x,y,rw,rh);ctx.strokeStyle='rgba(225,239,242,.22)';ctx.lineWidth=1;ctx.strokeRect(x+7,y+7,rw-14,rh-14);ctx.fillStyle='rgba(7,17,24,.45)';ctx.fillRect(x+8,y+12,rw-16,40);ctx.fillStyle='#e0eaed';ctx.font='bold 23px Arial,"Microsoft YaHei"';ctx.textAlign='center';ctx.fillText(labelText,x+rw/2,y+39);ctx.fillStyle='#9cb5bf';for(const p of [[x+10,y+10],[x+rw-10,y+10],[x+10,y+rh-10],[x+rw-10,y+rh-10]]){ctx.beginPath();ctx.arc(p[0],p[1],3,0,Math.PI*2);ctx.fill()}};
+ if(localTacticalModel?.primitives?.length){
+  drawLocalTacticalPrimitives(localTacticalModel);
+ }else{
+ if(scene==='depot'){
+  if(phase==='exterior'){
+   polygon([[45,100],[250,55],[420,85],[610,55],[850,90],[1110,65],[1160,210],[1130,390],[1170,600],[1040,740],[820,720],[610,755],[400,715],[180,750],[50,610],[70,400]],'#657b86',4);
+   polygon([[155,185],[350,145],[570,160],[810,140],[1010,185],[1050,330],[1010,540],[850,635],[600,660],[350,630],[165,540],[125,350]],'#91a9b5',3,[12,9]);
+   polygon([[230,235],[410,195],[590,210],[790,195],[940,235],[970,355],[930,500],[790,580],[590,595],[390,570],[230,490],[195,350]],'#68a9c8',5);
+   polygon([[330,285],[475,255],[620,265],[770,250],[870,290],[900,380],[850,485],[730,535],[590,540],[450,510],[330,445],[300,360]],'#9bc8d9',4);
+   ctx.fillStyle='#263944';ctx.fillRect(430,315,340,190);ctx.strokeStyle='#c0d0d6';ctx.lineWidth=5;ctx.strokeRect(430,315,340,190);
+   ctx.fillStyle='#e1e8e9';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('中央弹药库主体',600,420);
+   ctx.fillStyle='#9fb4bf';ctx.font='24px Arial';ctx.fillText('外围警戒 · 多层防御结构',600,700);
+  }else{
+   ctx.fillStyle='#202e37';ctx.fillRect(65,75,1070,650);ctx.strokeStyle='#a3b4bc';ctx.lineWidth=7;ctx.strokeRect(65,75,1070,650);
+   ctx.fillStyle='#17252e';ctx.fillRect(85,95,1030,610);ctx.strokeStyle='#526975';ctx.lineWidth=3;ctx.strokeRect(85,95,1030,610);
+   [[390,95,12,610],[790,95,12,610],[85,315,305,12],[402,315,388,12],[802,315,313,12],[85,520,305,12],[402,520,388,12],[802,520,313,12]].forEach(a=>{ctx.fillStyle='#71858e';ctx.fillRect(...a)});
+   const rooms=[[100,110,275,190,'A 区 · 弹药储存仓'],[415,110,360,190,'B 区 · 主储存大厅'],[815,110,285,190,'C 区 · 特种弹药库'],[100,330,275,175,'D 区 · 装卸分拣区'],[415,330,360,175,'E 区 · 中央运输通道'],[815,330,285,175,'F 区 · 设备控制区'],[100,535,275,150,'G 区 · 地下辅助仓'],[415,535,360,150,'H 区 · 备用通道'],[815,535,285,150,'I 区 · 维修警卫区']];
+   rooms.forEach(a=>room(...a));
+   for(let y of [180,235,390,455,585,640])for(let x of [145,215,275,465,535,605,675,865,935,1005]){ctx.fillStyle='#536b76';ctx.fillRect(x,y,34,18);ctx.strokeStyle='#9aadb4';ctx.lineWidth=2;ctx.strokeRect(x,y,34,18)}
+  }
+ }else if(scene==='factory'){
+  if(phase==='exterior'){
+   polygon([[75,125],[270,75],[520,95],[760,70],[1050,120],[1120,280],[1090,570],[970,700],[690,735],[390,710],[130,640],[55,390]],'#687f8b',4);
+   polygon([[160,220],[340,165],[560,180],[790,160],[960,220],[1000,360],[950,545],[820,620],[600,645],[360,610],[175,535],[125,370]],'#91a9b5',4,[12,9]);
+   polygon([[235,270],[400,220],[580,235],[770,215],[900,270],[930,390],[875,510],[760,570],[585,590],[410,555],[255,485],[205,370]],'#69a9c8',5);
+   ctx.fillStyle='#283a44';ctx.fillRect(380,290,440,250);ctx.strokeStyle='#c1d0d5';ctx.lineWidth=6;ctx.strokeRect(380,290,440,250);
+   ctx.fillStyle='#e0e8e9';ctx.font='bold 36px Arial';ctx.textAlign='center';ctx.fillText('重型制造厂区',600,420);
+  }else{
+   room(75,95,310,220,'A 区 · 原料与零件仓');room(397,95,413,220,'B 区 · 总装配大厅');room(822,95,303,220,'C 区 · 精密机加车间');
+   room(75,330,310,190,'D 区 · 焊接与结构加工');room(397,330,413,190,'E 区 · 中央物流廊道');room(822,330,303,190,'F 区 · 质量检验与控制');
+   room(75,545,310,155,'G 区 · 维修与备件库');room(397,545,413,155,'H 区 · 地下设备通道');room(822,545,303,155,'I 区 · 动力与压缩空气站');
+   for(let y of [160,220,390,455,590,645])for(let x of [120,200,280,445,525,605,685,865,945,1025]){ctx.fillStyle='#536b76';ctx.fillRect(x,y,42,22);ctx.strokeStyle='#a6b7bd';ctx.lineWidth=2;ctx.strokeRect(x,y,42,22)}
+  }
+ }else if(scene==='airbase'&&phase==='exterior'){
+  polygon([[70,120],[280,70],[520,90],[760,65],[1050,115],[1140,250],[1110,590],[960,720],[700,745],[390,720],[125,650],[50,390]],'#687f8b',4);
+  polygon([[145,185],[330,145],[555,155],[795,135],[1005,190],[1050,335],[1000,555],[835,645],[600,665],[355,635],[165,545],[115,350]],'#91a9b5',4,[12,9]);
+  ctx.strokeStyle='#d0dce0';ctx.lineWidth=5;ctx.setLineDash([18,12]);ctx.strokeRect(205,230,790,370);ctx.setLineDash([]);
+  ctx.fillStyle='#263b46';ctx.fillRect(455,315,290,180);ctx.strokeStyle='#aabcc4';ctx.lineWidth=5;ctx.strokeRect(455,315,290,180);
+  ctx.fillStyle='#e0e8e9';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('机场外围警戒区',600,410);
+  ctx.fillStyle='#9fb4bf';ctx.font='24px Arial';ctx.fillText('外围阵地 · 警戒通道 · 机场防护圈',600,700);
+ }else if(scene==='generic'){
+  ctx.fillStyle='#141f26';ctx.fillRect(0,0,1200,800);
+  ctx.beginPath();ctx.moveTo(70,150);ctx.lineTo(260,70);ctx.lineTo(930,85);ctx.lineTo(1130,230);ctx.lineTo(1080,650);ctx.lineTo(820,735);ctx.lineTo(260,700);ctx.lineTo(70,520);ctx.closePath();
+  ctx.fillStyle='#202f37';ctx.fill();ctx.strokeStyle='#82949b';ctx.lineWidth=4;ctx.stroke();
+  ctx.strokeStyle='rgba(169,190,196,.42)';ctx.lineWidth=12;ctx.setLineDash([18,12]);
+  [[100,250,1080,250],[120,545,1060,545],[360,120,360,680],[840,120,840,680]].forEach(r=>{ctx.beginPath();ctx.moveTo(r[0],r[1]);ctx.lineTo(r[2],r[3]);ctx.stroke()});ctx.setLineDash([]);
+  ctx.fillStyle='#dce6e8';ctx.font='bold 26px Arial';ctx.textAlign='center';ctx.fillText('LOCAL FACILITY DEFENSE ZONE',600,45);
+ }else{
+  ctx.fillStyle='#1c2b34';ctx.fillRect(80,170,1040,450);ctx.strokeStyle='#a5b7bf';ctx.lineWidth=6;ctx.strokeRect(80,170,1040,450);
+  ctx.fillStyle='#263d49';ctx.fillRect(100,195,1000,90);ctx.fillRect(100,315,1000,80);ctx.fillRect(100,425,1000,165);
+  ctx.fillStyle='#dce6e8';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('设施局部结构示意',600,120);
+  ctx.strokeStyle='#9db4c0';ctx.lineWidth=3;ctx.setLineDash([24,18]);ctx.beginPath();ctx.moveTo(120,360);ctx.lineTo(1080,360);ctx.stroke();ctx.setLineDash([]);
+ }
+ }
+ drawLocalTacticalModel(localTacticalModel);
+ ctx.restore();
+ const title=scene==='depot'?'中央弹药库':scene==='factory'?'重型制造工厂':scene==='power'?'中央核电站':scene==='shipyard'?'南部造船厂':scene==='airbase'?'北部机场':String(facility.name||'战略设施');
+ const sceneLabel=scene==='generic'?'设施局部防御态势':phase==='exterior'?'外围防御结构':phase==='interior'?(scene==='airbase'?'机场核心区结构示意':'内部空间结构示意'):'设施状态回顾';
+ ctx.fillStyle='#e2ebee';ctx.font='bold 19px Arial,"Microsoft YaHei"';ctx.textAlign='left';ctx.fillText(title+' / '+sceneLabel,28,42);
+ ctx.fillStyle='#91a8b4';ctx.font='12px Arial,"Microsoft YaHei"';ctx.fillText('AMOS 确定性设施事件 · D+'+String(Math.floor(time)).padStart(3,'0'),28,62);
+ ctx.fillStyle='rgba(126,164,181,.72)';ctx.fillRect(28,72,Math.min(340,ctx.measureText(title+' / '+sceneLabel).width),2);
+ ctx.fillStyle='rgba(166,196,207,.42)';ctx.font='10px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText('TACTICAL SITE STUDY  /  AMOS ARCHIVE',w-28,h-76);
+ ctx.fillStyle='#e8c77b';ctx.font='bold 12px Arial,"Microsoft YaHei"';ctx.textAlign='right';ctx.fillText(localTacticalModel?'AMOS 原页面战术演示数据 · 非权威战损遥测':'结构示意，不代表室内兵力位置或局部交战过程',w-28,42);
+ const states=facility.states||[];let state=null;for(const st of states)if(Number(st.time)<=time)state=st;
+ const status=cut.sequence?(event.status||event.label||state?.status||'设施状态记录'):(state?.status||event.status||event.label||'设施状态记录');
+ const owner=cut.sequence?(event.owner||event.control?.owner||state?.control?.owner||'未记录'):(state?.control?.owner||event.owner||'未记录');
+ ctx.fillStyle='rgba(4,11,17,.88)';ctx.fillRect(24,h-62,Math.min(w-48,760),38);
+ ctx.strokeStyle='#455d69';ctx.lineWidth=1;ctx.strokeRect(24,h-62,Math.min(w-48,760),38);
+ ctx.fillStyle='#d9e4e8';ctx.font='12px Arial,"Microsoft YaHei"';ctx.textAlign='left';
+ ctx.fillText('AMOS记录：'+String(status).slice(0,72)+'  |  控制权：'+owner,38,h-39);
+ // Locator uses only strategic coordinates from AMOS; it never projects units onto the indoor plan.
+ const bx=w-174,by=h-158,bw=146,bh=112;
+ ctx.fillStyle='rgba(4,12,18,.92)';ctx.fillRect(bx,by,bw,bh);ctx.strokeStyle='#6b8591';ctx.strokeRect(bx,by,bw,bh);
+ ctx.fillStyle='#9eb2bd';ctx.font='10px Arial';ctx.textAlign='left';ctx.fillText('战略位置定位',bx+8,by+14);
+ const map=data.campaign.map||{width:1200,height:800},mx=bx+8,my=by+22,mw=bw-16,mh=bh-30;
+ ctx.fillStyle='#152a36';ctx.fillRect(mx,my,mw,mh);
+ const fx=mx+facility.x/map.width*mw,fy=my+facility.y/map.height*mh;
+ ctx.fillStyle='#e9c56c';ctx.fillRect(fx-3,fy-3,6,6);
+ (data.units||[]).forEach(u=>{const st=stateAt(u,time);if(!st||!st.visible||st.dead||st.surrendered)return;ctx.fillStyle=u.faction==='amos'?'#63b9e9':u.faction==='mil'?'#ef7777':'#c18bff';ctx.fillRect(mx+st.x/map.width*mw-1,my+st.y/map.height*mh-1,2,2)});
+ ctx.restore();
+}
+
+function buildShotPlan(campaign){
+ const chapters=(campaign.chapters||[]).slice().sort((a,b)=>a.time-b.time);
+ const campaignStart=Number(campaign.campaign?.start_time||1);
+ const campaignEnd=Number(campaign.campaign?.end_time||210);
+ if(!chapters.length)return [{time:campaignStart,kind:'establishing',zoom:1,title:'战役全景'}];
+ const shots=[];
+ chapters.forEach((chapter,index)=>{
+  const next=chapters[index+1]?.time??campaignEnd;
+  // Classify the chapter itself. Unit events from the entire chapter window must not
+  // turn every chapter into a combat shot (or make a quiet logistics chapter look active).
+  // Use the concise chapter title as the editorial label. Chapter descriptions can
+  // mention earlier/later battles (e.g. "清理接近尾声") and must not override the title.
+  const text=String(chapter.title||'');
+  const last=index===chapters.length-1;
+  const aftermath=/爆炸|覆灭|失守|被击退|战后|清理|投降|突围|崩溃|摧毁|结束|歼灭|缴械/.test(text);
+  const combat=/空袭|炮击|交战|决战|突击|争夺|突破|反攻|攻防|攻坚|火力打击|强攻|外围战/.test(text);
+  const maneuver=/推进|撤退|行军|转移|机动|运输|补给|部署|收缩|追击|封锁|返场|出动|上岸|登陆|扩张|整补|包围圈闭合/.test(text);
+  const kind=last?'aftermath':index===0?'establishing':aftermath?'aftermath':combat?'combat':maneuver?'maneuver':'overview';
+  const sourceCamera=chapter.camera&&Number.isFinite(Number(chapter.camera.x))&&Number.isFinite(Number(chapter.camera.y))
+   ?chapter.camera:null;
+  shots.push({time:Number(chapter.time),end:Number(next),kind,
+   zoom:sourceCamera?Math.max(.9,Math.min(1.85,Number(sourceCamera.zoom))):(kind==='combat'?1.58:kind==='maneuver'?1.24:kind==='aftermath'?.98:1.02),
+   focusX:sourceCamera?Number(sourceCamera.x):null,focusY:sourceCamera?Number(sourceCamera.y):null,
+   title:chapter.title,source:'amos_chapter',cameraSource:sourceCamera?'amos_chapter_cam':'documentary_fallback'});
+ });
+ // Build event inserts from the unified authoritative simulation timeline. The
+ // chapter link is editorial context only; event coordinates and authority remain
+ // sourced from the simulation record and never from presentation-only cues.
+ const chapterById=new Map(chapters.map(chapter=>[chapter.id,chapter]));
+ const chapterLinkByEvent=new Map((campaign.chapter_event_links||[]).map(link=>[link.event_id,link]));
+ const authoritativeEvents=(campaign.simulation_event_timeline||[])
+  .filter(event=>Number.isFinite(Number(event.time))&&Number.isFinite(Number(event.x))&&Number.isFinite(Number(event.y))&&
+   ['amos_simulation_state','amos_facility_state'].includes(event.authority))
+  .map(event=>({...event,focus_kind:event.authority==='amos_facility_state'?'facility':'unit',
+   chapterLink:chapterLinkByEvent.get(event.id)||null}));
+ const eventPriority=cue=>{
+  const type=String(cue.event_type||'');
+  const terminal=/destroy|dead|surrender|escape|投降|阵亡|摧毁|突围|撤退/.test(type+' '+String(cue.status||''));
+  if(cue.focus_kind==='facility')return -1;
+  if(terminal||cue.control_changed)return 0;
+  if(/combat|engage|attack|fire|交战|战斗/.test(type))return 2;
+  if(/suppress|pin|压制/.test(type))return 3;
+  if(/move|retreat|advance|移动|撤退|推进/.test(type))return 4;
+  return 5;
+ };
+ const minimumEventSpacing=2.6;
+ const selected=[];
+ const orderedEvents=authoritativeEvents.slice().sort((a,b)=>
+  eventPriority(a)-eventPriority(b)||Number(a.time)-Number(b.time)||String(a.id).localeCompare(String(b.id)));
+ for(const cue of orderedEvents){
+  const time=Number(cue.time);
+  if(time<campaignStart||time>=campaignEnd-.05)continue;
+  if(selected.some(item=>Math.abs(item.time-time)<minimumEventSpacing))continue;
+  selected.push({cue,time});
+ }
+ selected.sort((a,b)=>a.time-b.time);
+ for(const {cue,time} of selected){
+  const focusKind=cue.focus_kind;
+  const terminal=eventPriority(cue)===0;
+  const cueKind=focusKind==='facility'?(terminal?'aftermath':'facility'):
+   (terminal?'aftermath':eventPriority(cue)===4?'maneuver':'combat');
+  const chapter=cue.chapterLink?chapterById.get(cue.chapterLink.chapter_id):null;
+  shots.push({
+   time,end:Math.min(campaignEnd,time+1.8),kind:cueKind,
+   zoom:focusKind==='facility'?(terminal?1.62:1.46):(terminal?1.68:cueKind==='maneuver'?1.34:1.55),
+   title:cue.label||cue.actor_name||'战场状态变化',
+   source:cue.authority,sourceEventId:cue.id,sourceChapterId:chapter?.id||null,
+   eventAuthority:cue.authority,sourceRef:cue.source_ref,
+   chapterLinkMethod:cue.chapterLink?.mapping_method||'unassigned',
+   focusUnitId:focusKind==='unit'?cue.actor_id:undefined,
+   focusFacilityId:focusKind==='facility'?cue.actor_id:undefined,
+   focusX:Number(cue.x),focusY:Number(cue.y)
+  });
+ }
+ return shots.sort((a,b)=>a.time-b.time||
+  (Number(!!(a.focusUnitId||a.focusFacilityId))-Number(!!(b.focusUnitId||b.focusFacilityId))));
+}
+function shotAt(time){
+ if(!eventSequenceState){
+  const grouped=eventSequencePlan.find(g=>Number(time)>=g.windowStart-.0001&&Number(time)<g.anchorTime+1.8);
+  if(grouped){
+   let chapter=null;for(const item of shotPlan){if(item.time>time)break;if(item.source==='amos_chapter')chapter=item}
+   if(chapter)return chapter;
+  }
+ }
+ if(eventSequenceState){
+  const active=eventSequenceStage(eventSequenceState),item=active.item;
+  if(item&&active.stage!=='exit'&&active.stage!=='done')return {time:eventSequenceState.group.anchorTime,end:eventSequenceState.group.anchorTime+1,kind:'facility',zoom:1.52,title:item.facility.name,source:'amos_event_sequence',focusFacilityId:item.facility.id,focusX:Number(item.facility.x),focusY:Number(item.facility.y)};
+  if(active.stage==='exit')return {time:eventSequenceState.group.anchorTime,end:eventSequenceState.group.anchorTime+1,kind:'overview',zoom:1.02,title:'返回战略全景',source:'amos_event_sequence'};
+ }
+ // Keep the final chapter framing active at the exact campaign end. Chapter windows
+ // are otherwise end-exclusive, so without this explicit hold D+210 falls back to
+ // the opening shot after every event insert has expired.
+ const campaignEnd=Number(data?.campaign?.end_time||210);
+ if(Number(time)>=campaignEnd-.0001){
+  const finalChapter=shotPlan.filter(item=>item.source==='amos_chapter').slice(-1)[0];
+  if(finalChapter)return finalChapter;
+ }
+ // Chapter shots remain active through their chapter; event inserts expire at their
+ // explicit end time so the camera returns to the chapter view instead of sticking
+ // to an old unit or facility after the event has passed.
+ let shot=null;
+ for(const item of shotPlan){
+  if(item.time>time)break;
+  if(!Number.isFinite(Number(item.end))||time<Number(item.end))shot=item;
+ }
+ return shot||shotPlan[0]||{kind:'overview',zoom:1};
+}
+function autoCameraTarget(){
+ if(!data)return null;
+ const time=Number(renderTimeOverride??data.timeline[position]?.time??1);
+ const sequenceItem=eventSequenceState?eventSequenceStage(eventSequenceState).item:null;
+ const shot=sequenceItem?{kind:'facility',zoom:1.45,focusFacilityId:sequenceItem.facility.id,
+  focusX:Number(sequenceItem.facility.x),focusY:Number(sequenceItem.facility.y),
+  title:sequenceItem.event?.label||sequenceItem.facility.name}:shotAt(time);
+ const all=(data.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&!v.st.dead&&!v.st.surrendered&&v.st.visible);
+ let x=600,y=400,chosen=all,mode=shot.kind;
+ if(shot.focusUnitId){
+  const focusUnit=(data.units||[]).find(u=>u.id===shot.focusUnitId);
+  const focusState=focusUnit?stateAt(focusUnit,time):null;
+  if(focusState){x=focusState.x;y=focusState.y}
+  else if(Number.isFinite(shot.focusX)&&Number.isFinite(shot.focusY)){x=shot.focusX;y=shot.focusY}
+  chosen=all.filter(v=>Math.hypot(v.st.x-x,v.st.y-y)<190);
+  mode=shot.kind==='aftermath'?'aftermath':'combat';
+ }else if(shot.focusFacilityId){
+  const facility=(data.facilities||[]).find(f=>f.id===shot.focusFacilityId);
+  if(facility){x=facility.x;y=facility.y}
+  else if(Number.isFinite(shot.focusX)&&Number.isFinite(shot.focusY)){x=shot.focusX;y=shot.focusY}
+  chosen=all.filter(v=>Math.hypot(v.st.x-x,v.st.y-y)<220);
+  mode='facility';
+ }else if(Number.isFinite(shot.focusX)&&Number.isFinite(shot.focusY)){
+  // Chapter camera cues guide framing only. Documentary graphics, color, typography and
+  // editorial treatment remain independent from the original HTML presentation.
+  x=Number(shot.focusX);y=Number(shot.focusY);
+  chosen=all.filter(v=>Math.hypot(v.st.x-x,v.st.y-y)<260);
+ }else{
+  chosen=shot.kind==='combat'?all.filter(v=>v.st.combat):shot.kind==='maneuver'?all.filter(v=>v.st.moving):all;
+  if(!chosen.length){chosen=all.filter(v=>v.st.combat);mode='combat'}
+  if(!chosen.length){chosen=all;mode='overview'}
+  if(!chosen.length)return null;
+  const weights=chosen.map(v=>mode==='combat'?2:mode==='maneuver'?1.4:1);
+  const total=weights.reduce((a,b)=>a+b,0);
+  x=chosen.reduce((n,v,i)=>n+v.st.x*weights[i],0)/total;
+  y=chosen.reduce((n,v,i)=>n+v.st.y*weights[i],0)/total;
+ }
+ if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+ if((mode==='combat'||mode==='aftermath'||mode==='facility')&&chosen.length){
+  const weight=mode==='facility'?.24:.32;
+  const ax=chosen.reduce((n,v)=>n+v.st.x,0)/chosen.length;
+  const ay=chosen.reduce((n,v)=>n+v.st.y,0)/chosen.length;
+  x=x*(1-weight)+ax*weight;y=y*(1-weight)+ay*weight;
+ }
+ const spread=chosen.length?chosen.reduce((n,v)=>n+Math.hypot(v.st.x-x,v.st.y-y),0)/chosen.length:0;
+ const base=shot.zoom??1;
+ const targetZoom=mode==='combat'?Math.max(1.2,Math.min(1.9,base-spread/1100)):
+  mode==='aftermath'?Math.max(1.25,Math.min(1.9,base-spread/1250)):
+  mode==='facility'?Math.max(1.12,Math.min(1.55,base-spread/1400)):
+  mode==='maneuver'?Math.max(1.02,Math.min(1.5,base-spread/700)):base;
+ return {x,y,zoom:targetZoom,mode,count:chosen.length,title:shot.title,facilityId:mode==='facility'?shot.focusFacilityId:null};
+}
+function updateAutoCamera(smoothing=1){
+ const target=autoCameraTarget();if(!target)return;
+ cameraX+=(target.x-cameraX)*smoothing;
+ cameraY+=(target.y-cameraY)*smoothing;
+ zoom+=(target.zoom-zoom)*smoothing;
+}
+function validate(d){if(!d||d.schema_version!=='amos.campaign.v1')throw Error('数据版本不匹配：需要 amos.campaign.v1');for(const k of ['campaign','timeline','events','units'])if(!d[k])throw Error('缺少必要字段：'+k);for(const k of ['timeline','events','units'])if(!Array.isArray(d[k]))throw Error(k+' 必须是数组');if(!d.campaign.title||!d.campaign.map||!Number.isFinite(d.campaign.map.width)||!Number.isFinite(d.campaign.map.height))throw Error('战役名称或地图坐标信息缺失');if(d.units.some(u=>!Array.isArray(u.states)||!u.states.length))throw Error('存在没有状态时间序列的单位');if(d.timeline.some((t,i)=>i&&Number(t.time)<Number(d.timeline[i-1].time)))throw Error('时间轴顺序错误');}
+function load(d){validate(d);data=d;playing=false;renderTimeOverride=null;playbackTime=Number(d.campaign.start_time||1);last=0;shotPlan=buildShotPlan(d);storyPlan=buildStoryPlan(d);eventSequencePlan=buildEventSequencePlan(d);eventSequenceState=null;eventSequenceCursor=0;position=0;if(autoCamera)updateAutoCamera(1);$('emptyOverlay').hidden=true;$('status').textContent='已载入：'+d.campaign.title;$('importState').textContent='战役：'+d.campaign.title+'；单位：'+d.units.length+'；战役事件：'+d.events.length+'；单位状态变化：'+(d.battle_events||[]).length+'；设施状态/控制权变化：'+(d.world_events||[]).length+'；音效提示：'+(d.audio_cues||[]).length+'；设施：'+(d.facilities||[]).length+'。';$('eventCount').textContent='战役事件 '+d.events.length+' / 单位状态变化 '+(d.battle_events||[]).length+' / 设施变化 '+(d.world_events||[]).length;$('events').innerHTML='';const panelEvents=[...d.events.map(e=>({...e,_title:e.title,_description:e.description||e.type})),...(d.world_events||[]).map(e=>({...e,_title:e.label,_description:e.status+' · '+e.owner}))].sort((a,b)=>a.time-b.time);panelEvents.slice(0,100).forEach(e=>{const n=document.createElement('div');n.className='event';const b=document.createElement('b');b.textContent=e._title+' · '+e.time;n.append(b,document.createTextNode(e._description));$('events').append(n)});$('range').max=Math.max(0,d.timeline.length-1);$('range').disabled=d.timeline.length<2;$('play').disabled=d.timeline.length<2;$('prev').disabled=false;$('next').disabled=false;$('end').disabled=false;renderTimeline();draw();$('timelineNote').textContent='真实战役地图与部队状态已载入；自动镜头已规划 '+shotPlan.length+' 个章节镜头。'}
+function renderTimeline(){if(!data)return;const t=data.timeline[position];$('range').value=position;$('timeLabel').textContent=String(t?.label??t?.time??'时间点 '+position);$('chapters').innerHTML='';(data.chapters||[]).forEach(c=>{const s=document.createElement('span');s.className='chapter';s.textContent=c.title;s.classList.toggle('active',(t?.chapter_id||'').split(',').includes(c.id));$('chapters').append(s)});draw()}
+function step(n){if(!data)return;eventSequenceState=null;renderTimeOverride=null;position=Math.max(0,Math.min(data.timeline.length-1,position+n));syncEventSequenceCursor(Number(data.timeline[position]?.time??1));if(autoCamera)updateAutoCamera(.35);renderTimeline();draw()}
+function tick(ts){
+ if(!playing||!data)return;
+ if(!last)last=ts;
+ const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;
+ const start=Number(data.campaign.start_time||1),end=Number(data.campaign.end_time||210);
+ if(eventSequenceState){
+  eventSequenceState.elapsed+=dt;
+  while(eventSequenceState&&eventSequenceState.index<eventSequenceState.group.events.length){
+   const current=eventSequenceState.group.events[eventSequenceState.index];
+   const duration=1.05+2.25+(facilityBreachEvidence(current.event)?2.65:0)+1.55+.85;
+   if(eventSequenceState.elapsed<duration)break;
+   eventSequenceState.elapsed-=duration;eventSequenceState.index++;
+  }
+  if(eventSequenceState&&eventSequenceState.index>=eventSequenceState.group.events.length)eventSequenceState=null;
+  if(eventSequenceState&&autoCamera)updateAutoCamera(.075);
+  if(!eventSequenceState&&autoCamera)updateAutoCamera(.12);
+  renderTimeOverride=playbackTime;
+  draw();
+  raf=requestAnimationFrame(tick);
+  return;
+ }
+ const rate=(end-start)/660,proposed=playbackTime+dt*rate;
+ const nextGroup=eventSequencePlan[eventSequenceCursor];
+ if(nextGroup&&playbackTime<=nextGroup.anchorTime+.0001&&proposed>=nextGroup.anchorTime-.0001){
+  playbackTime=nextGroup.anchorTime;eventSequenceState={group:nextGroup,index:0,elapsed:0};eventSequenceCursor++;
+  renderTimeOverride=playbackTime;
+  advanceDocumentaryAudio(playbackTime);
+  let lo=0,hi=data.timeline.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<playbackTime)lo=mid+1;else hi=mid}
+  position=lo;$('range').value=position;
+  if(autoCamera)updateAutoCamera(.12);
+  draw();raf=requestAnimationFrame(tick);return;
+ }
+ playbackTime=Math.min(end,proposed);
+ renderTimeOverride=playbackTime;
+ let lo=0,hi=data.timeline.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<playbackTime)lo=mid+1;else hi=mid}
+ position=lo;$('range').value=position;
+ $('timeLabel').textContent='D+'+String(Math.floor(playbackTime)).padStart(3,'0')+' · 连续播放';
+ if(autoCamera)updateAutoCamera(.045);
+ draw();
+ if(playbackTime>=end){playing=false;$('play').textContent='播放';renderTimeOverride=end;return}
+ raf=requestAnimationFrame(tick)
+}
+$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()))}catch(err){$('status').textContent='导入失败';$('importState').textContent=err.message;$('emptyOverlay').hidden=false}e.target.value=''};
+$('play').onclick=()=>{if(!data)return;playing=!playing;$('play').textContent=playing?'暂停':'播放';if(playing){playbackTime=Number(renderTimeOverride??data.timeline[position]?.time??data.campaign.start_time??1);if(!eventSequenceState)syncEventSequenceCursor(playbackTime);last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=()=>{if(data){eventSequenceState=null;renderTimeOverride=null;position=data.timeline.length-1;syncEventSequenceCursor(Number(data.timeline[position]?.time??210));renderTimeline();draw()}};$('range').oninput=e=>{eventSequenceState=null;renderTimeOverride=null;position=+e.target.value;syncEventSequenceCursor(Number(data.timeline[position]?.time??1));renderTimeline();draw()};
+$('autoCamera').onclick=()=>{autoCamera=!autoCamera;$('autoCamera').textContent='自动镜头：'+(autoCamera?'开':'关');$('autoCamera').setAttribute('aria-pressed',String(autoCamera));if(autoCamera)updateAutoCamera(1);draw();$('timelineNote').textContent=autoCamera?'自动镜头将跟随当前真实交战/机动单位。':'自动镜头已关闭，可手动控制镜头。'};
+$('filmEffects').onclick=()=>{const enabled=window.AMOSDocumentaryEffects?!window.AMOSDocumentaryEffects.isEnabled():false;if(window.AMOSDocumentaryEffects)window.AMOSDocumentaryEffects.setEnabled(enabled);$('filmEffects').textContent='电影效果：'+(enabled?'开':'关');$('filmEffects').setAttribute('aria-pressed',String(enabled));draw();$('timelineNote').textContent=enabled?'电影化画面修饰已启用。':'电影化画面修饰已关闭；原始战役地图与数据保持不变。'};
+$('zoomIn').onclick=()=>{zoom=Math.min(zoom*1.2,4);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(zoom/1.2,.5);draw()};$('reset').onclick=()=>{zoom=1;cameraX=600;cameraY=400;draw()};
+document.querySelectorAll('[data-layer]').forEach(x=>x.onchange=()=>{layer[x.dataset.layer]=x.checked;draw()});
+document.querySelectorAll('.preset').forEach(x=>x.onclick=()=>{
+ if(x.dataset.camera==='overview'){zoom=1;cameraX=600;cameraY=400}
+ else if(x.dataset.camera==='center'){zoom=1.3;cameraX=600;cameraY=400}
+ else{
+  const time=Number(data?.timeline?.[position]?.time??1);
+  const combat=(data?.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&v.st.combat&&!v.st.dead);
+  const active=combat.length?combat:(data?.units||[]).map(u=>({u,st:stateAt(u,time)})).filter(v=>v.st&&v.st.visible&&!v.st.dead);
+  if(active.length){cameraX=active.reduce((n,v)=>n+v.st.x,0)/active.length;cameraY=active.reduce((n,v)=>n+v.st.y,0)/active.length;zoom=1.65}
+ }
+ draw();$('timelineNote').textContent='镜头已定位：'+x.textContent;
+});
+$('mobileLayers').onclick=()=>$('leftPanel').classList.toggle('mobile-open');$('mobileInfo').onclick=()=>$('rightPanel').classList.toggle('mobile-open');
+canvas.style.touchAction='none';
+canvas.addEventListener('pointerdown',e=>{if(!data)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const tr=worldTransform();cameraX-=(e.clientX-drag.x)/tr.scale;cameraY-=(e.clientY-drag.y)/tr.scale;drag.x=e.clientX;drag.y=e.clientY;draw()});
+const stopDrag=e=>{if(drag&&drag.id===e.pointerId)drag=null};
+canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);
+new ResizeObserver(resize).observe(canvas);resize();
+let audioContext=null,audioDestination=null,audioMaster=null,audioLastTime=1;
+function startDocumentaryAudio(){
+ if(audioContext)return audioDestination.stream;
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtor)return null;
+ audioContext=new AudioCtor();audioDestination=audioContext.createMediaStreamDestination();
+ audioMaster=audioContext.createGain();audioMaster.gain.value=.9;audioMaster.connect(audioDestination);
+ const length=audioContext.sampleRate*5,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),samples=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)samples[i]=(Math.random()*2-1)*.42;
+ const wind=audioContext.createBufferSource(),windFilter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();
+ wind.buffer=buffer;wind.loop=true;windFilter.type='lowpass';windFilter.frequency.value=260;windGain.gain.value=.045;
+ wind.connect(windFilter).connect(windGain).connect(audioMaster);wind.start();
+ audioLastTime=1;
+ return audioDestination.stream;
+}
+function playDocumentaryImpact(cue){
+ if(!audioContext||!audioMaster)return;
+ const now=audioContext.currentTime,intensity=cue.id.includes('radar')?.42:cue.id.includes('airfield')?.9:.72;
+ const osc=audioContext.createOscillator(),lowGain=audioContext.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(82,now);osc.frequency.exponentialRampToValueAtTime(31,now+.72);
+ lowGain.gain.setValueAtTime(.0001,now);lowGain.gain.exponentialRampToValueAtTime(.22*intensity,now+.035);lowGain.gain.exponentialRampToValueAtTime(.0001,now+1.15);
+ osc.connect(lowGain).connect(audioMaster);osc.start(now);osc.stop(now+1.2);
+ const n=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.95),audioContext.sampleRate),samples=n.getChannelData(0);
+ for(let i=0;i<samples.length;i++){const fade=1-i/samples.length;samples[i]=(Math.random()*2-1)*fade*fade}
+ const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+ noise.buffer=n;filter.type='lowpass';filter.frequency.setValueAtTime(1500,now);filter.frequency.exponentialRampToValueAtTime(160,now+.85);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16*intensity,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.95);
+ noise.connect(filter).connect(gain).connect(audioMaster);noise.start(now);noise.stop(now+1);
+}
+function advanceDocumentaryAudio(time){
+ if(!audioContext)return;
+ if(time<audioLastTime){audioLastTime=time;return}
+ (data?.visual_cues||[]).forEach(c=>{if(c.start>audioLastTime&&c.start<=time)playDocumentaryImpact(c)});
+ audioLastTime=time;
+}
+window.__amosSetLocalTacticalModel = model => {
+ if(!model||model.schema_version!=='amos.local-tactical-presentation.v1'||
+    model.authority!=='amos_source_presentation'||!Array.isArray(model.units)||
+    !Array.isArray(model.routes)||!Array.isArray(model.structures)||!Array.isArray(model.effects)||!Array.isArray(model.facility_structures))return false;
+ if(model.units.some(u=>!Number.isFinite(Number(u.x))||!Number.isFinite(Number(u.y))))return false;
+ localTacticalModel=JSON.parse(JSON.stringify(model));draw();return true;
+};
+window.__amosClearLocalTacticalModel=()=>{localTacticalModel=null;draw();};
+window.__amosGetActiveFacilityScene=()=>{
+ const time=Number(renderTimeOverride??data?.timeline?.[position]?.time??data?.campaign?.start_time??1),cut=facilityCutawayAt(time);
+ return cut?{scene:cut.scene,phase:cut.phase,sequenceStage:cut.sequenceStage||null,time:Number(cut.time??time),breach:!!cut.breach,facilityId:cut.facility?.id||null,
+  sourceAuthority:cut.sourceAuthority||cut.event?.authority||null,sourceRef:cut.sourceRef||cut.event?.source_ref||null}:null;
+};
+window.__amosLoadCampaign=load;
+window.__amosStartAudio=async()=>{const stream=startDocumentaryAudio();if(audioContext&&audioContext.state==='suspended')await audioContext.resume();return stream};
+window.__amosStopAudio=async()=>{if(audioContext){await audioContext.close();audioContext=null;audioDestination=null;audioMaster=null}};
+window.__amosSetAutoCamera=enabled=>{autoCamera=!!enabled;if(autoCamera)updateAutoCamera(1);draw()};
+window.__amosSetRenderSampleMode=mode=>{if(mode!=='strategic_only')return {ok:false,reason:'unsupported sample mode'};strategicOnlyRenderSample=true;eventSequencePlan=[];eventSequenceState=null;eventSequenceCursor=0;return {ok:true,mode:'strategic_only',facilityCutawaysDisabled:true};};
+window.__amosGetPresentationSchedule=activeStoryDuration=>buildPresentationSchedule(Math.max(.001,Number(activeStoryDuration)||1)).map(e=>({time:e.time,duration:e.duration,presentationStart:e.presentationStart,facilities:e.group.events.map(v=>v.facility.id)}));
+window.__amosGetPresentationDuration=activeStoryDuration=>Math.max(.001,Number(activeStoryDuration)||1)+buildPresentationSchedule(Math.max(.001,Number(activeStoryDuration)||1)).reduce((n,e)=>n+e.duration,0);
+window.__amosSetPresentationTime=(presentationTime,activeStoryDuration)=>setPresentationTime(presentationTime,activeStoryDuration);
+window.__amosSetTime=time=>{
+ if(!data)return;
+ eventSequenceState=null;
+ renderTimeOverride=Math.max(Number(data.campaign.start_time||1),Math.min(Number(data.campaign.end_time||210),Number(time)));
+ advanceDocumentaryAudio(renderTimeOverride);
+ syncEventSequenceCursor(renderTimeOverride);
+ let lo=0,hi=data.timeline.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(Number(data.timeline[mid].time)<renderTimeOverride)lo=mid+1;else hi=mid}
+ position=lo;
+ if(autoCamera)updateAutoCamera(.06);
+ draw();
+};
+window.__amosRenderInfo=()=>({width:canvas.width,height:canvas.height,timelineCount:data?.timeline?.length||0,units:data?.units?.length||0,visualCues:data?.visual_cues?.length||0,battleEvents:data?.battle_events?.length||0,shotCount:shotPlan.length});
+window.__amosCurrentTime=()=>Number(renderTimeOverride??data?.timeline?.[position]?.time??1);
+window.__amosGetShotPlan=()=>shotPlan.map(s=>({...s}));
+window.__amosShotAtProbe=time=>({...shotAt(Number(time))});
+window.__amosShotPlanAudit=()=>{
+ const chapters=shotPlan.filter(s=>s.source==='amos_chapter');
+ const events=shotPlan.filter(s=>s.source==='amos_simulation_state'||s.source==='amos_facility_state');
+ const expectedEvents=data?.simulation_event_timeline||[];
+ const selectedEventIds=new Set(events.map(s=>s.sourceEventId).filter(Boolean));
+ const selectedByChapter={};
+ events.forEach(shot=>{const key=shot.sourceChapterId||'unassigned';selectedByChapter[key]=(selectedByChapter[key]||0)+1});
+ const unseenEvents=expectedEvents.filter(event=>!selectedEventIds.has(event.id)).map(event=>event.id);
+ const linkedEvents=expectedEvents.filter(event=>(data?.chapter_event_links||[]).some(link=>link.event_id===event.id));
+ const linkedSelected=events.filter(shot=>shot.sourceChapterId);
+ const chapterCoverage=(data?.chapters||[]).map(chapter=>{
+  const sourceLinks=(data?.chapter_event_links||[]).filter(link=>link.chapter_id===chapter.id);
+  const shotIds=events.filter(shot=>shot.sourceChapterId===chapter.id).map(shot=>shot.sourceEventId);
+  return {chapterId:chapter.id,sourceEventCount:sourceLinks.length,selectedShotCount:shotIds.length,
+   selectedEventIds:shotIds,unshotEventIds:sourceLinks.map(link=>link.event_id).filter(id=>!selectedEventIds.has(id))};
+ });
+ const invalidShots=events.filter(shot=>{
+  const event=expectedEvents.find(item=>item.id===shot.sourceEventId);
+  return !event||event.authority!==shot.eventAuthority||event.source_ref!==shot.sourceRef||
+   event.x!==shot.focusX||event.y!==shot.focusY||
+   (shot.sourceChapterId&&!((data?.chapter_event_links||[]).some(link=>link.event_id===event.id&&link.chapter_id===shot.sourceChapterId)));
+ });
+ return {chapterCount:chapters.length,sourceChapterCount:(data?.chapters||[]).length,eventCount:events.length,
+  eventGaps:events.slice().sort((a,b)=>a.time-b.time).slice(1).map((s,i)=>s.time-events.slice().sort((a,b)=>a.time-b.time)[i].time),
+  chapterKinds:Object.fromEntries(chapters.map(s=>[s.title,s.kind])),
+  facilityFocuses:[...new Set(events.filter(s=>s.focusFacilityId).map(s=>s.focusFacilityId))],
+  expectedEventCount:expectedEvents.length,selectedEventIds:[...selectedEventIds],
+  unseenEventIds:unseenEvents,linkedEventCount:linkedEvents.length,
+  linkedSelectedCount:linkedSelected.length,chapterCoverage,
+  invalidShotEventIds:invalidShots.map(shot=>shot.sourceEventId)};
+};
+window.__amosFilmCardProbe=()=>{const time=Number(renderTimeOverride??data?.timeline?.[position]?.time??1),start=Number(data?.campaign?.start_time||1),end=Number(data?.campaign?.end_time||210);return {time,opening:time<start+3.25,closing:time>=end-.0001,title:data?.campaign?.title||'',finalChapter:(data?.chapters||[]).slice(-1)[0]?.title||''}};
+window.__amosStoryLayoutProbe=(story,w=1920,h=1080)=>{const L=storyOverlayLayout(story,w,h);return {compact:L.compact,width:L.bw,height:L.bh,x:L.bx,y:L.by,bodyLines:L.bodyLines.length,maxLines:L.compact?4:6,truncated:L.truncated,body:L.bodyLines,secondary:L.secondary};};
+window.__amosStoryProbe=()=>({beats:storyPlan.length,positiveDurationBeats:storyPlan.filter(item=>item.end>item.start+.0001).length,operations:new Set(storyPlan.map(x=>x.operationId)).size,chapters:data?.chapters?.length||0,maxOperationWindow:Math.max(0,...[...new Set(storyPlan.map(x=>x.operationId))].map(id=>{const rows=storyPlan.filter(x=>x.operationId===id);return rows.length?Math.max(...rows.map(x=>x.end))-Math.min(...rows.map(x=>x.start)):0})),missingFields:(data?.events||[]).filter(e=>e.type==='operation').map(e=>({id:e.id,missing:['cause','action','result','effect'].filter(k=>!String(e[k]||'').trim())})).filter(x=>x.missing.length),current:storyAt(Number(renderTimeOverride??data?.timeline?.[position]?.time??1))});
+window.__amosMotionProbe=()=>{
+ const unit=(data?.units||[]).find(u=>{
+  const states=u.states||[];
+  return states.some((a,i)=>i<states.length-1&&Math.hypot(states[i+1].x-a.x,states[i+1].y-a.y)>.5);
+ });
+ if(!unit)return null;
+ const states=unit.states;
+ for(let i=0;i<states.length-1;i++){
+  const a=states[i],b=states[i+1],distance=Math.hypot(b.x-a.x,b.y-a.y);
+  if(distance>.5){
+   const time=(a.time+b.time)/2,mid=stateAt(unit,time);
+   return {unitId:unit.id,time,a:{x:a.x,y:a.y},mid:{x:mid.x,y:mid.y},b:{x:b.x,y:b.y},distance};
+  }
+ }
+ return null;
+};
+})();
+</script>
+</body></html>

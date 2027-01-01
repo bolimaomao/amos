@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://amos.ldoetool.top/schemas/amos.local-tactical-presentation.v1.schema.json",
+  "title": "AMOS Local Tactical Presentation Model",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "scene",
+    "facility_id",
+    "phase",
+    "campaign_time",
+    "source_legacy_time",
+    "authority",
+    "source_ref",
+    "units",
+    "routes",
+    "structures",
+    "effects",
+    "facility_structures",
+    "geometry_scale",
+    "primitives"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "amos.local-tactical-presentation.v1"
+    },
+    "scene": {
+      "type": "string",
+      "minLength": 1
+    },
+    "facility_id": {
+      "type": "string"
+    },
+    "phase": {
+      "enum": [
+        "exterior",
+        "interior"
+      ]
+    },
+    "campaign_time": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 210
+    },
+    "source_legacy_time": {
+      "type": "number"
+    },
+    "authority": {
+      "const": "amos_source_presentation"
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "faction",
+          "dead",
+          "x",
+          "y",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "faction": {
+            "type": "string"
+          },
+          "dead": {
+            "type": "boolean"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "faction",
+          "points",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "faction": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "tier",
+          "x",
+          "y",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "label",
+          "source_legacy_time",
+          "campaign_time",
+          "age_source_time",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "source_legacy_time": {
+            "type": "number"
+          },
+          "campaign_time": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 210
+          },
+          "age_source_time": {
+            "type": "number",
+            "minimum": 0
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facility_structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "x",
+          "y",
+          "width",
+          "height",
+          "layer",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "layer": {
+            "enum": [
+              "outer",
+              "inner"
+            ]
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "geometry_scale": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10
+    },
+    "primitives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "role",
+          "filled",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "path",
+              "rect",
+              "polyline",
+              "line",
+              "circle",
+              "ellipse",
+              "text"
+            ]
+          },
+          "d": {
+            "type": "string"
+          },
+          "points": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0
+          },
+          "height": {
+            "type": "number",
+            "minimum": 0
+          },
+          "rx": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ry": {
+            "type": "number",
+            "minimum": 0
+          },
+          "x1": {
+            "type": "number"
+          },
+          "y1": {
+            "type": "number"
+          },
+          "x2": {
+            "type": "number"
+          },
+          "y2": {
+            "type": "number"
+          },
+          "cx": {
+            "type": "number"
+          },
+          "cy": {
+            "type": "number"
+          },
+          "r": {
+            "type": "number",
+            "minimum": 0
+          },
+          "filled": {
+            "type": "boolean"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "label",
+              "runway",
+              "dock",
+              "building_footprint",
+              "trench",
+              "defensive_ring",
+              "linear_feature",
+              "filled_area",
+              "point_feature",
+              "detail"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "font_size": {
+            "type": "number",
+            "minimum": 0
+          },
+          "text_anchor": {
+            "enum": [
+              "start",
+              "middle",
+              "end"
+            ]
+          },
+          "stroke_width": {
+            "type": "number",
+            "minimum": 0
+          },
+          "dash": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

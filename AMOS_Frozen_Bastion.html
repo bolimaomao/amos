@@ -106,7 +106,7 @@ svg text{font-family:Arial,"Microsoft YaHei",sans-serif;user-select:none}
  <div class="brand">AMOS / OPERATION FROZEN BASTION
   <small>ANTARCTIC THEATER · HISTORICAL BATTLE SIMULATION</small>
  </div>
- <div class="topright"><span class="desktop">STRATEGIC COMMAND SYSTEM</span><span id="status">SIMULATION READY</span></div>
+ <div class="topright"><span class="desktop">STRATEGIC COMMAND SYSTEM</span><span id="status">SIMULATION READY</span><button id="exportCampaignBtn" type="button" title="导出完整真实战役数据供 AMOS 2D Documentary Studio 使用">导出纪录片数据</button></div>
 </header>
 
 <div id="main">
@@ -1845,7 +1845,9 @@ function drawDepotCommandForces(parent,mode){
   const p0=u.points[seg],p1=u.points[seg+1];
   const x=mix(p0[0],p1[0],k),y=mix(p0[1],p1[1],k);
   const route=u.points.map(p=>p.join(",")).join(" ");
-  svg("polyline",{points:route,fill:"none",stroke:u.color,"stroke-width":2.5,"stroke-dasharray":"7 6",opacity:.22},parent);
+  svg("polyline",{points:route,fill:"none",stroke:u.color,"stroke-width":2.5,"stroke-dasharray":"7 6",opacity:.22,
+    "data-doc-route":"1","data-doc-route-name":u.name,"data-doc-route-faction":u.faction,
+    "data-doc-route-points":route},parent);
   svg("circle",{cx:x,cy:y,r:24,fill:u.color,opacity:.06,stroke:u.color,"stroke-width":1.5,"stroke-dasharray":"4 4"},parent);
   for(let i=0;i<u.count;i++){
    const dx=((i%2)*18)-9,dy=(Math.floor(i/2)*17)-8;
@@ -2193,7 +2195,9 @@ function drawFactoryCommand(g,interior){
  attacks.forEach(a=>{
   if(t<a.a)return;
   const k=tacticalProgress(a.a,a.b,t),x=mix(a.f[0],a.z[0],k),y=mix(a.f[1],a.z[1],k);
-  svg("path",{d:"M"+a.f[0]+" "+a.f[1]+" L"+x+" "+y+" L"+a.z[0]+" "+a.z[1],fill:"none",stroke:a.s==="mil"?"#ff6268":"#c17aff","stroke-width":3,"stroke-dasharray":"9 7",opacity:.78},g);
+  svg("path",{d:"M"+a.f[0]+" "+a.f[1]+" L"+x+" "+y+" L"+a.z[0]+" "+a.z[1],fill:"none",stroke:a.s==="mil"?"#ff6268":"#c17aff","stroke-width":3,"stroke-dasharray":"9 7",opacity:.78,
+   "data-doc-route":"1","data-doc-route-name":a.n,"data-doc-route-faction":a.s,
+   "data-doc-route-points":a.f[0]+","+a.f[1]+" "+x+","+y+" "+a.z[0]+","+a.z[1]},g);
   for(let i=0;i<a.count;i++){
    const dead=t>=a.loss+(i%6)*.055;
    drawTacticalUnit(g,x+((i%5)-2)*15,y+(Math.floor(i/5)-1)*14,a.s,dead,a.n+"-"+String(i+1).padStart(2,"0"));
@@ -2999,7 +3003,9 @@ function drawDepotInterior(){
 /* 战术单位通用绘制 */
 function drawTacticalUnit(parent,x,y,faction,dead,name){
  const col=colors[faction]||colors.neutral;
- const g=svg("g",{},parent);
+ const g=svg("g",{"data-doc-tactical-unit":"1","data-doc-unit-name":String(name||""),
+  "data-doc-faction":String(faction||"neutral"),"data-doc-dead":String(!!dead),
+  "data-doc-x":Number(x),"data-doc-y":Number(y)},parent);
  if(dead){
   svg("path",{d:`M${x-8} ${y-8} L${x+8} ${y+8} M${x+8} ${y-8} L${x-8} ${y+8}`,stroke:"#ff646a","stroke-width":3},g);
   return g;
@@ -3322,7 +3328,7 @@ function drawNewFacilityTactical(f){
   else label(g,600,590,"四条跑道 / 滑行道 / 机库 / 空管塔台",12,"#d2e1e7");
   [["机坪与停机区",875,165,190,125],["一号大型机库",260,520,180,90],["二号运输机库",470,520,180,90],["航空维修区",690,520,170,90],["航空燃料区",900,390,130,75]].forEach(b=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],fill:"#263b45",stroke:"#9eb3bc","stroke-width":2},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],10,"#d7e3e8");});
  }else{
-  (layouts[f.id]||[[f.name,400,320,300,150]]).forEach((b,i)=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],rx:3,fill:"#263b45",stroke:"#9eb3bc","stroke-width":2},g);svg("rect",{x:b[1]+8,y:b[2]+8,width:b[3]-16,height:b[4]-16,fill:"#1b2b34",stroke:"#526c78","stroke-width":1},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],11,"#d7e3e8");});
+  (layouts[f.id]||[[f.name,400,320,300,150]]).forEach((b,i)=>{svg("rect",{x:b[1],y:b[2],width:b[3],height:b[4],rx:3,fill:"#263b45",stroke:"#9eb3bc","stroke-width":2,"data-doc-facility-structure":"1","data-doc-structure-name":b[0],"data-doc-structure-x":b[1],"data-doc-structure-y":b[2],"data-doc-structure-width":b[3],"data-doc-structure-height":b[4],"data-doc-structure-layer":"outer"},g);svg("rect",{x:b[1]+8,y:b[2]+8,width:b[3]-16,height:b[4]-16,fill:"#1b2b34",stroke:"#526c78","stroke-width":1,"data-doc-facility-structure":"1","data-doc-structure-name":b[0],"data-doc-structure-x":b[1]+8,"data-doc-structure-y":b[2]+8,"data-doc-structure-width":b[3]-16,"data-doc-structure-height":b[4]-16,"data-doc-structure-layer":"inner"},g);label(g,b[1]+b[3]/2,b[2]+b[4]/2,b[0],11,"#d7e3e8");});
  }
  ["M150 250 L300 250 L390 285 L470 285","M190 560 L350 560 L440 510 L520 510","M720 230 L700 285 L780 330 L920 330","M900 560 L790 540 L710 575 L610 575"].forEach(d=>{svg("path",{d,fill:"none",stroke:"#a4b5ad","stroke-width":8,opacity:.18},g);svg("path",{d,fill:"none",stroke:"#9aafa5","stroke-width":2,"stroke-dasharray":"6 4",opacity:.8},g);});
  [[180,300],[420,210],[700,210],[970,300],[1010,510],[800,620],[500,610],[250,520],[600,430],[900,420]].forEach((p,i)=>drawFortificationSymbol(g,p[0],p[1],i%3===0?"bunker":"mg","防御支撑点-"+(i+1),1));
@@ -3516,7 +3522,7 @@ function drawLocalFireEffects(){
   if(t<at)return;
   const age=t-at,rx=13+(i%3)*3,ry=6+(i%2)*2;
   /* 命中记录是确定性的战场状态：回看时间轴会重建现场，后续章节也不会抹掉弹坑。 */
-  svg("ellipse",{"data-damage-id":scene+"-"+i,cx:x,cy:y+7,rx:rx+Math.min(age,8)*.55,ry:ry+Math.min(age,8)*.18,fill:"#090d10",stroke:"#927b68","stroke-width":1,opacity:.9},g);
+  svg("ellipse",{"data-damage-id":scene+"-"+i,"data-doc-fire-event":"1","data-doc-fire-x":x,"data-doc-fire-y":y,"data-doc-fire-time":at,"data-doc-fire-label":caption,cx:x,cy:y+7,rx:rx+Math.min(age,8)*.55,ry:ry+Math.min(age,8)*.18,fill:"#090d10",stroke:"#927b68","stroke-width":1,opacity:.9},g);
   svg("path",{d:`M${x-rx*.7} ${y+4} l-7 -13 M${x+rx*.5} ${y+4} l9 -16 M${x} ${y+2} l1 -20`,stroke:"#9ba2a1","stroke-width":2,opacity:.55},g);
   /* 碎片与烧蚀痕迹持续存在，不随爆炸闪光结束而消失。 */
   for(let j=0;j<3;j++){
@@ -3915,6 +3921,743 @@ window.addEventListener("resize",()=>{
  if(!pointer)applyTransform();
 },{passive:true});
 
+
+/* ======================================================
+   AMOS Documentary Export Adapter v1
+   Export factual campaign states from the live simulation.
+   The export samples the existing deterministic state functions;
+   it does not create or alter campaign outcomes.
+====================================================== */
+function exportAMOSDocumentaryData(){
+ const mapNode=$("map");
+ const rawViewBox=mapNode?.getAttribute("viewBox")||"0 0 1240 760";
+ const viewBox=rawViewBox.trim().split(/[ ,]+/).map(Number);
+ const mapWidth=viewBox.length===4?viewBox[2]:1240;
+ const mapHeight=viewBox.length===4?viewBox[3]:760;
+ const dayToLegacy=day=>legacyFromCampaignDay(day);
+ const chaptersOut=chapters.map((c,i)=>({
+  id:"chapter-"+String(i+1).padStart(3,"0"),
+  time:Number(campaignDayFromLegacy(c.t).toFixed(3)),
+  title:c.title,
+  description:c.desc,
+  chapter_name:c.name,
+  camera:Array.isArray(c.cam)&&c.cam.length>=3?{x:Number(c.cam[0]),y:Number(c.cam[1]),zoom:Number(c.cam[2])}:null,
+  source_ref:"AMOS.chapters["+i+"]"
+ }));
+ const operationsOut=campaignOperations.map((o,i)=>({
+  id:"operation-"+String(i+1).padStart(3,"0"),
+  type:"operation",
+  time:Number(campaignDayFromLegacy(o.day).toFixed(3)),
+  title:o.title,
+  description:[o.cause,o.action,o.result,o.effect].filter(Boolean).join(" "),
+  area:o.area,
+  forces:o.forces,
+  cause:o.cause,
+  action:o.action,
+  result:o.result,
+  effect:o.effect,
+  source_ref:"AMOS.campaignOperations["+i+"]"
+ }));
+ const events=[
+  ...chaptersOut.map(({camera,...chapterEvent})=>({...chapterEvent,type:"chapter"})),
+  ...operationsOut.map(e=>({...e,type:"operation"}))
+ ].sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ /* Half-day keyframes keep movement readable; exact chapter, operation and unit transition
+    times are also inserted so state changes are not rounded away by the film timeline. */
+ const sampleSet=new Set(Array.from({length:419},(_,i)=>Number((1+i*.5).toFixed(3))));
+ [...chaptersOut,...operationsOut].forEach(e=>sampleSet.add(Number(e.time.toFixed(3))));
+ units.forEach(u=>{
+  const movement=unitMovementTiming(u);
+  [movement.start,movement.end,u.combatStart,u.combatEnd,u.deadAt,u.retreatAt,u.isolatedAt]
+   .filter(Number.isFinite).forEach(v=>sampleSet.add(Number(campaignDayFromLegacy(v).toFixed(3))));
+  const suppression=unitSuppressionWindow(u);
+  suppression.forEach(v=>sampleSet.add(Number(campaignDayFromLegacy(v).toFixed(3))));
+ });
+ Object.values(facilityCampaign).forEach(p=>[p.contact,p.assault,p.finish]
+  .filter(Number.isFinite).forEach(v=>sampleSet.add(Number(campaignDayFromLegacy(v).toFixed(3)))));
+ const sampleTimes=[...sampleSet].filter(v=>v>=1&&v<=210).sort((a,b)=>a-b);
+ const dayLabel=day=>"D+"+(Number.isInteger(day)?String(day).padStart(3,"0"):day.toFixed(3));
+ const timeline=sampleTimes.map(day=>{
+  const matching=chaptersOut.filter(c=>Math.abs(c.time-day)<.001);
+  return {time:day,label:dayLabel(day),
+   chapter_id:matching.length?matching.map(c=>c.id).join(","):undefined};
+ });
+ const unitData=units.map(u=>{
+  const movement=unitMovementTiming(u);
+  const route=(movement.route||[]).map(p=>({x:Number(p[0].toFixed(3)),y:Number(p[1].toFixed(3))}));
+  const states=sampleTimes.map(day=>{
+   const legacy=dayToLegacy(day);
+   const s=unitState(u,legacy);
+   return {
+    time:day,x:Number(s.x.toFixed(3)),y:Number(s.y.toFixed(3)),
+    status:s.state,visible:!s.hidden,dead:!!s.dead,
+    surrendered:!!s.surrendered,escaped:!!s.escaped,
+    suppressed:!!s.suppressed,combat:!!s.combat,moving:!!s.moving,landing:!!s.landing,
+    movement_phase:s.movementPhase||null,
+    strength:Number((unitCombatPower(u,legacy)/100).toFixed(4)),
+    personnel_loss:Number(unitPersonnelLoss(u,legacy))
+   };
+  });
+  return {
+   id:u.id,name:u.name,faction:u.faction,unit_type:u.branch,branch:u.branch,
+   role:u.role,formation_id:u.formationId,reserve:!!u.reserve,
+   insertion:u.insertion||null,facility:u.facility||null,
+   start:{x:u.x,y:u.y},planned_end:{x:u.ex,y:u.ey},
+   movement:{start:Number(campaignDayFromLegacy(movement.start).toFixed(3)),
+    end:Number(campaignDayFromLegacy(movement.end).toFixed(3)),
+    nominal_speed:movement.nominalSpeed,route},
+   states,source_ref:"AMOS.units."+u.id
+  };
+ });
+
+
+ const strategicMapLayersOut=[
+  {id:"source-landmass",kind:"landmass",path:"M75 115 L160 75 270 82 360 55 470 85 560 62 660 95 750 75 850 95 950 75 1080 125 1135 210 1100 300 1140 380 1080 465 1100 555 1010 635 930 690 820 710 720 680 620 730 520 690 420 710 330 660 230 640 150 570 105 470 65 370 90 275 55 190Z",fill:"#182630",stroke:"#496071",stroke_width:3,opacity:.95,start:0,end:120,source_ref:"AMOS.drawBase:landmass"},
+  {id:"amos-core-control",kind:"territory",path:"M150 455 Q310 390 470 435 Q600 410 760 440 Q930 420 1060 470 L1040 610 Q920 690 770 680 Q610 710 470 675 Q300 690 190 610Z",fill:"#1e6090",stroke:"#48aaff",stroke_width:2,opacity:.22,start:0,end:120,source_ref:"AMOS.drawBase:amos-core-control"},
+  {id:"mil-expedition-area",kind:"territory",path:"M85 110 Q300 70 500 105 L700 95 930 110 1100 150 L1080 330 Q900 360 780 310 Q600 330 480 285 Q300 320 120 270Z",fill:"#a6373d",stroke:"#ff6268",stroke_width:1.5,opacity:.18,start:8,end:120,source_ref:"AMOS.drawBase:mil-expedition-area"},
+  {id:"origin-operational-area",kind:"territory",path:"M900 120 Q1030 100 1120 190 L1100 390 Q1040 450 970 430 L920 330Z",fill:"#7d3d91",stroke:"#c17aff",stroke_width:1.5,opacity:.2,start:8,end:120,source_ref:"AMOS.drawBase:origin-operational-area"},
+  {id:"amos-counterattack-area",kind:"territory",path:"M420 530 Q520 490 650 510 Q790 500 900 555 L880 710 Q730 750 600 720 Q470 700 420 630Z",fill:"#48aaff",stroke:"#48aaff",stroke_width:2,opacity:.13,start:90,end:120,source_ref:"AMOS.drawBase:amos-counterattack-area"}
+ ].map(layer=>({...layer,start:Number(campaignDayFromLegacy(layer.start).toFixed(3)),end:Number(campaignDayFromLegacy(layer.end).toFixed(3)),authority:"amos_source_presentation"}));
+ const strategicTerrainLabelsOut=[
+  [170,390,"北部沿岸防区",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [390,330,"西部外围防区",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [600,350,"中央纵深地带",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [900,360,"东部登陆区域",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [600,120,"北部冰原通道",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [680,600,"狼牙峰方向",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [1010,115,"东部沿岸",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [270,560,"南部核心区",11,"#849aaa",0,120,"AMOS.drawTerrain"],
+  [590,650,"AMOS 核心控制区",15,"#65baff",0,120,"AMOS.drawBase:amos-core-control"],
+  [350,100,"军方远征军主要活动区域",12,"#ff8588",8,120,"AMOS.drawBase:mil-expedition-area"],
+  [1030,390,"Origin 作战区域",12,"#d59aff",8,120,"AMOS.drawBase:origin-operational-area"],
+  [660,705,"AMOS 反攻控制区",12,"#72c7ff",90,120,"AMOS.drawBase:amos-counterattack-area"]
+ ].map((v,i)=>({id:"terrain-label-"+(i+1),x:v[0],y:v[1],label:v[2],font_size:v[3],color:v[4],
+  start:Number(campaignDayFromLegacy(v[5]).toFixed(3)),end:Number(campaignDayFromLegacy(v[6]).toFixed(3)),
+  source_ref:i<8?v[7]+":label["+i+"]":v[7],authority:"amos_source_presentation"}));
+ const unitMilestonesOut=[];
+ const addUnitMilestone=(u,type,legacyTime,label,sourceSuffix)=>{
+  if(!Number.isFinite(legacyTime)||legacyTime<0||legacyTime>120)return;
+  const time=Number(campaignDayFromLegacy(legacyTime).toFixed(3)),state=unitState(u,legacyTime);
+  unitMilestonesOut.push({id:"milestone-"+u.id+"-"+type,time,unit_id:u.id,unit_name:u.name,
+   faction:u.faction,type,x:Number(state.x.toFixed(3)),y:Number(state.y.toFixed(3)),
+   status:state.state,label,authority:"amos_simulation_state",
+   source_ref:"AMOS.units."+u.id+"."+sourceSuffix});
+ };
+ units.forEach(u=>{
+  const movement=unitMovementTiming(u),suppression=unitSuppressionWindow(u);
+  addUnitMilestone(u,"movement-started",movement.start,u.name+"开始机动","movement.start");
+  addUnitMilestone(u,"movement-completed",movement.end,u.name+"完成计划机动","movement.end");
+  addUnitMilestone(u,"combat-started",u.combatStart,u.name+"进入交战状态","combatStart");
+  addUnitMilestone(u,"combat-ended",u.combatEnd,u.name+"结束计划交战阶段","combatEnd");
+  addUnitMilestone(u,"suppressed",suppression[0],u.name+"受到火力压制","unitSuppressionWindow.start");
+  addUnitMilestone(u,"suppression-ended",suppression[1],u.name+"压制窗口结束","unitSuppressionWindow.end");
+  if(u.retreatAt!==null&&u.retreatAt!==undefined)addUnitMilestone(u,"retreat-started",u.retreatAt,u.name+"开始撤退","retreatAt");
+  if(u.isolatedAt!==null&&u.isolatedAt!==undefined)addUnitMilestone(u,"isolated",u.isolatedAt,u.name+"陷入孤立","isolatedAt");
+  const id=Number(String(u.id).replace("U-",""))||1;
+  let terminalTime=u.deadAt,terminalType=terminalTime===null?null:"unit_destroyed",terminalLabel=terminalType?u.name+"被记录为阵亡":null;
+  const chooseTerminal=(time,type,label)=>{
+   if(terminalTime===null||time<terminalTime){terminalTime=time;terminalType=type;terminalLabel=label;}
+  };
+  if(u.facility==="ammo"||u.name.startsWith("弹药库守备群")||u.name.startsWith("中央进攻方面军"))
+   chooseTerminal(63,"unit_destroyed","弹药库爆炸中失能");
+  if(u.name.startsWith("港区防卫群"))chooseTerminal(82,"unit_destroyed","造船厂失守");
+  if(u.faction==="mil"&&u.branch==="hq")chooseTerminal(120,"unit_destroyed","敌军指挥中枢被摧毁");
+  const enemyHQ=u.faction==="mil"&&u.branch==="hq";
+  const wolfEnemy=u.faction!=="amos"&&!enemyHQ&&!u.insertion&&u.branch!=="log"&&
+   (u.deadAt===null||u.deadAt>88)&&["inf","armor","art","recon"].includes(u.branch);
+  if(wolfEnemy){
+   const start=baseUnitPosition(u,88),route=wolfRetreatRoute(u,start),arrival=88+(id%5)*.32+pathLength(route)/(22+(id%6)*2.2);
+   const outcome=id%5;
+   if(outcome===0)chooseTerminal(arrival+.7,"unit_surrendered","被包围 / 放下武器投降");
+   else if(outcome===1||outcome===2){
+    const escape=wolfEscapeRoute(u,route[route.length-1]),duration=pathLength(escape)/(outcome===1?24:28);
+    if(outcome===1)chooseTerminal(arrival+.7+duration*.78,"unit_destroyed","突围途中被追兵截住 / 歼灭");
+    else chooseTerminal(arrival+.7+duration,"unit_escaped","突围成功 / 抵达冰盖边缘");
+   }else chooseTerminal(arrival+1.6+(id%4)*.55,"unit_destroyed","拒绝投降 / 被围歼");
+  }
+  if(terminalTime!==null)addUnitMilestone(u,terminalType,terminalTime,terminalLabel,"unitState.terminal_outcome");
+ });
+ unitMilestonesOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ const facilityData=facilities.map(f=>{
+  const plan=facilityCampaign[f.id]||null;
+  return {
+   id:f.id,name:f.name,type:f.type,level:f.level||null,
+   x:f.x,y:f.y,description:f.desc||"",
+   campaign:plan?{contact:Number(campaignDayFromLegacy(plan.contact).toFixed(3)),
+    assault:Number(campaignDayFromLegacy(plan.assault).toFixed(3)),
+    finish:Number(campaignDayFromLegacy(plan.finish).toFixed(3)),
+    attacker:plan.attacker,approach:plan.approach,final:plan.final}:null,
+   states:sampleTimes.map(day=>{const legacy=dayToLegacy(day),control=facilityControl(f,legacy);return {time:day,status:facilityState(f,legacy),control:{owner:control.owner,label:control.label}};}),
+   source_ref:"AMOS.facilities."+f.id
+  };
+ });
+
+ const facilityMilestonesOut=[],facilityStateWindowsOut=[];
+ facilities.forEach(f=>{
+  const plan=facilityCampaign[f.id];if(!plan)return;
+  const boundaries=[0,plan.contact,...(plan.assault>0?[plan.assault]:[]),plan.finish,120]
+   .filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
+  const addMilestone=(type,legacyTime)=>{
+   const before=facilityControl(f,Math.max(0,legacyTime-1e-6)),after=facilityControl(f,legacyTime);
+   facilityMilestonesOut.push({id:"facility-milestone-"+f.id+"-"+type,time:Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
+    facility_id:f.id,facility_name:f.name,type,x:f.x,y:f.y,status:facilityState(f,legacyTime),
+    owner_before:before.owner,owner_after:after.owner,control_changed:before.owner!==after.owner,
+    label:type==="contact"?f.name+"接敌预警":type==="assault"?f.name+"进入交战阶段":type==="finish"?f.name+"达到阶段结局":"战役最终状态确认",
+    authority:"amos_facility_state",source_ref:"AMOS.facilityCampaign."+f.id+"."+type});
+  };
+  addMilestone("contact",plan.contact);
+  if(plan.assault>0)addMilestone("assault",plan.assault);
+  addMilestone("finish",plan.finish);
+  addMilestone("campaign_end",120);
+  for(let i=0;i<boundaries.length-1;i++){
+   const from=boundaries[i],to=boundaries[i+1],mid=from+(to-from)/2;
+   const control=facilityControl(f,mid);
+   facilityStateWindowsOut.push({id:"facility-window-"+f.id+"-"+i,facility_id:f.id,facility_name:f.name,
+    start:Number(campaignDayFromLegacy(from).toFixed(3)),end:Number(campaignDayFromLegacy(to).toFixed(3)),
+    status:facilityState(f,mid),owner:control.owner,control_label:control.label,
+    authority:"amos_facility_state",source_ref:"AMOS.facilityState("+f.id+","+from+".."+to+")"});
+  }
+ });
+ facilityMilestonesOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ facilityStateWindowsOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ const defenseData=defenses.map((d,i)=>({
+  id:"defense-"+String(i+1).padStart(3,"0"),name:d.name,kind:d.kind,
+  start:Number(campaignDayFromLegacy(d.from).toFixed(3)),
+  end:Number(campaignDayFromLegacy(d.to).toFixed(3)),
+  points:String(d.pts).trim().split(/\s+/).map(pair=>{
+   const p=pair.split(",").map(Number);return {x:p[0],y:p[1]};
+  }),
+  source_ref:"AMOS.defenses["+i+"]"
+ }));
+ const routeData=routes.map((r,i)=>({
+  id:"route-"+String(i+1).padStart(3,"0"),name:r.name,owner:r.owner,
+  start:Number(campaignDayFromLegacy(r.from).toFixed(3)),
+  end:Number(campaignDayFromLegacy(r.to).toFixed(3)),
+  points:r.pts.map(p=>({x:p[0],y:p[1]})),
+  source_ref:"AMOS.routes["+i+"]"
+ }));
+ /* Complete defensive-site/front-control/obstacle records from the live source page. */
+ const defenseSitesOut=defenseSites.map((site,i)=>({
+  id:"defense-site-"+String(i+1).padStart(3,"0"),name:site.n,kind:site.k,
+  tier:defenseSiteTier(site),region:regionForPoint(site),x:site.x,y:site.y,
+  states:sampleTimes.map(day=>({time:day,owner:defenseSiteControl(site,dayToLegacy(day))})),
+  source_ref:"AMOS.defenseSites["+i+"]"
+ }));
+ const frontRegionsOut=mapRegions.map(region=>{
+  const sites=defenseSites.filter(site=>regionForPoint(site)===region.id);
+  if(!sites.length)return null;
+  return {id:region.id,name:region.name,short:region.short,center:{x:region.center[0],y:region.center[1]},
+   site_count:sites.length,
+   states:sampleTimes.map(day=>{
+    const stats=regionOwnership(sites,dayToLegacy(day));
+    return {time:day,counts:stats.counts,dominant:stats.dominant,mixed:stats.mixed};
+   }),
+   source_ref:"AMOS.mapRegions."+region.id};
+ }).filter(Boolean);
+ const obstaclesOut=obstacles.map((o,i)=>({
+  id:"obstacle-"+String(i+1).padStart(3,"0"),x:o.x,y:o.y,width:o.w,height:o.h,type:o.type,
+  start:1,end:Number(campaignDayFromLegacy(i<6?70:210).toFixed(3)),
+  source_ref:"AMOS.obstacles["+i+"]"
+ }));
+ const trenchesOut=trenches.map((a,i)=>({
+  id:"trench-"+String(i+1).padStart(3,"0"),x:a[0],y:a[1],width:a[2],height:a[3],type:"交通壕",
+  start:1,end:Number(campaignDayFromLegacy(i<4?22:210).toFixed(3)),
+  source_ref:"AMOS.trenches["+i+"]"
+ }));
+
+ /* Strategic assets are exported from the exact source-page animation schedules below.
+    These are source-presentation trajectories, not additional simulated unit states. */
+ const operationalAssetsOut=[];
+ const addOperationalAsset=(id,name,kind,faction,legacyStart,legacyEnd,points,sourceRef)=>{
+  const start=Number(campaignDayFromLegacy(legacyStart).toFixed(3));
+  const end=Number(campaignDayFromLegacy(legacyEnd).toFixed(3));
+  const path=points.map(p=>({x:Number(p[0].toFixed(3)),y:Number(p[1].toFixed(3))}));
+  if(!(end>start)||path.length<2||path.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))
+   throw new Error("战略资产轨迹无效："+id);
+  operationalAssetsOut.push({id,name,kind,faction,start,end,path,authority:"amos_source_presentation",source_ref:sourceRef});
+ };
+ [
+  ["landing-transport-1","军方运输编队","transport_vessel","mil",2.2,36.2,[[120,28],[210,46]],"AMOS.drawLandingFleet:transport-1"],
+  ["landing-transport-2","军方第二运输梯队","transport_vessel","mil",2.2,36.2,[[430,8],[495,32]],"AMOS.drawLandingFleet:transport-2"],
+  ["landing-transport-3","Origin海上运输群","transport_vessel","origin",2.2,36.2,[[1110,120],[1075,175]],"AMOS.drawLandingFleet:transport-3"]
+ ].forEach(a=>addOperationalAsset(...a));
+ for(let i=0;i<9;i++){
+  const start=4.5+i*3.3,east=i>=6;
+  const from=east?[1190,165+i*24]:[95+i*76,12];
+  const to=east?[1070-i*13,220+i*30]:[110+i*78,112+i*20];
+  addOperationalAsset("landing-craft-"+String(i+1).padStart(2,"0"),"登陆艇 "+(i+1),"landing_craft",i%3===2?"origin":"mil",
+   start,start+4.5,[from,to],"AMOS.drawLandingFleet:landing-craft["+i+"]");
+ }
+ [
+  ["enemy-carrier-aircraft","敌军舰载攻击机","bomber","mil",14,26,[[1160,70],[980,75],[790,95],[600,125],[430,175]],"AMOS.drawOperationalAssets:enemy-carrier-aircraft"],
+  ["amos-interceptor","AMOS截击机","fighter","amos",16,25,[[80,370],[200,340],[350,300],[500,255]],"AMOS.drawOperationalAssets:amos-interceptor"],
+  ["enemy-airborne-transport","敌军空降运输机","transport_aircraft","mil",18,26,[[1050,20],[900,80],[760,130],[620,180]],"AMOS.drawOperationalAssets:enemy-airborne-transport"],
+  ["amos-carrier-cover","AMOS舰载机掩护","fighter","amos",75,82,[[1120,90],[1045,140],[970,190],[900,240]],"AMOS.drawOperationalAssets:amos-carrier-cover"]
+ ].forEach(a=>addOperationalAsset(...a));
+ [
+  ["amos-destroyer","AMOS护卫舰编队","destroyer","amos",70,83,[[1170,100],[990,190]],"AMOS.drawOperationalAssets:amos-destroyer"],
+  ["amos-patrol","AMOS巡逻舰","patrol_vessel","amos",70,83,[[1190,220],[1080,260]],"AMOS.drawOperationalAssets:amos-patrol"],
+  ["enemy-landing-ship","敌军两栖攻击舰","landing_ship","mil",70,83,[[1140,350],[1050,330]],"AMOS.drawOperationalAssets:enemy-landing-ship"],
+  ["origin-support-ship","Origin海上支援舰","support_vessel","origin",70,83,[[1090,420],[1120,380]],"AMOS.drawOperationalAssets:origin-support-ship"]
+ ].forEach(a=>addOperationalAsset(...a));
+ [
+  ["amos-heavy-rail-artillery","AMOS重型铁路炮列车","rail_artillery","amos",37,52,[[230,610],[340,570],[455,525],[575,480],[700,430],[830,375]],"AMOS.drawOperationalAssets:amos-heavy-rail-artillery"],
+  ["wolf-fang-counterattack-rail-artillery","狼牙峰反攻炮列车","rail_artillery","amos",87,105,[[230,610],[340,570],[455,525],[575,480],[700,430],[830,375]],"AMOS.drawOperationalAssets:wolf-fang-counterattack-rail-artillery"]
+ ].forEach(a=>addOperationalAsset(...a));
+ [
+  ["amos-fleet-flagship-return","AMOS北方编队旗舰","returning_vessel","amos",86,90,[[1080,760],[970,265]],"AMOS.drawFleetReturn:flagship"],
+  ["amos-patrol-return","AMOS巡逻舰返航","returning_vessel","amos",86,90,[[1140,720],[1030,300]],"AMOS.drawFleetReturn:patrol"],
+  ["amos-escort-remnant-return","AMOS护卫舰残部返航","returning_vessel","amos",86,90,[[1010,790],[920,325]],"AMOS.drawFleetReturn:escort-remnant"]
+ ].forEach(a=>addOperationalAsset(...a));
+ operationalAssetsOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ /* Combined-support and strategic combat presentation schedules from the source HTML. */
+ const supportActivitiesOut=[];
+ const addSupportActivity=(id,name,kind,faction,legacyStart,legacyEnd,points,sourceRef,periodDays=null,phaseOffset=0,triggerThreshold=null,motionEndLegacy=null)=>{
+  const start=Number(campaignDayFromLegacy(legacyStart).toFixed(3));
+  const end=Number(campaignDayFromLegacy(legacyEnd).toFixed(3));
+  const path=points.map(p=>({x:Number(p[0].toFixed(3)),y:Number(p[1].toFixed(3))}));
+  if(!(end>start)||path.length<2||path.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))
+   throw new Error("联合火力活动轨迹无效："+id);
+  supportActivitiesOut.push({id,name,kind,faction,start,end,path,
+   period_days:periodDays==null?null:Number((campaignDayFromLegacy(legacyStart+periodDays)-campaignDayFromLegacy(legacyStart)).toFixed(6)),
+  phase_offset:phaseOffset,trigger_threshold:triggerThreshold,
+   motion_end:motionEndLegacy==null?null:Number(campaignDayFromLegacy(motionEndLegacy).toFixed(3)),
+   authority:"amos_source_presentation",source_ref:sourceRef});
+ };
+ [
+  ["enemy-carrier-radar-suppression","敌军舰载机雷达压制航线","aircraft_route","mil",14,19,[[1180,70],[980,65],[760,75],[610,85],[505,92]],"AMOS.drawCombinedSupport:radar-suppression"],
+  ["enemy-airfield-strike","机场空袭航线","aircraft_route","mil",18,23,[[90,440],[150,445],[205,450],[260,455],[315,465]],"AMOS.drawCombinedSupport:airfield-strike"],
+  ["enemy-airborne-transport-route","敌军空降运输航线","aircraft_route","mil",18,23,[[160,400],[205,420],[255,440],[315,465]],"AMOS.drawCombinedSupport:airborne-transport"]
+ ].forEach(a=>addSupportActivity(...a));
+ [[505,92,"雷达压制演示落点",16,30,"radar"],[315,465,"机场空袭演示落点",22,30,"airfield"]].forEach((v,i)=>
+  addSupportActivity("support-impact-"+v[5],v[2],"impact_marker",i===0?"mil":"mil",v[3],v[4],[[v[0],v[1]],[v[0],v[1]]],"AMOS.drawCombinedSupport:"+v[5]+"-impact"));
+ [[1010,430],[1040,455],[1065,470]].forEach((p,i)=>
+  addSupportActivity("origin-fuel-pipeline-impact-"+(i+1),"Origin燃料管廊远程火力演示落点"+(i+1),"impact_marker","origin",27,32,[p,p],"AMOS.drawCombinedSupport:fuel-pipeline-impact["+i+"]"));
+ const artilleryOrigins=[[350,420],[410,455],[690,450],[750,430],[880,410],[920,450]];
+ const artilleryTargetsEarly=[[770,380],[650,470],[700,390]],artilleryTargetsLate=[[840,530],[840,500],[790,485]];
+ artilleryOrigins.forEach((p,i)=>{
+  const q1=artilleryTargetsEarly[i%artilleryTargetsEarly.length],q2=artilleryTargetsLate[i%artilleryTargetsLate.length];
+  addSupportActivity("amos-artillery-sector-early-"+(i+1),"AMOS炮兵分区压制航迹 "+(i+1),"artillery_stream","amos",38,44,[p,q1],"AMOS.drawCombinedSupport:artillery-38-44["+i+"]",1/.8,i*.17);
+  addSupportActivity("amos-artillery-sector-late-"+(i+1),"AMOS炮兵后续分区压制航迹 "+(i+1),"artillery_stream","amos",44,50,[p,q2],"AMOS.drawCombinedSupport:artillery-44-50["+i+"]",1/.8,i*.17);
+ });
+ [
+  ["combined-amos-escort","AMOS护卫舰","amos",[[1210,100],[1015,175]]],
+  ["combined-amos-patrol","AMOS巡逻舰","amos",[[1180,40],[1080,130]]],
+  ["combined-military-escort","军方护航舰","mil",[[1240,260],[1100,235]]],
+  ["combined-origin-support","Origin支援舰","origin",[[1200,330],[1135,285]]]
+ ].forEach(v=>addSupportActivity(v[0],v[1],"naval_route",v[2],70,82,v[3],"AMOS.drawCombinedSupport:"+v[0]));
+ [[1030,165],[1090,235],[1055,295],[990,260]].forEach((p,i)=>
+  addSupportActivity("naval-engagement-impact-"+(i+1),"南部外港海战交火标记 "+(i+1),"impact_marker",i%2?"mil":"amos",70,83,[p,p],"AMOS.drawCombinedSupport:naval-impact["+i+"]",1/1.4,i*.23,.72));
+ [[1190,350],[1145,390],[1100,420]].forEach((p,i)=>{
+  const q=[1050+i*12,292+i*14];
+  addSupportActivity("fuel-pier-landing-group-"+(i+1),"燃料码头登陆分队 "+(i+1),"landing_route","origin",71,80,[p,q],"AMOS.drawCombinedSupport:fuel-pier-landing["+i+"]");
+ });
+ const lateArtilleryTargets=[[650,625],[720,90],[560,610]];
+ [[350,470],[410,455],[690,450],[750,430]].forEach((p,i)=>
+  addSupportActivity("amos-late-fire-support-"+(i+1),"AMOS后期炮兵支援航迹 "+(i+1),"artillery_stream","amos",90,116,[p,lateArtilleryTargets[i%lateArtilleryTargets.length]],"AMOS.drawCombinedSupport:late-artillery["+i+"]",1/.55,i*.22));
+ addSupportActivity("amos-residual-air-support","AMOS残存航空支援","air_support_route","amos",92,101,[[1040,760],[900,690],[780,640],[650,625]],"AMOS.drawCombinedSupport:residual-air-support");
+
+ /* Original landing fleet movement and the later surviving-fleet return. */
+ [
+  ["landing-fleet-military-main","军方运输编队","mil",[[120,28],[210,46]],2.2,36.2,42],
+  ["landing-fleet-military-second","军方第二运输梯队","mil",[[430,8],[495,32]],2.2,36.2,42],
+  ["landing-fleet-origin","Origin海上运输群","origin",[[1110,120],[1075,175]],2.2,36.2,42]
+ ].forEach(v=>addSupportActivity(v[0],v[1],"naval_route",v[2],v[4],v[6],v[3],"AMOS.drawLandingFleet:"+v[0],null,0,null,v[5]));
+ for(let i=0;i<9;i++){
+  const start=4.5+i*3.3,east=i>=6;
+  const from=east?[1190,165+i*24]:[95+i*76,12],to=east?[1070-i*13,220+i*30]:[110+i*78,112+i*20];
+  addSupportActivity("landing-craft-"+String(i+1).padStart(2,"0"),"首轮登陆艇 "+(i+1),"landing_route",i%3===2?"origin":"mil",
+   start,start+4.5,[from,to],"AMOS.drawLandingFleet:landing-craft["+i+"]",null,0,null,start+3.8);
+ }
+ [
+  ["fleet-return-flagship","AMOS北方编队旗舰",[[1080,760],[970,265]]],
+  ["fleet-return-patrol","AMOS巡逻舰",[[1140,720],[1030,300]]],
+  ["fleet-return-escort","AMOS护卫舰残部",[[1010,790],[920,325]]]
+ ].forEach(v=>addSupportActivity(v[0],v[1],"naval_route","amos",86,91,v[2],"AMOS.drawFleetReturn:"+v[0],null,0,null,90));
+ supportActivitiesOut.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ const combatZonesOut=[
+  {id:"combat-zone-north-breakthrough",x:260,y:205,radius:95,start:10,end:24,label:"北岸突破战区"},
+  {id:"combat-zone-west-defense",x:430,y:330,radius:90,start:16,end:36,label:"西部防线交战区"},
+  {id:"combat-zone-east-landing",x:850,y:250,radius:90,start:15,end:40,label:"东部登陆战区"},
+  {id:"combat-zone-ammo-depot",x:570,y:210,radius:90,start:53,end:63,label:"弹药库决战区"},
+  {id:"combat-zone-factory",x:850,y:520,radius:100,start:36,end:50,label:"工厂争夺战区"},
+  {id:"combat-zone-shipyard",x:980,y:245,radius:100,start:70,end:82,label:"造船厂攻防战区"},
+  {id:"combat-zone-wolf-fang",x:650,y:590,radius:110,start:88,end:98,label:"狼牙峰合围战区"}
+ ].map(z=>({...z,start:Number(campaignDayFromLegacy(z.start).toFixed(3)),end:Number(campaignDayFromLegacy(z.end).toFixed(3)),authority:"amos_source_presentation",source_ref:"AMOS.drawCombat:"+z.id}));
+ const encirclementLinesOut=[
+  {id:"wolf-encirclement-1",start:92,end:101,points:[[470,555],[520,585],[565,610],[610,620]]},
+  {id:"wolf-encirclement-2",start:93,end:102,points:[[610,620],[640,575],[670,545],[710,530]]},
+  {id:"wolf-encirclement-3",start:94,end:103,points:[[710,530],[760,555],[790,600],[780,640]]},
+  {id:"wolf-encirclement-4",start:95,end:104,points:[[780,640],[735,675],[690,685],[645,675]]},
+  {id:"wolf-encirclement-5",start:96,end:105,points:[[645,675],[590,665],[545,640],[520,610]]},
+  {id:"wolf-encirclement-6",start:97,end:106,points:[[520,610],[500,580],[470,555]]}
+ ].map(line=>({...line,start:Number(campaignDayFromLegacy(line.start).toFixed(3)),end:Number(campaignDayFromLegacy(line.end).toFixed(3)),
+  points:line.points.map(p=>({x:p[0],y:p[1]})),authority:"amos_source_presentation",source_ref:"AMOS.drawCombat:"+line.id}));
+ const combatPhaseLabelsOut=[
+  {id:"wolf-retreat-phase",start:88,end:92,label:"各路部队沿内陆通道撤退"},
+  {id:"wolf-pursuit-phase",start:92,end:98,label:"AMOS追兵持续接近 / 抢占道路"},
+  {id:"wolf-blockade-phase",start:98,end:104,label:"封锁阵地逐段连接"},
+  {id:"wolf-surrender-phase",start:104,end:108,label:"投降与突围 / 局部交战"},
+  {id:"wolf-cleanup-phase",start:108,end:114,label:"战场清理 / 伤员后送 / 整补"}
+ ].map(e=>({...e,start:Number(campaignDayFromLegacy(e.start).toFixed(3)),end:Number(campaignDayFromLegacy(e.end).toFixed(3)),
+  x:650,y:455,authority:"amos_source_presentation",source_ref:"AMOS.drawCombat:wolf-fang-phase-labels"}));
+
+ /* Persistent damage and aftermath are exported from the original display schedules.
+    They describe source-page visual state only; facility control and combat outcomes remain separate. */
+ const damageEventsOut=[
+  {id:"damage-ammo-explosion",kind:"explosion",time:63,facility_id:"ammo",site_id:"ammo-main-storage",x:570,y:210,label:"弹药库毁灭性爆炸",source_ref:"AMOS.drawDamage:ammo-explosion"},
+  {id:"damage-factory-production",kind:"facility_damage",time:47,facility_id:"factory",site_id:"factory-production-line",x:840,y:530,label:"关键机床与生产线已破坏",source_ref:"AMOS.drawDamage:factory-production-line"},
+  {id:"damage-coastal-artillery",kind:"defensive_position_lost",time:82,facility_id:null,site_id:"coastal-artillery",x:1015,y:315,label:"岸防炮群失守 / 敌军从地堡后方迂回占领",source_ref:"AMOS.drawDamage:coastal-artillery-loss"},
+  {id:"damage-harbor-wreckage",kind:"harbor_wreckage",time:82,facility_id:"shipyard",site_id:"harbor",x:980,y:360,label:"舰船残骸 / 港区失守",source_ref:"AMOS.drawDamage:harbor-wreckage"}
+ ].map(e=>({...e,time:Number(campaignDayFromLegacy(e.time).toFixed(3)),authority:"amos_source_presentation",persistent:true}));
+ const aftermathStatesOut=[];
+ const addAftermath=(siteId,facilityId,name,state,legacyStart,legacyEnd,level,x,y,sourceRef)=>{
+  const start=Number(campaignDayFromLegacy(legacyStart).toFixed(3));
+  const end=Number(campaignDayFromLegacy(legacyEnd).toFixed(3));
+  if(!(end>start)||!["burning","smoldering"].includes(state)||!Number.isFinite(x)||!Number.isFinite(y))
+   throw new Error("环境后效时间窗无效："+siteId);
+  aftermathStatesOut.push({id:siteId+"-"+state+"-"+legacyStart,site_id:siteId,facility_id:facilityId,
+   site_name:name,state,start,end,level,x,y,authority:"amos_source_presentation",source_ref:sourceRef});
+ };
+ [[31,34,3],[34,43,2],[43,58,1]].forEach(v=>addAftermath("fuel-reserve","fuel","东部燃料储备基地","burning",v[0],v[1],v[2],1065,470,"AMOS.drawEnvironmentalAftermath:fuel-reserve"));
+ addAftermath("fuel-reserve","fuel","东部燃料储备基地","smoldering",58,94,0,1065,470,"AMOS.drawEnvironmentalAftermath:fuel-reserve");
+ [[47,53,2],[53,61,1]].forEach(v=>addAftermath("factory-complex","factory","AMOS重型制造工厂","burning",v[0],v[1],v[2],840,530,"AMOS.drawEnvironmentalAftermath:factory-complex"));
+ addAftermath("factory-complex","factory","AMOS重型制造工厂","smoldering",61,82,0,840,530,"AMOS.drawEnvironmentalAftermath:factory-complex");
+ ["shipyard-drydock","shipyard-engineering"].forEach((site,i)=>{
+  const x=i===0?955:985,y=i===0?235:250,name=i===0?"造船厂干船坞":"造船厂工程区";
+  [[76,82,2],[82,88,1]].forEach(v=>addAftermath(site,"shipyard",name,"burning",v[0],v[1],v[2],x,y,"AMOS.drawEnvironmentalAftermath:"+site));
+  addAftermath(site,"shipyard",name,"smoldering",88,108,0,x,y,"AMOS.drawEnvironmentalAftermath:"+site);
+ });
+ aftermathStatesOut.sort((a,b)=>a.start-b.start||a.site_id.localeCompare(b.site_id));
+
+
+ const battleEventsOut=[];
+ unitData.forEach(u=>{
+  for(let i=1;i<u.states.length;i++){
+   const prev=u.states[i-1],curr=u.states[i],emit=(type,label)=>{
+    battleEventsOut.push({id:"battle-"+u.id+"-"+type+"-"+i,type,time:curr.time,unit_id:u.id,unit_name:u.name,faction:u.faction,x:curr.x,y:curr.y,label,authority:"amos_simulation_state",source_ref:"AMOS.units."+u.id+".states["+i+"]"});
+   };
+   if(!prev.combat&&curr.combat)emit("unit_combat_started",u.name+"进入交战状态");
+   if(!prev.moving&&curr.moving)emit("unit_movement_started",u.name+"开始机动");
+   if(!prev.suppressed&&curr.suppressed)emit("unit_suppressed",u.name+"受到压制");
+   if(!prev.dead&&curr.dead)emit("unit_destroyed",u.name+"被记录为阵亡");
+   if(!prev.surrendered&&curr.surrendered)emit("unit_surrendered",u.name+"投降");
+   if(!prev.escaped&&curr.escaped)emit("unit_escaped",u.name+"突围/脱离战场");
+  }
+ });
+ battleEventsOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ const worldEventsOut=[];
+ facilityData.forEach(f=>{
+  for(let i=1;i<f.states.length;i++){
+   const prev=f.states[i-1],curr=f.states[i];
+   if(prev.status!==curr.status){
+    worldEventsOut.push({id:"world-"+f.id+"-state-"+i,type:"facility_state_changed",time:curr.time,facility_id:f.id,facility_name:f.name,x:f.x,y:f.y,status:curr.status,owner:curr.control?.owner||"unknown",label:f.name+"："+curr.status,authority:"amos_facility_state",source_ref:"AMOS.facilities."+f.id+".states["+i+"]"});
+   }
+   if(prev.control?.owner!==curr.control?.owner){
+    worldEventsOut.push({id:"world-"+f.id+"-control-"+i,type:"facility_control_changed",time:curr.time,facility_id:f.id,facility_name:f.name,x:f.x,y:f.y,status:curr.status,owner:curr.control?.owner||"unknown",label:f.name+"控制权变化："+(curr.control?.label||curr.control?.owner||"未知"),authority:"amos_facility_state",source_ref:"AMOS.facilities."+f.id+".states["+i+"].control"});
+   }
+  }
+ });
+ worldEventsOut.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ const audioCueDefinitions=[
+  [16,"air"],[18,"impact"],[22,"impact"],[31,"impact"],[40,"artillery"],
+  [45,"artillery"],[47,"impact"],[56,"artillery"],[59,"artillery"],[63,"impact"],
+  [72,"naval"],[76,"naval"],[82,"impact"],[92,"artillery"],[98,"artillery"],[108,"impact"]
+ ];
+ const audioCuesOut=audioCueDefinitions.map(([legacyTime,cue],i)=>({
+  id:"audio-cue-"+String(i+1).padStart(2,"0"),time:Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
+  cue,authority:"amos_presentation_only",source_ref:"AMOS.updateBattleAudio["+legacyTime+","+cue+"]"
+ }));
+ const audioProfilesOut=[
+  {cue:"air",start_frequency:240,end_frequency:95,duration:.28,peak_gain:.018,waveform:"triangle",filter_frequency:850,noise:false},
+  {cue:"naval",start_frequency:150,end_frequency:65,duration:.34,peak_gain:.025,waveform:"sawtooth",filter_frequency:420,noise:true},
+  {cue:"impact",start_frequency:105,end_frequency:42,duration:.42,peak_gain:.055,waveform:"sine",filter_frequency:420,noise:true},
+  {cue:"artillery",start_frequency:78,end_frequency:31,duration:.62,peak_gain:.07,waveform:"sawtooth",filter_frequency:420,noise:true}
+ ].map(p=>({...p,authority:"amos_presentation_only",source_ref:"AMOS.playBattleCue:"+p.cue}));
+
+ const visualCuesOut=[
+  {id:"visual-impact-radar",kind:"impact",start:Number(campaignDayFromLegacy(16).toFixed(3)),end:Number(campaignDayFromLegacy(18).toFixed(3)),x:505,y:92,label:"雷达压制演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(505,92)"},
+  {id:"visual-impact-airfield",kind:"impact",start:Number(campaignDayFromLegacy(22).toFixed(3)),end:Number(campaignDayFromLegacy(25).toFixed(3)),x:315,y:465,label:"机场空袭演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact(315,465)"},
+  ...[[1010,430],[1040,455],[1065,470]].map((p,i)=>({id:"visual-impact-fuel-"+(i+1),kind:"impact",start:Number(campaignDayFromLegacy(27).toFixed(3)),end:Number(campaignDayFromLegacy(30).toFixed(3)),x:p[0],y:p[1],label:"燃料管廊远程火力演示落点",authority:"amos_presentation_only",source_ref:"AMOS.drawCombinedSupport:impact fuel-pipe point "+(i+1)}))
+ ];
+ const strategicCombatTimelineOut=[
+  ...supportActivitiesOut.map(e=>({id:"support:"+e.id,kind:"support_activity",start:e.start,end:e.end,label:e.name,authority:e.authority,source_ref:e.source_ref})),
+  ...combatZonesOut.map(e=>({id:"zone:"+e.id,kind:"combat_zone",start:e.start,end:e.end,label:e.label,x:e.x,y:e.y,authority:e.authority,source_ref:e.source_ref})),
+  ...encirclementLinesOut.map(e=>({id:"encirclement:"+e.id,kind:"encirclement_segment",start:e.start,end:e.end,label:"狼牙峰封锁线分段 "+e.id,authority:e.authority,source_ref:e.source_ref})),
+  ...combatPhaseLabelsOut.map(e=>({id:"phase:"+e.id,kind:"combat_phase",start:e.start,end:e.end,label:e.label,x:e.x,y:e.y,authority:e.authority,source_ref:e.source_ref}))
+ ].sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+ if(new Set(strategicCombatTimelineOut.map(e=>e.id)).size!==strategicCombatTimelineOut.length||
+  strategicCombatTimelineOut.some(e=>!e.id||!e.label||!(e.end>e.start)||e.authority!=="amos_source_presentation"||!e.source_ref))
+  throw new Error("战略交战时间线导出校验失败");
+ const simulationEventTimelineOut=[
+  ...unitMilestonesOut.map(m=>({id:"unit:"+m.id,time:m.time,window:.42,kind:"unit_state_transition",
+   actor_id:m.unit_id,actor_name:m.unit_name,faction:m.faction,event_type:m.type,x:m.x,y:m.y,
+   status:m.status,label:m.label,authority:m.authority,source_ref:m.source_ref})),
+  ...facilityMilestonesOut.map(m=>({id:"facility:"+m.id,time:m.time,window:.48,kind:"facility_state_transition",
+   actor_id:m.facility_id,actor_name:m.facility_name,event_type:m.type,x:m.x,y:m.y,status:m.status,
+   owner_before:m.owner_before,owner_after:m.owner_after,control_changed:m.control_changed,
+   label:m.label,authority:m.authority,source_ref:m.source_ref}))
+ ].sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
+ if(new Set(simulationEventTimelineOut.map(e=>e.id)).size!==simulationEventTimelineOut.length||
+  simulationEventTimelineOut.some(e=>!e.id||!e.label||!Number.isFinite(e.time)||!(e.window>0)||!e.source_ref||
+   !["amos_simulation_state","amos_facility_state"].includes(e.authority)))
+  throw new Error("模拟状态事件时间线导出校验失败");
+ const chapterEventLinksOut=[],chapterEventCoverageOut=[];
+ const unassignedChapterEventIds=[];
+ const chapterCandidates=chaptersOut.map((chapter,index)=>({chapter,index,time:chapter.time}));
+ simulationEventTimelineOut.forEach(event=>{
+  const nearest=chapterCandidates.map(candidate=>({...candidate,delta:Math.abs(event.time-candidate.time)}))
+   .sort((a,b)=>a.delta-b.delta||a.time-b.time||a.index-b.index)[0];
+  if(!nearest||nearest.delta>7){unassignedChapterEventIds.push(event.id);return;}
+  chapterEventLinksOut.push({event_id:event.id,chapter_id:nearest.chapter.id,
+   time_delta_days:Number(nearest.delta.toFixed(3)),mapping_method:"nearest_chapter_by_source_time",
+   authority:event.authority,source_ref:event.source_ref});
+ });
+ chaptersOut.forEach(chapter=>{
+  const links=chapterEventLinksOut.filter(link=>link.chapter_id===chapter.id);
+  chapterEventCoverageOut.push({chapter_id:chapter.id,event_ids:links.map(link=>link.event_id),
+   event_count:links.length,
+   unit_event_count:links.filter(link=>link.authority==="amos_simulation_state").length,
+   facility_event_count:links.filter(link=>link.authority==="amos_facility_state").length,
+   nearest_event_gap_days:links.length?Math.max(...links.map(link=>link.time_delta_days)):null});
+ });
+ if(chapterEventLinksOut.length+unassignedChapterEventIds.length!==simulationEventTimelineOut.length||
+  new Set(chapterEventLinksOut.map(link=>link.event_id)).size!==chapterEventLinksOut.length||
+  chapterEventCoverageOut.length!==chaptersOut.length||
+  chapterEventCoverageOut.reduce((sum,row)=>sum+row.event_count,0)!==chapterEventLinksOut.length)
+  throw new Error("章节与模拟事件覆盖索引校验失败");
+ const result={
+  schema_version:"amos.campaign.v1",
+  source:{system:"AMOS · Operation Frozen Bastion",exporter:"AMOS Documentary Export Adapter v1",
+   exported_at:new Date().toISOString(),clock:"canonical D+001..D+210",
+   sampling:"half-day keyframes plus exact chapter, operation and unit transition times; mapped through campaignTimeAnchors"},
+  campaign:{id:"operation-frozen-bastion",title:"AMOS · Operation Frozen Bastion",
+   time_unit:"day",start_time:1,end_time:210,
+   map:{width:mapWidth,height:mapHeight,coordinate_system:"AMOS SVG viewBox coordinates",
+    background_asset:null}},
+  timeline,events,units:unitData,chapters:chaptersOut,battle_events:battleEventsOut,world_events:worldEventsOut,audio_cues:audioCuesOut,audio_profiles:audioProfilesOut,visual_cues:visualCuesOut,
+  operational_assets:operationalAssetsOut,damage_events:damageEventsOut,aftermath_states:aftermathStatesOut,
+  support_activities:supportActivitiesOut,combat_zones:combatZonesOut,encirclement_lines:encirclementLinesOut,combat_phase_labels:combatPhaseLabelsOut,
+  strategic_combat_timeline:strategicCombatTimelineOut,
+  unit_milestones:unitMilestonesOut,facility_milestones:facilityMilestonesOut,facility_state_windows:facilityStateWindowsOut,
+  simulation_event_timeline:simulationEventTimelineOut,
+  chapter_event_links:chapterEventLinksOut,
+  chapter_event_coverage:chapterEventCoverageOut,
+  chapter_event_unassigned_ids:unassignedChapterEventIds,
+  strategic_map_layers:strategicMapLayersOut,strategic_terrain_labels:strategicTerrainLabelsOut,
+  facilities:facilityData,defenses:defenseData,defense_sites:defenseSitesOut,front_regions:frontRegionsOut,
+  obstacles:obstaclesOut,trenches:trenchesOut,routes:routeData,
+  phases:campaignPhases.map(p=>({start:Number(campaignDayFromLegacy(p.from).toFixed(3)),end:Number(campaignDayFromLegacy(p.to).toFixed(3)),name:p.name})),
+  operations:operationsOut
+ };
+ const invalidUnit=result.units.find(u=>u.states.length!==sampleTimes.length||
+  u.states.some(s=>![s.time,s.x,s.y,s.strength].every(Number.isFinite)||s.strength<0||s.strength>1));
+ if(invalidUnit)throw new Error("单位状态数据校验失败："+invalidUnit.id);
+ if(result.timeline.length!==sampleTimes.length||result.timeline.some((p,i)=>i&&p.time<result.timeline[i-1].time))
+  throw new Error("战役时间轴校验失败");
+ if(result.operational_assets.length<20||result.operational_assets.some(a=>
+  !a.id||!a.name||!a.kind||!a.faction||!(a.end>a.start)||a.path.length<2||
+  a.authority!=="amos_source_presentation"||!a.source_ref))
+  throw new Error("战略资产轨迹导出校验失败");
+ if(result.damage_events.length<4||result.damage_events.some(e=>
+  !e.id||!Number.isFinite(e.time)||!Number.isFinite(e.x)||!Number.isFinite(e.y)||
+  e.authority!=="amos_source_presentation"||!e.source_ref))
+  throw new Error("损毁事件导出校验失败");
+ if(result.aftermath_states.length<10||result.aftermath_states.some(s=>
+  !s.id||!(s.end>s.start)||!["burning","smoldering"].includes(s.state)||
+  !Number.isFinite(s.x)||!Number.isFinite(s.y)||s.authority!=="amos_source_presentation"||!s.source_ref))
+  throw new Error("持续环境后效导出校验失败");
+ if(result.defense_sites.length<40||result.defense_sites.some(s=>
+  !s.id||!s.name||!s.kind||!s.tier||!s.region||!s.states.length||
+  s.states.some(v=>!["amos","contested","mil"].includes(v.owner))||!s.source_ref))
+  throw new Error("防御阵地控制权导出校验失败");
+ if(result.front_regions.length<5||result.obstacles.length<15||result.trenches.length<10)
+  throw new Error("前线区域/障碍物/交通壕导出校验失败");
+ if(result.support_activities.length<51||result.support_activities.some(s=>
+  !s.id||!s.name||!s.kind||!s.faction||!(s.end>s.start)||s.path.length<2||
+  s.authority!=="amos_source_presentation"||!s.source_ref))
+  throw new Error("联合火力支援活动导出校验失败");
+ if(result.unit_milestones.length<result.units.length*4||result.unit_milestones.some(m=>
+  !m.id||!m.unit_id||!Number.isFinite(m.time)||!Number.isFinite(m.x)||!Number.isFinite(m.y)||
+  m.authority!=="amos_simulation_state"||!m.source_ref))
+  throw new Error("单位战斗精确里程碑导出校验失败");
+ if(result.facility_milestones.length<50||result.facility_state_windows.length<50||
+  result.facility_milestones.some(m=>!m.facility_id||!Number.isFinite(m.time)||!m.source_ref)||
+  result.facility_state_windows.some(w=>!(w.end>w.start)||!w.facility_id||!w.source_ref))
+  throw new Error("战略设施精确状态与控制权时间线导出校验失败");
+ if(result.chapter_event_links.length+result.chapter_event_unassigned_ids.length!==result.simulation_event_timeline.length||
+  result.chapter_event_coverage.length!==result.chapters.length||
+  result.chapter_event_links.some(link=>!result.simulation_event_timeline.some(event=>event.id===link.event_id)||
+   !result.chapters.some(chapter=>chapter.id===link.chapter_id)||link.mapping_method!=="nearest_chapter_by_source_time"))
+  throw new Error("章节与权威模拟事件关联索引导出校验失败");
+ if(result.strategic_map_layers.length!==5||result.strategic_map_layers.some(l=>
+  !l.path||!l.source_ref||!(l.end>l.start)||l.authority!=="amos_source_presentation")||
+  result.strategic_terrain_labels.length!==12)
+  throw new Error("战略地图原始领土图层导出校验失败");
+ if(result.audio_cues.length!==16||result.audio_profiles.length!==4||
+  result.audio_profiles.some(p=>!(p.duration>0)||!(p.peak_gain>0)||!p.source_ref))
+  throw new Error("原始战场音效参数导出校验失败");
+ if(result.combat_zones.length<7||result.encirclement_lines.length<6||result.combat_phase_labels.length<5)
+  throw new Error("战略交战区域/合围时间线导出校验失败");
+ return result;
+}
+function downloadAMOSDocumentaryData(){
+ try{
+  const data=exportAMOSDocumentaryData();
+  const blob=new Blob([JSON.stringify(data)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="amos-frozen-bastion-campaign-v1.json";
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("已导出真实战役数据："+data.units.length+" 个单位 / "+data.events.length+" 条战役事件 / "+data.battle_events.length+" 条单位状态事件 / "+(data.world_events||[]).length+" 条设施变化 / "+(data.audio_cues||[]).length+" 条音效提示");
+ }catch(error){
+  console.error("AMOS documentary export failed:",error);
+  toast("纪录片数据导出失败，请检查控制台");
+ }
+}
+$("exportCampaignBtn")?.addEventListener("click",downloadAMOSDocumentaryData);
+
+// Documentary Studio data bridge: export source-time tactical positions and layout markers.
+ // The documentary renderer redraws these records in its own visual language; source SVG styling is not reused.
+ window.__amosRenderLocalTacticalScene = ({ scene: sceneId, facilityId = "", phase = "exterior", time = 1, breach = false } = {}) => {
+  const sceneMap = {
+   depot: phase === "interior" && breach ? "depot-interior" : "depot-exterior",
+   factory: phase === "interior" && breach ? "factory-interior" : "factory-exterior",
+   power: phase === "interior" && breach ? "power-interior" : "power-exterior",
+   shipyard: phase === "interior" && breach ? "shipyard-interior" : "shipyard-exterior",
+   airbase: phase === "interior" && breach ? "airbase-interior" : "facility-airbase"
+  };
+  const sceneKey = String(sceneId || "");
+  const next = sceneMap[sceneKey] ||
+   (sceneKey === "enemy-hq" ? (phase === "interior" && breach ? "enemy-hq-interior" : "enemy-hq-exterior") :
+    sceneKey === "generic" && /^[a-z0-9_-]+$/i.test(String(facilityId)) ? "facility-" + String(facilityId) : null);
+  if (!next) return null;
+  const day = Number(time);
+  if (!Number.isFinite(day)) return null;
+  t = legacyFromCampaignDay(day);
+  if(scene!==next)enterScene(next);
+  else render();
+  applyTransform();
+  const mapSvg = $("map").cloneNode(true);
+  const viewBox = mapSvg.getAttribute("viewBox") || "0 0 1200 800";
+  const unitNodes = [...mapSvg.querySelectorAll('[data-doc-tactical-unit="1"]')];
+  const routeNodes = [...mapSvg.querySelectorAll('[data-doc-route="1"]')];
+  const structureNodes = [...mapSvg.querySelectorAll('[data-counter-icon][data-counter-x][data-counter-y]')];
+  const facilityStructureNodes = [...mapSvg.querySelectorAll('[data-doc-facility-structure="1"]')];
+  const sourcePrefix = sceneKey === "generic" ? "AMOS.local_tactical_scene.facilities." + String(facilityId) : "AMOS.local_tactical_scene." + sceneKey;
+  // Export the active source scene's geometry as data. The documentary renderer rebuilds
+  // it with its own Canvas language; it never embeds or rasterizes the source SVG artwork.
+  const sourceRoot = mapSvg.querySelector('[data-layer-group="' + next + '"]') ||
+   mapSvg.querySelector('[data-layer-group="facility-tactical"]') || mapSvg;
+  const primitiveNodes = [...sourceRoot.querySelectorAll('path,rect,polyline,line,circle,ellipse,text')]
+   .filter(node => !node.closest('[data-doc-route="1"],[data-doc-fire-event="1"]'))
+   .filter(node => {
+    const tag = node.tagName.toLowerCase(), fill = String(node.getAttribute('fill') || '');
+    const opacity = Number(node.getAttribute('opacity') || 1);
+    if (fill.includes('url(') || opacity < .035) return false;
+    if (tag === 'rect') {
+     const x=Number(node.getAttribute('x')||0), y=Number(node.getAttribute('y')||0);
+     const w=Number(node.getAttribute('width')||0), h=Number(node.getAttribute('height')||0);
+     if (x<=0 && y<=0 && w>=1200 && h>=800) return false;
+    }
+    return true;
+   });
+  const primitiveNumber = (node, key) => {
+   const value = Number(node.getAttribute(key));
+   return Number.isFinite(value) ? value : null;
+  };
+  const sourceTransform = String(sourceRoot.getAttribute('transform') || '');
+  const scaleMatch = sourceTransform.match(/scale\(\s*([0-9.]+)/);
+  const geometryScale = scaleMatch ? Number(scaleMatch[1]) : 1;
+  const sourceGeometry = primitiveNodes.map((node,index) => {
+   const kind=node.tagName.toLowerCase(), item={kind,authority:"amos_source_presentation",
+    source_ref:sourcePrefix+'.primitives['+index+']'};
+   if(kind==="path") item.d=node.getAttribute("d")||"";
+   if(kind==="polyline") item.points=node.getAttribute("points")||"";
+   if(kind==="rect") ["x","y","width","height","rx","ry"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="line") ["x1","y1","x2","y2"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="circle") ["cx","cy","r"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="ellipse") ["cx","cy","rx","ry"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+   if(kind==="text"){
+    item.text=String(node.textContent||"").trim();
+    ["x","y"].forEach(k=>{const v=primitiveNumber(node,k);if(v!==null)item[k]=v;});
+    const size=primitiveNumber(node,"font-size");if(size!==null)item.font_size=size;
+    item.text_anchor=node.getAttribute("text-anchor")||"middle";
+   }
+   const strokeWidth=primitiveNumber(node,"stroke-width");if(strokeWidth!==null)item.stroke_width=strokeWidth;
+   item.dash=node.getAttribute("stroke-dasharray")||"";
+   item.filled=String(node.getAttribute("fill")||"").toLowerCase()!=="none" && !!node.getAttribute("fill");
+   if(kind==="text")item.role="label";
+   else if(kind==="rect"&&sceneKey==="airbase"&&(item.width||0)>=500&&(item.height||0)<=70)item.role="runway";
+   else if(kind==="rect"&&sceneKey==="shipyard"&&(item.width||0)>=220&&(item.y||0)<260)item.role="dock";
+   else if(kind==="rect"&&item.filled)item.role="building_footprint";
+   else if(kind==="path"&&!item.filled&&(item.stroke_width||0)>=7)item.role="trench";
+   else if(kind==="path"&&!item.filled&&item.dash)item.role="defensive_ring";
+   else if(kind==="path"&&!item.filled)item.role="linear_feature";
+   else if(kind==="path"&&item.filled)item.role="filled_area";
+   else if(kind==="circle"||kind==="ellipse")item.role="point_feature";
+   else item.role="detail";
+   item.source_ref=sourcePrefix+".primitives["+index+"]";
+   return item;
+  }).filter(item=>item.kind!=="text"||item.text);
+  const parsePoints = value => String(value || "").trim().split(/\s+/).map(pair => pair.split(",").map(Number))
+   .filter(pair => pair.length === 2 && pair.every(Number.isFinite)).map(pair => ({ x: pair[0], y: pair[1] }));
+  const model = {
+   schema_version: "amos.local-tactical-presentation.v1",
+   scene: sceneKey, facility_id: String(facilityId || ""), phase: phase === "interior" && breach ? "interior" : "exterior",
+   campaign_time: day, source_legacy_time: Number(t),
+   authority: "amos_source_presentation",
+   source_ref: sourcePrefix,
+   geometry_scale: Number.isFinite(geometryScale) && geometryScale > 0 ? geometryScale : 1,
+   primitives: sourceGeometry,
+   units: unitNodes.map((node, index) => ({
+    id: sceneKey + "-unit-" + (index + 1), name: node.getAttribute("data-doc-unit-name") || "未命名战术分队",
+    faction: node.getAttribute("data-doc-faction") || "neutral",
+    dead: node.getAttribute("data-doc-dead") === "true",
+    x: Number(node.getAttribute("data-doc-x")), y: Number(node.getAttribute("data-doc-y")),
+    authority: "amos_source_presentation",
+    source_ref: sourcePrefix + ".units[" + index + "]"
+   })).filter(unit => Number.isFinite(unit.x) && Number.isFinite(unit.y)),
+   routes: routeNodes.map((node, index) => ({
+    id: sceneKey + "-route-" + (index + 1), name: node.getAttribute("data-doc-route-name") || "未命名路线",
+    faction: node.getAttribute("data-doc-route-faction") || "neutral",
+    points: parsePoints(node.getAttribute("data-doc-route-points")),
+    authority: "amos_source_presentation",
+    source_ref: sourcePrefix + ".routes[" + index + "]"
+   })).filter(route => route.points.length >= 2),
+   effects: [...mapSvg.querySelectorAll('[data-doc-fire-event="1"]')].map((node, index) => {
+    const legacyTime = Number(node.getAttribute("data-doc-fire-time"));
+    return {
+     id: node.getAttribute("data-damage-id") || sceneKey + "-fire-" + (index + 1),
+     x: Number(node.getAttribute("data-doc-fire-x")), y: Number(node.getAttribute("data-doc-fire-y")),
+     label: node.getAttribute("data-doc-fire-label") || "局部战场视觉效果",
+     source_legacy_time: legacyTime,
+     campaign_time: Number(campaignDayFromLegacy(legacyTime).toFixed(3)),
+     age_source_time: Number(t) - legacyTime,
+     authority: "amos_source_presentation",
+     source_ref: sourcePrefix + ".fire_events[" + index + "]"
+    };
+   }).filter(effect => Number.isFinite(effect.x) && Number.isFinite(effect.y) && Number.isFinite(effect.source_legacy_time)),
+   facility_structures: facilityStructureNodes.map((node, index) => ({
+    id: sceneKey + "-facility-structure-" + (index + 1),
+    name: node.getAttribute("data-doc-structure-name") || "",
+    x: Number(node.getAttribute("data-doc-structure-x")), y: Number(node.getAttribute("data-doc-structure-y")),
+    width: Number(node.getAttribute("data-doc-structure-width")), height: Number(node.getAttribute("data-doc-structure-height")),
+    layer: node.getAttribute("data-doc-structure-layer") || "outer",
+    authority: "amos_source_presentation",
+    source_ref: sourcePrefix + ".facility_structures[" + index + "]"
+   })).filter(item => [item.x,item.y,item.width,item.height].every(Number.isFinite)),
+   structures: structureNodes.map((node, index) => ({
+    id: sceneKey + "-structure-" + (index + 1), kind: node.getAttribute("data-counter-icon") || "site",
+    name: node.getAttribute("data-defense-site") || node.getAttribute("data-map-label") || "",
+    tier: node.getAttribute("data-site-tier") || null,
+    x: Number(node.getAttribute("data-counter-x")), y: Number(node.getAttribute("data-counter-y")),
+    authority: "amos_source_presentation",
+    source_ref: sourcePrefix + ".structures[" + index + "]"
+   })).filter(item => Number.isFinite(item.x) && Number.isFinite(item.y))
+  };
+  return { scene: sceneKey, phase: model.phase, viewBox, model };
+ };
 })();
 </script>
 </body>

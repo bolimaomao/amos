@@ -1,0 +1,2128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://amos.example/schema/campaign-v1.json",
+  "title": "AMOS Campaign Export v1",
+  "description": "Factual interchange format exported from the live AMOS deterministic campaign simulation.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "source",
+    "campaign",
+    "timeline",
+    "events",
+    "battle_events",
+    "visual_cues",
+    "units",
+    "facilities",
+    "defenses",
+    "routes",
+    "strategic_combat_timeline",
+    "simulation_event_timeline",
+    "chapter_event_links",
+    "chapter_event_coverage",
+    "chapter_event_unassigned_ids"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "amos.campaign.v1"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "system",
+        "exporter",
+        "exported_at",
+        "clock"
+      ],
+      "properties": {
+        "system": {
+          "type": "string"
+        },
+        "exporter": {
+          "type": "string"
+        },
+        "exported_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "clock": {
+          "type": "string"
+        },
+        "sampling": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "campaign": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "time_unit",
+        "start_time",
+        "end_time",
+        "map"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "time_unit": {
+          "const": "day"
+        },
+        "start_time": {
+          "type": "number"
+        },
+        "end_time": {
+          "type": "number"
+        },
+        "map": {
+          "type": "object",
+          "required": [
+            "width",
+            "height",
+            "coordinate_system"
+          ],
+          "properties": {
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "background_asset": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "coordinate_system": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "timeline": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "time",
+          "label"
+        ],
+        "properties": {
+          "time": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "chapter_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "type",
+          "title",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "chapter",
+              "operation"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "chapter_name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "forces": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "battle_events": {
+      "type": "array",
+      "description": "Authoritative unit-state transitions derived from AMOS sampled simulation states, with exact source times and map coordinates.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "time",
+          "unit_id",
+          "unit_name",
+          "faction",
+          "x",
+          "y",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "unit_combat_started",
+              "unit_movement_started",
+              "unit_suppressed",
+              "unit_destroyed",
+              "unit_surrendered",
+              "unit_escaped"
+            ]
+          },
+          "time": {
+            "type": "number"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_name": {
+            "type": "string"
+          },
+          "faction": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_simulation_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "world_events": {
+      "type": "array",
+      "description": "Authoritative facility status and control transitions sampled from AMOS facility state functions; these are not weapon impact records.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "time",
+          "facility_id",
+          "facility_name",
+          "x",
+          "y",
+          "status",
+          "owner",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "facility_state_changed",
+              "facility_control_changed"
+            ]
+          },
+          "time": {
+            "type": "number"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "facility_name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "amos",
+              "mil",
+              "contested",
+              "destroyed",
+              "unknown"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_facility_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "audio_cues": {
+      "type": "array",
+      "description": "Source-backed presentation sound cues from AMOS playback logic; not physical weapon or impact telemetry.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "cue",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "cue": {
+            "enum": [
+              "air",
+              "impact",
+              "artillery",
+              "naval"
+            ]
+          },
+          "authority": {
+            "const": "amos_presentation_only"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "visual_cues": {
+      "type": "array",
+      "description": "Source-backed visual-only cues from AMOS presentation code; these are not authoritative damage or casualty events.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "start",
+          "end",
+          "x",
+          "y",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "const": "impact"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_presentation_only"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "faction",
+          "unit_type",
+          "states",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "faction": {
+            "type": "string"
+          },
+          "unit_type": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "formation_id": {
+            "type": "string"
+          },
+          "reserve": {
+            "type": "boolean"
+          },
+          "insertion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facility": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "$ref": "#/$defs/point"
+          },
+          "planned_end": {
+            "$ref": "#/$defs/point"
+          },
+          "movement": {
+            "type": "object",
+            "required": [
+              "start",
+              "end",
+              "nominal_speed",
+              "route"
+            ],
+            "properties": {
+              "start": {
+                "type": "number"
+              },
+              "end": {
+                "type": "number"
+              },
+              "nominal_speed": {
+                "type": "number"
+              },
+              "route": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/point"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "states": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "time",
+                "x",
+                "y",
+                "status",
+                "visible",
+                "dead",
+                "strength"
+              ],
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "visible": {
+                  "type": "boolean"
+                },
+                "dead": {
+                  "type": "boolean"
+                },
+                "surrendered": {
+                  "type": "boolean"
+                },
+                "escaped": {
+                  "type": "boolean"
+                },
+                "suppressed": {
+                  "type": "boolean"
+                },
+                "combat": {
+                  "type": "boolean"
+                },
+                "moving": {
+                  "type": "boolean"
+                },
+                "strength": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "personnel_loss": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "landing": {
+                  "type": "boolean"
+                },
+                "movement_phase": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "title",
+          "description",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "chapter_name": {
+            "type": "string"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "camera": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "x",
+              "y",
+              "zoom"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "zoom": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "x",
+          "y",
+          "states",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "campaign": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "time",
+                "status"
+              ],
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "control": {
+                  "type": "object",
+                  "required": [
+                    "owner",
+                    "label"
+                  ],
+                  "properties": {
+                    "owner": {
+                      "enum": [
+                        "amos",
+                        "mil",
+                        "contested",
+                        "destroyed"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "defenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "start",
+          "end",
+          "points",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "start",
+          "end",
+          "points",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "name"
+        ],
+        "properties": {
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/properties/events/items"
+      }
+    },
+    "operational_assets": {
+      "type": "array",
+      "description": "Source-page animated landing fleet, aircraft, vessels, returning fleet and rail-artillery trajectories. These are source-presentation paths, not additional authoritative simulation states.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "faction",
+          "start",
+          "end",
+          "path",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "transport_vessel",
+              "landing_craft",
+              "bomber",
+              "fighter",
+              "transport_aircraft",
+              "destroyer",
+              "patrol_vessel",
+              "landing_ship",
+              "support_vessel",
+              "rail_artillery",
+              "returning_vessel"
+            ]
+          },
+          "faction": {
+            "enum": [
+              "amos",
+              "mil",
+              "origin"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "path": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "damage_events": {
+      "type": "array",
+      "description": "Persistent damage/loss markers from the original AMOS source-page damage layer. These are presentation records, not independent simulation telemetry.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "time",
+          "site_id",
+          "x",
+          "y",
+          "label",
+          "authority",
+          "persistent",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "explosion",
+              "facility_damage",
+              "defensive_position_lost",
+              "harbor_wreckage"
+            ]
+          },
+          "time": {
+            "type": "number"
+          },
+          "facility_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site_id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "persistent": {
+            "type": "boolean"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "aftermath_states": {
+      "type": "array",
+      "description": "Source-page time-window states for persistent burning and smoldering sites. Visual presentation only; do not infer extra casualties or authoritative damage levels.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "site_id",
+          "facility_id",
+          "site_name",
+          "state",
+          "start",
+          "end",
+          "level",
+          "x",
+          "y",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "site_id": {
+            "type": "string"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "burning",
+              "smoldering"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "defense_sites": {
+      "type": "array",
+      "description": "All original AMOS defensive sites with source type, tier, region and sampled owner/control timeline.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "tier",
+          "region",
+          "x",
+          "y",
+          "states",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "states": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "time",
+                "owner"
+              ],
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "owner": {
+                  "enum": [
+                    "amos",
+                    "contested",
+                    "mil"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "front_regions": {
+      "type": "array",
+      "description": "Source map regions with defensive-site ownership counts and dominant/mixed front-control states.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "short",
+          "center",
+          "site_count",
+          "states",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "short": {
+            "type": "string"
+          },
+          "center": {
+            "$ref": "#/$defs/point"
+          },
+          "site_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "states": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "time",
+                "counts",
+                "dominant",
+                "mixed"
+              ],
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "counts": {
+                  "type": "object",
+                  "required": [
+                    "amos",
+                    "contested",
+                    "mil"
+                  ],
+                  "properties": {
+                    "amos": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "contested": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "mil": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "dominant": {
+                  "enum": [
+                    "amos",
+                    "contested",
+                    "mil"
+                  ]
+                },
+                "mixed": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "obstacles": {
+      "type": "array",
+      "description": "Source-page obstacle belts and minefields with original visibility windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "type",
+          "start",
+          "end",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "type": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "trenches": {
+      "type": "array",
+      "description": "Source-page trench/communication-trench rectangles with original visibility windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "type",
+          "start",
+          "end",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "type": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "support_activities": {
+      "type": "array",
+      "description": "Source-page combined fire-support and assault presentation paths. These reproduce displayed trajectories and are not authoritative weapon-launch or impact telemetry.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "faction",
+          "start",
+          "end",
+          "path",
+          "authority",
+          "source_ref",
+          "motion_end"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "aircraft_route",
+              "artillery_stream",
+              "naval_route",
+              "landing_route",
+              "impact_marker",
+              "air_support_route"
+            ]
+          },
+          "faction": {
+            "enum": [
+              "amos",
+              "mil",
+              "origin"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "path": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "period_days": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "phase_offset": {
+            "type": "number"
+          },
+          "trigger_threshold": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "motion_end": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "combat_zones": {
+      "type": "array",
+      "description": "Original strategic combat-area display windows and map circles.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "radius",
+          "start",
+          "end",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "radius": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "encirclement_lines": {
+      "type": "array",
+      "description": "Source-page staged Wolf Fang encirclement line segments and their start/end windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "points",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "combat_phase_labels": {
+      "type": "array",
+      "description": "Original source-page strategic combat phase labels with their time windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "label",
+          "x",
+          "y",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "unit_milestones": {
+      "type": "array",
+      "description": "Exact source-derived unit movement/combat/suppression/retreat/isolation and terminal outcome milestones. These are authoritative deterministic AMOS unit states.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "unit_id",
+          "unit_name",
+          "faction",
+          "type",
+          "x",
+          "y",
+          "status",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "unit_id": {
+            "type": "string"
+          },
+          "unit_name": {
+            "type": "string"
+          },
+          "faction": {
+            "enum": [
+              "amos",
+              "mil",
+              "origin"
+            ]
+          },
+          "type": {
+            "enum": [
+              "movement-started",
+              "movement-completed",
+              "combat-started",
+              "combat-ended",
+              "suppressed",
+              "suppression-ended",
+              "retreat-started",
+              "isolated",
+              "unit_destroyed",
+              "unit_surrendered",
+              "unit_escaped"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_simulation_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facility_milestones": {
+      "type": "array",
+      "description": "Exact source-backed facility contact, assault, finish and campaign-end milestones with before/after control owner.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "facility_id",
+          "facility_name",
+          "type",
+          "x",
+          "y",
+          "status",
+          "owner_before",
+          "owner_after",
+          "control_changed",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "number"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "facility_name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "contact",
+              "assault",
+              "finish",
+              "campaign_end"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner_before": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "owner_after": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "control_changed": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_facility_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facility_state_windows": {
+      "type": "array",
+      "description": "Piecewise-constant original facility status/control windows from contact through campaign end.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "facility_id",
+          "facility_name",
+          "start",
+          "end",
+          "status",
+          "owner",
+          "control_label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "facility_name": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "control_label": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_facility_state"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "strategic_map_layers": {
+      "type": "array",
+      "description": "Original AMOS strategic landmass and territory SVG path layers with source time windows.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "path",
+          "fill",
+          "stroke",
+          "stroke_width",
+          "opacity",
+          "start",
+          "end",
+          "source_ref",
+          "authority"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "landmass",
+              "territory"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "stroke_width": {
+            "type": "number"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "strategic_terrain_labels": {
+      "type": "array",
+      "description": "Original strategic map regional terrain labels and source positions.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "label",
+          "start",
+          "end",
+          "source_ref",
+          "authority",
+          "font_size",
+          "color"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "font_size": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "color": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "audio_profiles": {
+      "type": "array",
+      "description": "Original AMOS WebAudio oscillator/noise profiles used by playBattleCue. These are source presentation audio parameters, not recorded field audio.",
+      "items": {
+        "type": "object",
+        "required": [
+          "cue",
+          "start_frequency",
+          "end_frequency",
+          "duration",
+          "peak_gain",
+          "waveform",
+          "filter_frequency",
+          "noise",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "cue": {
+            "enum": [
+              "air",
+              "naval",
+              "impact",
+              "artillery"
+            ]
+          },
+          "start_frequency": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "end_frequency": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "peak_gain": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "waveform": {
+            "enum": [
+              "sine",
+              "triangle",
+              "sawtooth"
+            ]
+          },
+          "filter_frequency": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "noise": {
+            "type": "boolean"
+          },
+          "authority": {
+            "const": "amos_presentation_only"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "strategic_combat_timeline": {
+      "type": "array",
+      "description": "Unified, ordered index of source-page strategic combat presentation windows. This is an index over displayed support routes, combat zones, encirclement segments and phase labels; it is not an authoritative weapon-hit or combat-outcome log.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "start",
+          "end",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "support_activity",
+              "combat_zone",
+              "encirclement_segment",
+              "combat_phase"
+            ]
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "authority": {
+            "const": "amos_source_presentation"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "simulation_event_timeline": {
+      "type": "array",
+      "description": "Unified chronology of authoritative deterministic AMOS unit-state transitions and facility-state/control milestones. Excludes source-presentation-only fire/support cues.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "window",
+          "kind",
+          "actor_id",
+          "actor_name",
+          "event_type",
+          "x",
+          "y",
+          "status",
+          "label",
+          "authority",
+          "source_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time": {
+            "type": "number"
+          },
+          "window": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "kind": {
+            "enum": [
+              "unit_state_transition",
+              "facility_state_transition"
+            ]
+          },
+          "actor_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actor_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "faction": {
+            "enum": [
+              "amos",
+              "mil",
+              "origin"
+            ]
+          },
+          "event_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "owner_before": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "owner_after": {
+            "enum": [
+              "amos",
+              "contested",
+              "mil",
+              "destroyed"
+            ]
+          },
+          "control_changed": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authority": {
+            "enum": [
+              "amos_simulation_state",
+              "amos_facility_state"
+            ]
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "chapter_event_links": {
+      "type": "array",
+      "description": "Derived temporal associations only; nearest chapter timestamp is not a claim of semantic causality or editorial narration.",
+      "items": {
+        "type": "object",
+        "required": ["event_id", "chapter_id", "time_delta_days", "mapping_method", "authority", "source_ref"],
+        "properties": {
+          "event_id": {"type":"string","minLength":1},
+          "chapter_id": {"type":"string","minLength":1},
+          "time_delta_days": {"type":"number","minimum":0,"maximum":7},
+          "mapping_method": {"const":"nearest_chapter_by_source_time"},
+          "authority": {"enum":["amos_simulation_state","amos_facility_state"]},
+          "source_ref": {"type":"string","minLength":1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "chapter_event_coverage": {
+      "type": "array",
+      "description": "Per-source-chapter counts of linked authoritative unit and facility events.",
+      "items": {
+        "type": "object",
+        "required": ["chapter_id","event_ids","event_count","unit_event_count","facility_event_count","nearest_event_gap_days"],
+        "properties": {
+          "chapter_id":{"type":"string","minLength":1},
+          "event_ids":{"type":"array","items":{"type":"string"}},
+          "event_count":{"type":"integer","minimum":0},
+          "unit_event_count":{"type":"integer","minimum":0},
+          "facility_event_count":{"type":"integer","minimum":0},
+          "nearest_event_gap_days":{"type":["number","null"],"minimum":0}
+        },
+        "additionalProperties": false
+      }
+    },
+    "chapter_event_unassigned_ids": {
+      "type":"array",
+      "description":"Authoritative events more than seven campaign days from every source chapter timestamp; intentionally not assigned.",
+      "items":{"type":"string","minLength":1}
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs>
+ <linearGradient id="ocean" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#233b4b"/><stop offset=".48" stop-color="#102635"/><stop offset="1" stop-color="#07141f"/></linearGradient>
+ <linearGradient id="land" x1=".12" y1=".04" x2=".82" y2=".98"><stop stop-color="#f7faf7"/><stop offset=".25" stop-color="#e4eceb"/><stop offset=".55" stop-color="#c4d4d8"/><stop offset=".82" stop-color="#a0b7c1"/><stop offset="1" stop-color="#718d9c"/></linearGradient>
+ <linearGradient id="snow" x1=".2" y1="0" x2=".75" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e5eeee"/><stop offset="1" stop-color="#b6cbd1"/></linearGradient>
+ <linearGradient id="icewall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eff7f5"/><stop offset=".4" stop-color="#a9c0c9"/><stop offset="1" stop-color="#668391"/></linearGradient>
+ <radialGradient id="glacier"><stop stop-color="#f8fbfa"/><stop offset=".55" stop-color="#d5e3e4"/><stop offset="1" stop-color="#9db6c1"/></radialGradient>
+ <filter id="landShadow" x="-20%" y="-20%" width="150%" height="150%"><feGaussianBlur stdDeviation="17"/></filter>
+ <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+ <pattern id="snowGrain" width="37" height="31" patternUnits="userSpaceOnUse"><circle cx="5" cy="7" r="1.1" fill="#fff" opacity=".32"/><circle cx="24" cy="20" r=".8" fill="#718c9a" opacity=".22"/><path d="M3 26l9-2M27 5l5 1" stroke="#fff" stroke-width=".8" opacity=".3"/></pattern>
+ <pattern id="oceanGrain" width="84" height="72" patternUnits="userSpaceOnUse"><path d="M8 18q18-8 34 0t34 0M-18 54q18-8 34 0t34 0" fill="none" stroke="#9bb8c5" stroke-width="1" opacity=".12"/><circle cx="58" cy="48" r="1.2" fill="#d9e9ec" opacity=".16"/><circle cx="19" cy="39" r=".8" fill="#d9e9ec" opacity=".12"/></pattern>
+ <pattern id="iceCracks" width="116" height="92" patternUnits="userSpaceOnUse"><path d="M12 4l10 18-4 13 16 16-8 13M76 3l-9 20 7 12-15 15 4 22M104 46l-18 9-7 20" fill="none" stroke="#7799a8" stroke-width="1.5" opacity=".28"/><path d="M22 22l-7 4m52 9l9 4" stroke="#fff" stroke-width="2" opacity=".3"/></pattern>
+ <clipPath id="continent"><path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z"/></clipPath>
+</defs>
+<rect width="1200" height="800" fill="url(#ocean)"/>
+<rect width="1200" height="800" fill="url(#oceanGrain)" opacity=".72"/>
+<!-- Sparse conceptual sea-ice floes add scale and a readable coastal transition without changing the land outline. -->
+<g fill="#b8d0d8" stroke="#dce9eb" stroke-width="2" opacity=".16">
+ <path d="M18 250l28-18 35 9 14 24-22 18-38-5zM1120 48l26-9 25 15-5 25-31 8-20-17z"/>
+ <path d="M1137 625l32-17 24 15-4 26-29 12-23-14zM20 690l26-12 22 14-7 24-29 4-18-13z"/>
+ <path d="M300 770l24-9 20 13-8 18-27 2-17-12zM820 18l22-9 18 12-5 18-24 4-16-11z"/>
+</g>
+<g fill="none" stroke="#9dbbc7" stroke-width="2" opacity=".12">
+ <path d="M0 300q42-22 86-5M1110 330q44-18 90 1M0 560q48-19 94-2M1090 720q50-20 110-2"/>
+</g>
+<g fill="none" stroke="#7ca4b7" opacity=".18"><path d="M0 158Q180 120 355 158T705 151T1050 155T1300 145"/><path d="M0 180Q180 142 355 180T705 173T1050 177T1300 167"/><path d="M-40 635Q190 590 390 635T790 626T1190 618"/><path d="M-40 660Q190 615 390 660T790 651T1190 643"/>
+
+
+ <!-- Subtle lee-side shadows and broad pressure ridges strengthen the relief without adding geographic features. -->
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M105 315C205 270 285 294 355 320S485 352 560 330" stroke="#607f8e" stroke-width="13" opacity=".075"/>
+  <path d="M105 308C205 263 285 287 355 313S485 345 560 323" stroke="#fff" stroke-width="3" opacity=".22"/>
+  <path d="M650 470C720 430 790 445 850 470S980 490 1080 445" stroke="#5c7b8a" stroke-width="15" opacity=".07"/>
+  <path d="M650 462C720 422 790 437 850 462S980 482 1080 437" stroke="#fff" stroke-width="3" opacity=".2"/>
+  <path d="M205 665Q300 625 390 660T570 665" stroke="#668493" stroke-width="10" opacity=".06"/>
+ </g>
+ <!-- Fine coastal snow lip: a restrained highlight separates the ice shelf from the darker interior relief. -->
+ <path d="M105 470Q145 555 220 610T430 690Q560 735 680 705T920 680Q1040 635 1090 570" fill="none" stroke="#f7fcfb" stroke-width="7" opacity=".17" stroke-linecap="round"/>
+</g>
+<path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="#010910" opacity=".7" filter="url(#landShadow)" transform="translate(0 20)"/>
+<path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="url(#land)" stroke="#f5faf8" stroke-width="5"/>
+<g clip-path="url(#continent)">
+ <rect x="45" y="55" width="1120" height="690" fill="url(#snowGrain)"/>
+ <path d="M35 210L160 117 258 145 355 88 440 142 540 86 635 150 730 91 835 151 930 103 1040 160 1180 133V302L1060 288 960 330 850 280 735 344 620 280 500 340 382 270 264 332 146 280 35 335Z" fill="#fbfdf9" opacity=".78"/>
+ <path d="M35 490L160 390 270 445 390 350 505 450 615 355 730 435 855 340 975 425 1090 360 1190 410V760H35Z" fill="#819ba8" opacity=".22"/>
+ <path d="M80 590Q210 500 330 560T570 570T810 550T1060 575L1180 535V760H80Z" fill="#6e8998" opacity=".18"/>
+ <!-- 北部山脊 -->
+ <path d="M90 240L170 145 225 186 305 91 370 174 428 137 490 236 430 286 345 267 260 305 175 276Z" fill="url(#icewall)" stroke="#f9fcfa" stroke-width="5"/>
+ <path d="M170 145L205 199 240 177 305 91 328 171 370 174 305 205 260 218 225 186Z" fill="url(#snow)" opacity=".95"/>
+ <path d="M115 244L185 197 218 225 300 155 350 220 430 203" fill="none" stroke="#fff" stroke-width="8" opacity=".62"/>
+ <!-- 中央高山与冰川 -->
+ <path d="M360 315L450 177 512 221 590 104 655 184 730 95 795 185 866 134 948 243 890 315 800 293 720 354 630 307 545 365 460 334Z" fill="url(#icewall)" stroke="#f8fbfa" stroke-width="5"/>
+ <path d="M450 177L488 231 512 221 590 104 612 202 655 184 730 95 753 198 795 185 866 134 848 239 770 267 706 310 630 260 560 309 480 282Z" fill="url(#snow)"/>
+ <path d="M470 205L530 246 590 153 630 225 730 138 770 225 850 181" fill="none" stroke="#fff" stroke-width="9" opacity=".7"/>
+ <path d="M525 320Q575 270 620 305T720 310T820 275" fill="none" stroke="#7895a3" stroke-width="5" opacity=".3"/>
+ <!-- 东部冰崖与山地 -->
+ <path d="M760 520L830 390 895 426 974 312 1035 382 1120 348 1180 460 1140 565 1040 602 960 570 880 625 800 596Z" fill="url(#icewall)" stroke="#f7fbf9" stroke-width="5"/>
+ <path d="M830 390L865 450 895 426 974 312 995 415 1035 382 1080 455 1035 510 970 490 900 550 850 520Z" fill="url(#snow)"/>
+ <path d="M820 505L890 465 950 492 1020 398 1080 462 1140 435" fill="none" stroke="#fff" stroke-width="8" opacity=".62"/>
+ <!-- 南部孤立山群 -->
+ <path d="M125 540L220 410 286 457 356 370 425 467 390 572 310 615 215 604Z" fill="url(#icewall)" stroke="#f4f9f8" stroke-width="4"/>
+ <path d="M220 410L250 470 286 457 356 370 365 465 425 467 375 520 305 535 255 520Z" fill="url(#snow)"/>
+ <path d="M150 550L225 470 275 505 350 425 395 492" fill="none" stroke="#fff" stroke-width="7" opacity=".6"/>
+ <!-- 冰川主流与支流 -->
+ <path d="M570 185C540 260 610 285 590 350S640 455 600 520 650 620 620 745" fill="none" stroke="#6e9daf" stroke-width="74" opacity=".18"/>
+ <path d="M570 185C540 260 610 285 590 350S640 455 600 520 650 620 620 745" fill="none" stroke="url(#glacier)" stroke-width="44" opacity=".88"/>
+ <path d="M570 185C540 260 610 285 590 350S640 455 600 520 650 620 620 745" fill="none" stroke="#fff" stroke-width="5" opacity=".7"/>
+ <path d="M860 250C820 300 850 345 810 390S820 470 780 510" fill="none" stroke="#8db0bd" stroke-width="30" opacity=".24"/>
+ <path d="M860 250C820 300 850 345 810 390S820 470 780 510" fill="none" stroke="#eaf3f2" stroke-width="13" opacity=".75"/>
+ <!-- 冰裂隙纹理 -->
+ <rect x="50" y="60" width="1120" height="690" fill="url(#iceCracks)" opacity=".48"/>
+ <g fill="none" stroke="#fff" stroke-width="2" opacity=".4"><path d="M140 340Q260 300 355 345T560 360T760 330T1020 350"/><path d="M120 620Q260 580 390 620T650 630T910 610T1120 625"/><path d="M340 70Q390 190 360 300T420 510T390 730"/><path d="M930 70Q890 180 940 290T900 490T960 720"/></g>
+ <g fill="#fff" opacity=".28"><path d="M90 290l115-58-42 88z"/><path d="M430 380l95-65-30 98z"/><path d="M880 275l120-65-55 105z"/><path d="M675 620l110-78-40 112z"/></g>
+
+ <!-- Multi-scale topographic relief: broad ice domes, wind-carved ribs and fractured escarpments. -->
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".46">
+  <path d="M95 205C150 120 260 112 338 150S465 205 520 148 665 102 728 152 850 188 930 130 1060 145 1110 220" stroke="#fff" stroke-width="13" opacity=".42"/>
+  <path d="M90 222C165 143 260 139 335 174S455 225 520 171 660 127 730 176 852 210 928 154 1050 170 1114 241" stroke="#7f9aa7" stroke-width="3"/>
+  <path d="M115 245C185 175 270 167 338 198S455 250 525 197 662 154 732 202 850 237 930 180 1050 196 1120 264" stroke="#fff" stroke-width="2.5" opacity=".72"/>
+  <path d="M180 300C250 238 340 245 410 278S535 320 610 270 760 230 830 276 965 306 1050 255" stroke="#7894a1" stroke-width="2" opacity=".48"/>
+  <path d="M115 470C205 395 305 405 380 445S520 492 600 438 760 395 840 444 990 478 1080 410" stroke="#fff" stroke-width="10" opacity=".28"/>
+  <path d="M110 488C205 415 305 425 380 465S520 512 600 458 760 415 840 464 990 498 1080 430" stroke="#718d9a" stroke-width="3"/>
+  <path d="M145 515C235 445 315 455 390 490S520 535 610 485 760 448 845 490 990 525 1090 460" stroke="#fff" stroke-width="2" opacity=".58"/>
+  <path d="M150 625C255 555 345 565 430 600S575 650 660 595 820 560 900 600 1030 620 1110 565" stroke="#718a98" stroke-width="2.5" opacity=".5"/>
+  <path d="M170 650C270 585 355 592 435 625S575 675 665 620 820 585 900 625 1035 646 1110 590" stroke="#fff" stroke-width="2" opacity=".62"/>
+ </g>
+ <g opacity=".32">
+  <path d="M110 270l92-50 64 18-88 64zM365 250l105-56 72 22-108 70zM700 250l94-54 68 24-102 68zM930 310l100-52 66 25-110 65z" fill="#6d8794"/>
+  <path d="M125 275l85-47 43 11-78 48zM385 254l88-47 45 15-90 53zM720 256l78-45 48 17-84 52zM950 315l82-44 48 18-90 54z" fill="#fff"/>
+  <path d="M130 555l105-60 52 18-98 66zM420 580l110-66 58 19-104 70zM730 565l112-66 58 21-106 72z" fill="#6c8794"/>
+ </g>
+ <!-- Crevasse mouths: dark fissures with raised snow lips and branching hairlines. -->
+ <g fill="none" stroke-linecap="round">
+  <path d="M468 275l18 28-12 22 27 26-8 27 21 25-7 24" stroke="#668493" stroke-width="7" opacity=".34"/>
+  <path d="M468 271l18 28-12 22 27 26-8 27 21 25-7 24" stroke="#f7fbfa" stroke-width="2.2" opacity=".8"/>
+  <path d="M486 299l-19 9-13 19M501 347l22-7 15 11M514 398l-17 12-7 18" stroke="#fff" stroke-width="1.7" opacity=".62"/>
+  <path d="M805 315l-17 24 11 22-22 27 8 25-18 28" stroke="#637f8e" stroke-width="6" opacity=".3"/>
+  <path d="M805 312l-17 24 11 22-22 27 8 25-18 28" stroke="#f8fbfa" stroke-width="2" opacity=".75"/>
+  <path d="M788 336l-18 5-13 17M777 385l20 3 13 15" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+  <path d="M270 470l-12 24 18 19-11 22 16 20" stroke="#6a8491" stroke-width="5" opacity=".28"/>
+  <path d="M270 467l-12 24 18 19-11 22 16 20" stroke="#fff" stroke-width="1.8" opacity=".72"/>
+ </g>
+ <!-- Glacier moraine bands and icefall terraces. -->
+ <g fill="none" stroke-linecap="round">
+  <path d="M545 210C580 255 550 292 590 330S615 410 590 455 630 540 605 590" stroke="#7896a4" stroke-width="17" opacity=".18"/>
+  <path d="M545 210C580 255 550 292 590 330S615 410 590 455 630 540 605 590" stroke="#fff" stroke-width="2.5" opacity=".55"/>
+  <path d="M557 210C592 255 562 292 602 330S627 410 602 455 642 540 617 590" stroke="#91b1be" stroke-width="2" opacity=".7"/>
+  <path d="M825 395l40-19 26 9 37-26 30 7 38-25" stroke="#fff" stroke-width="5" opacity=".45"/>
+  <path d="M820 410l45-20 26 10 37-26 30 8 38-25" stroke="#6f8997" stroke-width="2" opacity=".45"/>
+ </g>
+ <!-- Wind-scoured snow ribs: streaks, drifts and subtle exposed blue ice. -->
+ <g fill="none" stroke-linecap="round" opacity=".28">
+  <path d="M110 365q65-22 130-4t128-8M170 390q75-19 145-2t110-5M690 365q75-24 145-5t125-8M760 390q70-18 135-2t115-6" stroke="#fff" stroke-width="3"/>
+  <path d="M120 575q75-18 145 0t132-7M430 535q68-20 130-1t122-8M790 545q72-18 140 0t112-7" stroke="#6d8795" stroke-width="4"/>
+ </g>
+</g>
+<path d="M78 132L151 93 251 91 332 65 421 91 502 70 585 94 673 77 755 100 833 83 925 105 1010 93 1083 139 1134 213 1110 292 1150 367 1110 438 1124 519 1064 590 1001 652 917 690 833 701 757 680 679 721 590 699 512 729 430 697 347 687 272 646 203 612 146 547 107 474 68 391 82 306 56 221Z" fill="none" stroke="#f6fbf8" stroke-width="4" opacity=".85"/>
+<g fill="#f4fbfb" opacity=".72"><circle cx="180" cy="130" r="3"/><circle cx="365" cy="90" r="2"/><circle cx="730" cy="115" r="3"/><circle cx="1010" cy="155" r="2"/><circle cx="1060" cy="560" r="3"/><circle cx="520" cy="675" r="2"/></g>
+</svg>
