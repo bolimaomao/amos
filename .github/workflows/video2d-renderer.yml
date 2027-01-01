@@ -105,10 +105,14 @@ jobs:
           retention-days: 14
       # P0 facility acceptance: render the real ammunition-depot engagement through its full local-scene sequence.
       # This is a targeted 12-second 4K sample, not a full-campaign render.
-      - name: Render twelve-second ammunition-depot local battle sample
+      - name: Create synthetic music-bed fixture for mix validation
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         run: |
-          AMOS_RENDER_FACILITY_SAMPLE=ammo node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-ammo-facility-12s-4k.mp4 12
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=110:duration=2" -ac 2 -ar 48000 -c:a pcm_s16le /tmp/amos-test-music-bed.wav
+      - name: Render twelve-second ammunition-depot local battle sample with music-bed fixture
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: |
+          AMOS_MUSIC_TRACK=/tmp/amos-test-music-bed.wav AMOS_RENDER_FACILITY_SAMPLE=ammo node video2d/render/render-campaign.cjs video2d/tests/.campaign-smoke.json /tmp/amos-ammo-facility-12s-4k.mp4 12
       - name: Verify continuous ammunition-depot exterior-to-interior transition
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         run: |
@@ -142,6 +146,11 @@ jobs:
           }
           const sourceTimes = active.map(s => s.source_time).filter(Number.isFinite);
           if (sourceTimes.length < 10 || Math.min(...sourceTimes) < 56.35 || Math.max(...sourceTimes) > 65.1 || Math.max(...sourceTimes)-Math.min(...sourceTimes) < 8.4) fail('source time did not cover the converted D+053 to D+063 engagement window (campaign clock D+56.46 to D+65.00): ' + JSON.stringify({min:Math.min(...sourceTimes),max:Math.max(...sourceTimes),span:Math.max(...sourceTimes)-Math.min(...sourceTimes)}));
+          const audioMixPath = video.replace(/\.mp4$/i, '') + '.audio-mix.json';
+          const audioMix = JSON.parse(fs.readFileSync(audioMixPath, 'utf8'));
+          if (!audioMix.music_track || audioMix.music_track.status !== undefined ||
+              audioMix.music_track.looped_to_runtime !== true || audioMix.mix_sample_rate !== 48000 ||
+              audioMix.peak_limiter !== '0.95') fail('optional music bed was not included in the audited 48 kHz limited mix: ' + JSON.stringify(audioMix.music_track));
           const narrationPath = video.replace(/\.mp4$/i, '') + '.narration.json';
           const subtitlePath = video.replace(/\.mp4$/i, '') + '.srt';
           if (!fs.existsSync(narrationPath) || !fs.existsSync(subtitlePath)) fail('narration manifest or synchronized subtitle sidecar is missing');
