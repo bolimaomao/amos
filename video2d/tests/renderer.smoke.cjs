@@ -197,6 +197,13 @@ const os = require('os');
     catch (error) { invalidMusicGainRejected = /AMOS_MUSIC_GAIN_DB must be between/.test(error.message); }
     delete process.env.AMOS_MUSIC_GAIN_DB;
     if (!invalidMusicGainRejected) throw new Error('Optional music track validator accepted positive gain');
+    if (!renderSource.includes("music_track: musicTrack ?") ||
+        !renderSource.includes("mix_inputs: ['generated_ambience_and_battle_effects'") ||
+        !renderSource.includes("stream_loop','-1'") ||
+        !renderSource.includes("atrim=duration=' + duration.toFixed(6)") ||
+        !renderSource.includes("alimiter=limit=0.95[mixed]") ||
+        !renderSource.includes("Final audio/video duration drift exceeds 150 ms"))
+      throw new Error('Final soundtrack mix, music provenance audit, runtime trim or A/V sync guard is incomplete');
     const invalidManifestPath = narrationManifestPath.replace('.json','-invalid.json');
     fs.writeFileSync(invalidManifestPath, JSON.stringify({ schema_version:'amos.narration-audio.v1',
       tracks:[{ segment_id:'smoke-segment', file:path.basename(audioSmokePath), gain_db:99 }] }), 'utf8');
