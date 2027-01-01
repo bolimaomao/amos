@@ -180,6 +180,23 @@ const os = require('os');
     try { loadNarrationAudioTracks(duplicateManifestPath, [{ id:'smoke-segment', presentation_start:0, presentation_end:1 }]); }
     catch (error) { duplicateRejected = /Only one narration audio file/.test(error.message); }
     if (!duplicateRejected) throw new Error('Narration audio loader did not reject duplicate segment assignments');
+    const musicLoaderStart = renderSource.indexOf('function loadOptionalMusicTrack(');
+    const musicLoaderEnd = renderSource.indexOf('\nfunction loadNarrationAudioTracks', musicLoaderStart);
+    if (musicLoaderStart < 0 || musicLoaderEnd < 0)
+      throw new Error('Optional music track validator could not be isolated for unit checks');
+    const loadOptionalMusicTrack = new Function('fs','path','spawnSync',
+      renderSource.slice(musicLoaderStart, musicLoaderEnd) + '\nreturn loadOptionalMusicTrack;')(
+        fs, path, require('child_process').spawnSync);
+    const musicTrack = loadOptionalMusicTrack(audioSmokePath, 10);
+    if (!musicTrack || musicTrack.runtime_seconds !== 10 || musicTrack.looped_to_runtime !== true ||
+        musicTrack.gain_db !== -24 || musicTrack.fade_in_seconds !== 3 || musicTrack.fade_out_seconds !== 5)
+      throw new Error('Optional music track defaults, loop-to-runtime or fades are invalid');
+    process.env.AMOS_MUSIC_GAIN_DB = '4';
+    let invalidMusicGainRejected = false;
+    try { loadOptionalMusicTrack(audioSmokePath, 10); }
+    catch (error) { invalidMusicGainRejected = /AMOS_MUSIC_GAIN_DB must be between/.test(error.message); }
+    delete process.env.AMOS_MUSIC_GAIN_DB;
+    if (!invalidMusicGainRejected) throw new Error('Optional music track validator accepted positive gain');
     const invalidManifestPath = narrationManifestPath.replace('.json','-invalid.json');
     fs.writeFileSync(invalidManifestPath, JSON.stringify({ schema_version:'amos.narration-audio.v1',
       tracks:[{ segment_id:'smoke-segment', file:path.basename(audioSmokePath), gain_db:99 }] }), 'utf8');
